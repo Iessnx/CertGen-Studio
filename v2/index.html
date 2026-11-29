@@ -304,7 +304,7 @@
             width: 360px;
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 14px;   /* 去掉分割线后收紧：卡片像一叠功能块，但不粘在一起 */
             flex-shrink: 0;
         }
 
@@ -1572,18 +1572,17 @@ input:focus, select:focus, textarea:focus {
         .glass-card::after {
             content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
             background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--accent) 18%, transparent), transparent 68%);
-            opacity: 0; transition: opacity .4s ease; z-index: 0;
+            opacity: 0; transition: opacity .4s ease; z-index: -1;
         }
         .glass-card:hover::after { opacity: 1; }
         /* 顶边高光，替代原来的细线 */
         .glass-card::before {
-            top: 0; left: 0; right: 0; height: 1px;
+            top: 0; left: 0; right: 0; height: 1px; z-index: -1;
             background: linear-gradient(90deg, transparent 6%, rgba(255, 255, 255, .9) 42%, color-mix(in srgb, var(--accent) 70%, #fff) 62%, transparent 94%);
             opacity: .55;
         }
         .glass-card:hover::before { opacity: 1; }
-        /* 内容层在柔光之上 */
-        .glass-card > * { position: relative; z-index: 1; }
+        /* 柔光层压在内容之下（不再给子元素建层叠上下文，避免下拉面板被后续区块盖住） */
 
         /* ---------- 卡片标题 / 分割线 ---------- */
         .card-title { color: var(--text-primary); font-weight: 750; }
@@ -1774,6 +1773,10 @@ input:focus, select:focus, textarea:focus {
             box-shadow: 0 0 0 1px rgba(255, 255, 255, .25), 0 2px 10px -2px color-mix(in srgb, var(--accent) 75%, transparent);
         }
 
+        /* 名单列表的示例文字（placeholder）比正文略小一点，避免抢视线；em 单位随输入框字号自适应 */
+        #nameText { font-family: inherit; }
+        #nameText::placeholder { font-size: 13px; }
+
         /* ---------- 悬浮球：玻璃 + 呼吸光 ---------- */
         #chatBubble {
             background:
@@ -1803,7 +1806,1217 @@ input:focus, select:focus, textarea:focus {
         ::view-transition-new(root) { animation: agVtIn .48s var(--ag-ease) both; }
         @keyframes agVtOut { to { opacity: 0; filter: blur(10px); transform: scale(1.012); } }
         @keyframes agVtIn { from { opacity: 0; filter: blur(10px); transform: scale(.992); } to { opacity: 1; filter: none; transform: none; } }
-        </style>
+                /* —— 下拉面板：玻璃质感 + 打开时整卡提升，避免被后续区块遮挡（纯视觉） —— */
+        .font-select-dropdown,
+        .color-picker-drop {
+            background: rgba(255, 255, 255, .94);
+            backdrop-filter: blur(22px) saturate(1.5);
+            -webkit-backdrop-filter: blur(22px) saturate(1.5);
+            border: 1px solid rgba(255, 255, 255, .85);
+            box-shadow: 0 30px 64px -32px rgba(19, 27, 48, .55), 0 2px 10px -4px rgba(19, 27, 48, .22);
+        }
+        [data-theme^="dark"] .font-select-dropdown,
+        [data-theme^="dark"] .color-picker-drop {
+            background: rgba(22, 30, 48, .95);
+            border-color: rgba(255, 255, 255, .14);
+        }
+        .glass-card:has(.font-select.open),
+        .glass-card:has(.color-picker-drop.open),
+        .glass-card:has(.custom-select.open) { z-index: 6; }
+
+        /* ---------- 位置坐标：X/Y 前缀输入（读数与输入合一） ---------- */
+        .cdB-row { display: flex; gap: 8px; }
+        .cdB-hide { display: none !important; }
+        .cdB-field {
+            flex: 1 1 0; min-width: 0;
+            display: flex; align-items: center; gap: 6px;
+            padding: 0 10px; height: 38px;
+            border: 1px solid color-mix(in srgb, var(--text-primary) 14%, transparent);
+            border-radius: 10px;
+            background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+            transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+        }
+        .cdB-field:hover { border-color: color-mix(in srgb, var(--text-primary) 26%, transparent); }
+        .cdB-field:focus-within {
+            border-color: var(--accent);
+            background: var(--bg-surface-solid);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+        }
+        .cdB-field > span { font-size: 11px; font-weight: 700; color: var(--text-muted); letter-spacing: .04em; }
+        .cdB-field input {
+            flex: 1 1 0; min-width: 0; height: 36px !important; padding: 0 !important;
+            border: 0 !important; background: none !important; box-shadow: none !important;
+            font-size: 14px !important; font-weight: 600;
+            font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-primary) !important;
+        }
+        .cdB-field input::-webkit-outer-spin-button,
+        .cdB-field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .cdB-note { margin: 8px 2px 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+        /* （「指针光效 2.0」的顶边光带已由下面的漫射柔光取代，此处留空） */
+        /* 控件级微光：只有指针真正压在控件上才亮 */
+
+        .glass-card textarea:hover,
+        .glass-card .custom-select:hover .custom-select-trigger,
+        .glass-card .btn:hover,
+        .glass-card .theme-mode-btn:hover {
+            border-color: color-mix(in srgb, var(--accent) 42%, transparent) !important;
+        }
+        /* ============================================================
+           模块化：去掉每张卡片标题下的分割线（与主题栏一致），
+           让「数据源 / 文字样式 / 导出设置」各自是一个完整圆润的整体。
+           ============================================================ */
+        .control-panel > .glass-card .card-header {
+            border-bottom: 0 !important;
+            padding-bottom: 0 !important;
+        }
+        /* 「位置坐标」上方那条内部分割线也一起隐去，只留间距 */
+        .section-divider {
+            background: transparent !important;
+        }
+
+        /* ===== AI 聊天窗口：与卡片同一套玻璃语言 ===== */
+        #chatPanel {
+            border-radius: 26px !important;
+            background: linear-gradient(155deg, var(--ag-glass-hi) 0%, var(--ag-glass-mid) 48%, rgba(255, 255, 255, .60) 100%) !important;
+            border: 1px solid var(--ag-edge) !important;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 1),
+                0 0 0 1px rgba(19, 27, 48, .05),
+                0 30px 56px -32px rgba(19, 27, 48, .58),
+                0 4px 12px -8px rgba(19, 27, 48, .28) !important;
+            backdrop-filter: blur(28px) saturate(1.75) !important;
+            -webkit-backdrop-filter: blur(28px) saturate(1.75) !important;
+            max-height: 460px !important;
+        }
+        html[data-theme^="dark"] #chatPanel {
+            background: linear-gradient(155deg, rgba(36, 46, 70, .88) 0%, rgba(22, 30, 48, .76) 50%, rgba(20, 27, 44, .82) 100%) !important;
+            border-color: rgba(255, 255, 255, .12) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 30px 56px -34px rgba(0, 0, 0, .85) !important;
+        }
+        #chatPanel::before { display: none !important; }
+
+        #chatHeader {
+            padding: 12px 14px !important;
+            font-size: 12.5px !important;
+            font-weight: 600 !important;
+            letter-spacing: .2px;
+            background: transparent !important;
+            border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 7%, transparent) !important;
+            border-radius: 26px 26px 0 0 !important;
+        }
+        #chatHeader button {
+            width: 24px !important; height: 24px !important;
+            font-size: 12px !important; line-height: 1 !important;
+            border-radius: 8px !important;
+        }
+
+        #chatMessages {
+            padding: 12px !important;
+            gap: 8px !important;
+            min-height: 140px !important;
+            max-height: 300px !important;
+            background: none !important;
+        }
+        .chat-msg {
+            font-size: 12.5px !important;
+            line-height: 1.55 !important;
+            padding: 8px 11px !important;
+            border-radius: 12px !important;
+            max-width: 82% !important;
+            box-shadow: none !important;
+        }
+        /* 自己发的消息：恢复微信那种浅绿气泡 */
+        .chat-msg.user {
+            background: linear-gradient(135deg, #aef884, #95ec69 58%, #7fdc5a) !important;
+            color: #12240c !important;
+            border-bottom-right-radius: 4px !important;
+            box-shadow: 0 2px 6px rgba(88, 175, 60, .20) !important;
+        }
+        [data-theme^="dark"] .chat-msg.user {
+            background: linear-gradient(135deg, #3f7f47, #356b3c 58%, #2b5a33) !important;
+            color: #eaf7ea !important;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .38) !important;
+        }
+        .chat-msg.assistant, .chat-msg.error {
+            background: color-mix(in srgb, var(--text-primary) 5%, transparent) !important;
+            color: var(--text-primary) !important;
+            border: 1px solid color-mix(in srgb, var(--text-primary) 7%, transparent) !important;
+            border-bottom-left-radius: 4px !important;
+        }
+        .chat-msg.user .chat-time { color: rgba(18, 36, 12, .48) !important; }
+        [data-theme^="dark"] .chat-msg.user .chat-time { color: rgba(234, 247, 234, .60) !important; }
+        .chat-time { font-size: 10px !important; }
+
+        #chatInputRow {
+            padding: 10px 12px !important;
+            gap: 6px !important;
+            background: transparent !important;
+            border-top: 1px solid color-mix(in srgb, var(--text-primary) 7%, transparent) !important;
+            border-radius: 0 0 26px 26px !important;
+        }
+        #chatInputRow input {
+            height: 34px !important;
+            padding: 0 12px !important;
+            font-size: 12.5px !important;
+            border-radius: 10px !important;
+            border: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent) !important;
+            background: color-mix(in srgb, var(--bg-surface-solid) 72%, transparent) !important;
+            color: var(--text-primary) !important;
+        }
+        #chatInputRow input::placeholder { color: var(--text-muted) !important; }
+        #chatInputRow input:focus {
+            border-color: var(--accent) !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent) !important;
+            outline: none !important;
+        }
+        #chatInputRow button {
+            width: 34px !important; height: 34px !important;
+            border-radius: 10px !important;
+            font-size: 13px !important;
+            flex: 0 0 auto;
+        }
+
+        #chatApiStatus {
+            padding: 9px 14px !important;
+            font-size: 11px !important;
+            color: var(--text-muted) !important;
+            background: transparent !important;
+            border-top: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent) !important;
+            border-radius: 0 0 26px 26px !important;
+        }
+        #chatApiSetup { padding: 10px 12px !important; }
+        #chatApiSetup .api-key-row { gap: 6px !important; }
+        #chatApiSetup .api-key-row input {
+            height: 32px !important;
+            font-size: 12px !important;
+            border-radius: 10px !important;
+        }
+        #chatApiSetup .api-key-btn {
+            height: 32px !important;
+            font-size: 12px !important;
+            border-radius: 10px !important;
+        }
+        #chatApiSetup .api-desc { font-size: 11px !important; color: var(--text-muted) !important; }
+        #chatApiSetup .custom-select-trigger {
+            height: 32px !important;
+            font-size: 12px !important;
+            border-radius: 10px !important;
+        }
+        @media (max-width: 600px) {
+            #chatInputRow input, #chatApiSetup .api-key-row input { font-size: 16px !important; }
+        }
+
+        /* 聊天窗口细节：关闭键、语音键、发送键统一成同一套按钮语言 */
+        #chatHeader button {
+            background: transparent !important;
+            color: var(--text-muted) !important;
+        }
+        #chatHeader button:hover {
+            background: color-mix(in srgb, var(--text-primary) 8%, transparent) !important;
+            color: var(--text-primary) !important;
+        }
+        #chatInputRow button.mic-btn {
+            background: color-mix(in srgb, var(--text-primary) 6%, transparent) !important;
+            color: var(--text-primary) !important;
+        }
+        #chatInputRow button.mic-btn:hover {
+            background: color-mix(in srgb, var(--text-primary) 12%, transparent) !important;
+        }
+        #chatInputRow button.mic-btn.recording {
+            background: color-mix(in srgb, #e5484d 88%, transparent) !important;
+            color: #fff !important;
+        }
+        #chatInputRow button[data-act-click="chatSend"] {
+            background: var(--accent) !important;
+            color: #fff !important;
+            box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--accent) 90%, transparent);
+        }
+        #chatInputRow button[data-act-click="chatSend"]:hover {
+            background: var(--accent-hover) !important;
+        }
+
+        /* 聊天窗口：API 设置区与底部的收口 */
+        #chatInputRow {
+            border-radius: 0 !important;
+        }
+        #chatApiSetup {
+            padding: 12px 12px 14px !important;
+            border-radius: 0 0 26px 26px !important;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        #chatApiSetup .api-desc {
+            white-space: normal !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            line-height: 1.5 !important;
+            margin: 6px 2px !important;
+        }
+        #chatApiSetup .api-sel-row { margin-top: 6px !important; gap: 8px !important; }
+        #chatApiSetup .api-sel-label {
+            font-size: 11.5px !important;
+            color: var(--text-muted) !important;
+            min-width: 28px;
+        }
+        #chatApiSetup .api-key-row input {
+            border: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent) !important;
+            background: color-mix(in srgb, var(--bg-surface-solid) 72%, transparent) !important;
+            padding: 0 12px !important;
+        }
+        #chatApiSetup .api-key-row input:focus {
+            border-color: var(--accent) !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent) !important;
+            outline: none !important;
+        }
+
+        /* 聊天窗口里的下拉：别用死黑底，跟随卡片表面色 */
+        #chatApiSetup .custom-select-trigger {
+            background: color-mix(in srgb, var(--bg-surface-solid) 72%, transparent) !important;
+            border: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent) !important;
+            color: var(--text-primary) !important;
+        }
+        #chatApiSetup .custom-select-trigger:hover {
+            border-color: color-mix(in srgb, var(--accent) 42%, transparent) !important;
+        }
+        #chatApiSetup .custom-select-drop {
+            border-radius: 12px !important;
+            font-size: 12px !important;
+        }
+        #chatApiSetup .custom-select-opt {
+            font-size: 12px !important;
+            padding: 8px 10px !important;
+        }
+
+        /* ===== 模块内间距收紧：整体更像一块气泡 ===== */
+        .control-panel > .glass-card {
+            padding: 14px !important;
+        }
+        .control-panel > .glass-card .card-header {
+            margin-bottom: 12px !important;
+        }
+        .control-panel > .glass-card .form-group {
+            margin-bottom: 12px !important;
+        }
+        .control-panel > .glass-card .form-group:last-child {
+            margin-bottom: 0 !important;
+        }
+        .control-panel > .glass-card .label-row {
+            margin-bottom: 5px !important;
+        }
+        .control-panel > .glass-card .input-inline {
+            margin-bottom: 12px !important;
+            gap: 8px !important;
+        }
+        .control-panel > .glass-card .input-inline:last-child {
+            margin-bottom: 0 !important;
+        }
+        .control-panel > .glass-card .cdB-row { gap: 8px !important; }
+        .control-panel > .glass-card .coord-head .hint,
+        .control-panel > .glass-card .card-header > .hint {
+            font-size: 12px !important;
+            color: var(--text-muted) !important;
+            white-space: nowrap;
+        }
+
+        /* ===== 色板圆点：扩大有效点击区，避免点到边缘不生效 ===== */
+        .theme-btn {
+            translate: 0 0 !important;   /* 磁性位移会让按钮在按下瞬间错位，导致 mouseup 落空 */
+        }
+        .theme-btn:active {
+            scale: 1 !important;         /* 按下时不要缩小：缩小会让点击点跑出元素外 */
+        }
+        .theme-btn:hover {
+            scale: 1.12;
+        }
+        .theme-btn {
+            position: relative;   /* 让下面这个隐形扩大区按圆点自己定位 */
+        }
+        .theme-btn::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            background: transparent;
+        }
+        .theme-switcher {
+            position: relative;
+        }
+
+        /* ===== 聊天窗口：和首页卡片同一块玻璃、同一个 26px 圆角，去掉内部横线 ===== */
+        #chatPanel {
+            border-radius: 26px !important;
+            background: linear-gradient(158deg, var(--ag-glass-hi) 0%, var(--ag-glass-mid) 56%, rgba(255, 255, 255, .74) 100%) !important;
+            border: 1px solid rgba(255, 255, 255, .95) !important;
+            box-shadow: 0 30px 60px -34px rgba(19, 27, 48, .42), 0 2px 8px -4px rgba(19, 27, 48, .16), inset 0 1px 0 rgba(255, 255, 255, .98) !important;
+            backdrop-filter: blur(34px) saturate(1.9) !important;
+            -webkit-backdrop-filter: blur(34px) saturate(1.9) !important;
+        }
+        html[data-theme^="dark"] #chatPanel {
+            background: linear-gradient(158deg, rgba(38, 46, 68, .92) 0%, rgba(26, 33, 50, .86) 56%, rgba(24, 30, 46, .90) 100%) !important;
+            border-color: rgba(255, 255, 255, .10) !important;
+            box-shadow: 0 30px 60px -34px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .08) !important;
+        }
+        /* 内部各条不再各画各的圆角和横线：整块玻璃只保留一个外轮廓 */
+        #chatHeader {
+            border-bottom: 0 !important;
+            border-radius: 0 !important;
+            padding: 15px 16px 8px !important;
+        }
+        #chatMessages {
+            padding: 6px 14px 8px !important;
+        }
+        #chatInputRow {
+            border-top: 0 !important;
+            border-radius: 0 !important;
+            padding: 6px 12px 10px !important;
+        }
+        #chatApiSetup {
+            border-radius: 0 !important;
+            border-top: 0 !important;
+            border-bottom: 0 !important;
+            padding: 4px 12px 10px !important;
+        }
+        #chatApiStatus {
+            border-top: 0 !important;
+            border-radius: 0 !important;
+            padding: 8px 14px 14px !important;
+        }
+
+        /* 按钮/输入与首页卡片同款：按钮圆角胶囊，输入 10px */
+        #chatInputRow button {
+            border-radius: 999px !important;
+        }
+        #chatHeader button,
+        #chatHeader .chat-close {
+            border-radius: 999px !important;
+        }
+        #chatInputRow input {
+            border-radius: 10px !important;
+        }
+
+        /* 聊天窗口：字号收小一级、标题栏压薄，比例更接近卡片标题 */
+        #chatHeader {
+            padding: 9px 13px 7px !important;
+            font-size: 11.5px !important;
+            font-weight: 600 !important;
+        }
+        #chatHeader .chat-close {
+            width: 24px !important;
+            height: 24px !important;
+            font-size: 11px !important;
+        }
+        #chatMessages {
+            gap: 6px !important;
+        }
+        .chat-msg {
+            font-size: 11.5px !important;
+            line-height: 1.5 !important;
+            padding: 7px 10px !important;
+            border-radius: 12px !important;
+            max-width: 78% !important;
+        }
+        .chat-time {
+            font-size: 9px !important;
+            margin-top: 2px !important;
+        }
+        #chatInputRow input {
+            font-size: 11.5px !important;
+            height: 31px !important;
+            padding: 0 11px !important;
+        }
+        #chatInputRow button {
+            width: 28px !important;
+            height: 28px !important;
+            font-size: 11.5px !important;
+        }
+        #chatApiSetup .api-desc {
+            font-size: 9.5px !important;
+        }
+        #chatApiStatus {
+            font-size: 10px !important;
+        }
+
+        /* 标题栏 / 输入条不再各自铺底色，整块玻璃才连贯 */
+        #chatHeader {
+            background: transparent !important;
+        }
+        #chatInputRow {
+            background: transparent !important;
+        }
+
+        /* 下拉：空间不够时向上翻，任何时候都不会被屏幕底边切掉 */
+        .custom-select-drop, .font-select-dropdown {
+            max-height: min(320px, 42vh) !important;
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+        }
+        .custom-select-drop.drop-up, .font-select-dropdown.drop-up {
+            top: auto !important;
+            bottom: calc(100% + 4px) !important;
+            margin-top: 0 !important;
+        }
+
+        /* 菜单化：容器留内边距，选项自己带圆角 —— 上下四角都能看见弧线 */
+        .custom-select-drop, .font-select-dropdown {
+            padding: 5px !important;
+            border-radius: 14px !important;
+        }
+        .custom-select-opt, .font-select-opt {
+            border-radius: 8px !important;
+        }
+        .custom-select-opt:last-child, .font-select-opt:last-child {
+            margin-bottom: 0 !important;
+        }
+
+        /* 选项行略压薄，长列表也能整块放下，四角弧线不被打断 */
+        .custom-select-opt, .font-select-opt {
+            padding: 8px 12px !important;
+        }
+
+        /* 菜单要能看清：浅色下拉提高不透明度 */
+        .custom-select-drop, .font-select-dropdown {
+            background: rgba(255, 255, 255, .97) !important;
+            border: 1px solid rgba(19, 27, 48, .08) !important;
+        }
+        [data-theme^="dark"] .custom-select-drop,
+        [data-theme^="dark"] .font-select-dropdown {
+            background: rgba(26, 33, 50, .98) !important;
+            border-color: rgba(255, 255, 255, .10) !important;
+        }
+
+        /* ===== 聊天窗口：标题与底部提示改成内嵌小圆角块（同主题切换器） ===== */
+        #chatHeader {
+            margin: 10px 10px 0 !important;
+            padding: 7px 8px 7px 12px !important;
+            border-radius: 16px !important;
+            border-bottom: 0 !important;
+            background: color-mix(in srgb, var(--bg-surface-solid) 62%, transparent) !important;
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 6%, transparent) !important;
+        }
+        html[data-theme^="dark"] #chatHeader {
+            background: rgba(255, 255, 255, .06) !important;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08) !important;
+        }
+        #chatApiStatus {
+            margin: 0 10px 10px !important;
+            padding: 8px 12px !important;
+            border-radius: 14px !important;
+            border-top: 0 !important;
+            background: color-mix(in srgb, var(--bg-surface-solid) 62%, transparent) !important;
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 6%, transparent) !important;
+        }
+        html[data-theme^="dark"] #chatApiStatus {
+            background: rgba(255, 255, 255, .06) !important;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08) !important;
+        }
+
+        /* ===== 下拉箭头：统一成细折线 chevron，开合时旋转 ===== */
+        .custom-select-trigger {
+            position: relative !important;
+            background-image: none !important;
+            padding-right: 34px !important;
+        }
+        .custom-select-trigger::after {
+            content: '' !important;
+            position: absolute; right: 14px; top: 50%;
+            width: 7px; height: 7px; margin-top: -6px;
+            border-right: 1.6px solid var(--text-muted);
+            border-bottom: 1.6px solid var(--text-muted);
+            transform: rotate(45deg);
+            transition: transform .22s cubic-bezier(.16,1,.3,1), border-color .2s ease, margin-top .22s;
+            pointer-events: none;
+        }
+        .custom-select.open .custom-select-trigger::after,
+        .custom-select-trigger[aria-expanded="true"]::after {
+            transform: rotate(225deg);
+            margin-top: -2px;
+        }
+        .custom-select-trigger:hover::after { border-color: var(--accent); }
+
+        .font-select-trigger::after {
+            content: '' !important;
+            width: 7px; height: 7px; flex: none; margin-bottom: 3px; margin-right: 3px;
+            border-right: 1.6px solid var(--text-muted);
+            border-bottom: 1.6px solid var(--text-muted);
+            transform: rotate(45deg);
+            transition: transform .22s cubic-bezier(.16,1,.3,1), border-color .2s ease;
+        }
+        .font-select.open .font-select-trigger::after { transform: rotate(225deg); }
+        .font-select-trigger:hover::after { border-color: var(--accent); }
+
+        /* ===== 状态呼吸灯：回到参考文件的最简做法（12px 圆点 + 一圈涟漪 + 轻微呼吸光晕），只把颜色提亮 ===== */
+        :root, [data-theme^="light"] {
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        [data-theme^="dark"] {
+            --success: #34d399;
+            --warning: #fbbf24;
+            --danger: #f87171;
+        }
+
+        /* ===== 圆角修复：把「顶边高光」从一条 1px 的直条改成整卡大小的图层，用 1px 高的背景条去画，
+                这样它会被卡片自己的 26px 圆角裁掉两端，不会从弧线外面探出来一截 ===== */
+        .glass-card::before {
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            height: auto !important;
+            border-radius: inherit !important;
+            background-size: 100% 1px !important;
+            background-repeat: no-repeat !important;
+            background-position: 0 0 !important;
+        }
+        /* （旧的顶边光带规则已移除，避免覆盖面状柔光） */
+
+        /* ===== 界面字体：拉丁/数字用 Segoe UI，中文用 Noto Sans SC，不再一眼微软雅黑 ===== */
+        :root {
+            --ui-font: "Segoe UI Variable Text", "Segoe UI", "Noto Sans SC", "PingFang SC",
+                       "Hiragino Sans GB", "Source Han Sans SC", "Microsoft YaHei UI", sans-serif;
+        }
+        body, button, input, select, textarea, .btn, .card-title, .hint, label,
+        .status-pro-text, .log-line, .metric-val, .custom-select-trigger, .custom-select-opt,
+        .font-select-trigger, .font-select-option, .chat-msg, #chatPanel, #chatHeader,
+        #chatInputRow input, .coord-num strong {
+            font-family: var(--ui-font) !important;
+        }
+        body {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+        /* 标题与品牌名收紧字距，更像设计稿 */
+        .card-title { letter-spacing: -0.006em; }
+        .control-panel > .glass-card:first-child .card-title > div > div:first-child {
+            letter-spacing: -0.018em;
+            font-weight: 700;
+        }
+
+        /* ===== 呼吸灯：只把「峰值亮度」提明显一点，尺寸 12px 与 2.6s 频率都不变 ===== */
+        .status-pro-pulse {
+            animation: dotBreathe 2.6s ease-in-out infinite !important;
+        }
+        .status-pro-pulse.busy { animation-duration: 1.4s !important; }
+        @keyframes dotBreathe {
+            0%, 100% {
+                box-shadow: 0 0 0 0 color-mix(in srgb, var(--dot) 46%, transparent);
+                filter: brightness(1);
+            }
+            50% {
+                box-shadow: 0 0 14px 3px color-mix(in srgb, var(--dot) 58%, transparent),
+                            0 0 4px 1px color-mix(in srgb, var(--dot) 42%, transparent);
+                filter: brightness(1.1) saturate(1.08);
+            }
+        }
+
+        /* 中文用 Noto Sans SC 的笔画比微软雅黑细，标题加一档字重补回分量 */
+        .card-title { font-weight: 800 !important; }
+        .control-panel > .glass-card:first-child .card-title > div > div:first-child { font-weight: 700 !important; }
+
+        /* ===== 「✓ 已复制」小气泡：深色模式下背景提亮，别糊在深底上看不见 ===== */
+        .copy-tip {
+            background: color-mix(in srgb, var(--accent) 16%, #ffffff) !important;
+            color: var(--text-primary) !important;
+            border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+            box-shadow: 0 6px 18px rgba(19, 27, 48, .18);
+        }
+        [data-theme^="dark"] .copy-tip {
+            background: color-mix(in srgb, var(--accent) 20%, #38425a) !important;
+            color: #f4f7fd !important;
+            border: 1px solid color-mix(in srgb, var(--accent) 62%, transparent);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, .62), 0 0 0 1px rgba(255, 255, 255, .07) inset;
+        }
+
+        /* ===== 聊天输入区图标：线性麦克风 / 纸飞机发送 ===== */
+        #chatInputRow button { display: inline-flex; align-items: center; justify-content: center; position: relative; }
+        #chatInputRow button svg { width: 15px; height: 15px; display: block; transition: transform .18s cubic-bezier(.3,1.45,.5,1); }
+        #chatInputRow .mic-btn svg.i-stop { display: none; }
+        #chatInputRow .mic-btn.recording svg.i-mic { display: none; }
+        #chatInputRow .mic-btn.recording svg.i-stop { display: block; }
+        .mic-btn.recording {
+            background: color-mix(in srgb, #ef4444 16%, transparent) !important;
+            color: #ef4444 !important;
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, #ef4444 42%, transparent) !important;
+        }
+        .mic-btn.recording::after {
+            content: ''; position: absolute; inset: -3px; border-radius: 999px;
+            border: 1.5px solid currentColor; opacity: .55;
+            animation: micPulse 1.6s ease-out infinite; pointer-events: none;
+        }
+        @keyframes micPulse {
+            0%   { transform: scale(.9);  opacity: .55; }
+            70%  { transform: scale(1.38); opacity: 0; }
+            100% { transform: scale(1.38); opacity: 0; }
+        }
+        /* 两个键统一：悬停只上移 1px，按下缩到 0.94，克制一点 */
+        #chatInputRow button:hover svg { transform: translateY(-1px); }
+        #chatInputRow button:active svg { transform: scale(.94); }
+        @media (prefers-reduced-motion: reduce) {
+            #chatInputRow button svg { transition: none; }
+            .mic-btn.recording::after { animation: none; opacity: 0; }
+        }
+
+        /* ===== 层级分工：容器只负责「抬升」，控件负责「高亮」 =====
+           同一时刻只让一个元素使用主色，避免卡片的高亮压过里面的按钮 */
+        .glass-card:hover {
+            box-shadow: var(--shadow-md),
+                0 0 0 1px rgba(19, 27, 48, .055),
+                0 18px 44px -28px rgba(19, 27, 48, .26) !important;
+            transform: translateY(-2px);
+        }
+        html[data-theme^="dark"] .glass-card:hover {
+            box-shadow: var(--shadow-md),
+                0 0 0 1px rgba(255, 255, 255, .075),
+                0 20px 48px -28px rgba(0, 0, 0, .58) !important;
+        }
+
+        /* 鼠标进到卡片内部的控件时：卡片退一步——光带变淡、不再抢主色 */
+        .glass-card:has(.btn:hover, .btn:focus-visible, input:hover, textarea:hover,
+                       .custom-select-trigger:hover, .font-select-trigger:hover,
+                       .theme-btn:hover, .theme-mode-btn:hover)::after {
+            opacity: .28 !important;
+        }
+        .glass-card:has(.btn:hover, .btn:focus-visible, input:hover, textarea:hover,
+                       .custom-select-trigger:hover, .font-select-trigger:hover,
+                       .theme-btn:hover, .theme-mode-btn:hover):hover {
+            box-shadow: var(--shadow-md), 0 8px 22px -18px rgba(19, 27, 48, .22) !important;
+            transform: translateY(-1px);
+        }
+
+        /* 控件才是唯一的主色高亮：主色描边 + 3px 光晕，反馈更快（0.15s） */
+        .glass-card .btn,
+        .glass-card input,
+        .glass-card textarea,
+        .glass-card .custom-select-trigger,
+        .glass-card .font-select-trigger {
+            transition: border-color .15s ease, box-shadow .18s ease, background-color .18s ease;
+        }
+        .glass-card .btn:hover,
+        .glass-card input:hover,
+        .glass-card textarea:hover,
+        .glass-card .custom-select:hover .custom-select-trigger,
+        .glass-card .font-select:hover .font-select-trigger,
+        .glass-card .theme-mode-btn:hover {
+            border-color: color-mix(in srgb, var(--accent) 55%, transparent) !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent) !important;
+        }
+
+        /* ===== AI 气泡：云朵形状 + 云里一个 💬，跟随主题与深浅色 ===== */
+        #chatBubble {
+            width: 74px !important; height: 64px !important;
+            border-radius: 0 !important;
+            background: none !important;
+            box-shadow: none !important;
+            font-size: 0 !important;
+            display: flex; align-items: center; justify-content: center;
+            overflow: visible !important;
+        }
+        /* 云朵本体 */
+        #chatBubble::before {
+            content: ''; position: absolute; inset: 0; z-index: 1;
+            background:
+                radial-gradient(circle at 34% 18%, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0) 48%),
+                linear-gradient(160deg,
+                    color-mix(in srgb, var(--accent) 10%, #ffffff) 0%,
+                    color-mix(in srgb, var(--accent) 20%, #ffffff) 55%,
+                    color-mix(in srgb, var(--accent) 30%, #ffffff) 100%);
+            -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 52'><path d='M19 46c-8.3 0-15-6.4-15-14.3 0-7.2 5.6-13.2 12.8-14.2C19.2 9.6 25.4 4 33 4c8.7 0 15.9 6.6 16.8 15 5.6.9 9.9 5.7 9.9 11.5C59.7 39.5 53.6 46 46 46H19z'/></svg>") center / contain no-repeat;
+            mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 52'><path d='M19 46c-8.3 0-15-6.4-15-14.3 0-7.2 5.6-13.2 12.8-14.2C19.2 9.6 25.4 4 33 4c8.7 0 15.9 6.6 16.8 15 5.6.9 9.9 5.7 9.9 11.5C59.7 39.5 53.6 46 46 46H19z'/></svg>") center / contain no-repeat;
+            filter: drop-shadow(0 10px 22px rgba(19, 27, 48, .20));
+            transition: transform .4s cubic-bezier(.3, 1.45, .5, 1), filter .4s ease;
+        }
+        html[data-theme^="dark"] #chatBubble::before {
+            background:
+                radial-gradient(circle at 34% 20%, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 48%),
+                linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, #2b3446) 0%,
+                                              color-mix(in srgb, var(--accent) 10%, #202839) 55%,
+                                              color-mix(in srgb, var(--accent) 8%, #1a2130) 100%);
+            filter: drop-shadow(0 12px 26px rgba(0, 0, 0, .55)) drop-shadow(0 0 0 1px rgba(255, 255, 255, .10));
+        }
+        /* 云朵描边：同形状放大一点垫在底下，只有 1px 露出来，边缘才清楚 */
+        #chatBubble::after {
+            content: ''; position: absolute; inset: 0; z-index: 0;
+            background: color-mix(in srgb, var(--accent) 55%, transparent);
+            -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 52'><path d='M19 46c-8.3 0-15-6.4-15-14.3 0-7.2 5.6-13.2 12.8-14.2C19.2 9.6 25.4 4 33 4c8.7 0 15.9 6.6 16.8 15 5.6.9 9.9 5.7 9.9 11.5C59.7 39.5 53.6 46 46 46H19z'/></svg>") center / contain no-repeat;
+            mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 52'><path d='M19 46c-8.3 0-15-6.4-15-14.3 0-7.2 5.6-13.2 12.8-14.2C19.2 9.6 25.4 4 33 4c8.7 0 15.9 6.6 16.8 15 5.6.9 9.9 5.7 9.9 11.5C59.7 39.5 53.6 46 46 46H19z'/></svg>") center / contain no-repeat;
+            transform: scale(1.028);
+            transition: transform .35s cubic-bezier(.3, 1.45, .5, 1);
+        }
+        /* 云里的气泡 */
+        #chatBubble .bub-ico {
+            position: relative; z-index: 2;
+            font-size: 27px; line-height: 1;
+            transform: translate(1px, 0);
+            transition: transform .35s cubic-bezier(.3, 1.45, .5, 1);
+        }
+
+        /* 动效：轻微漂浮 + 云朵呼吸 */
+        @media (prefers-reduced-motion: no-preference) {
+            #chatBubble { animation: cloudFloat 5.5s ease-in-out infinite; }
+            #chatBubble::before { animation: cloudBreath 5.5s ease-in-out infinite; }
+            @keyframes cloudFloat {
+                0%, 100% { transform: translateY(0); }
+                50%      { transform: translateY(-4px); }
+            }
+            @keyframes cloudBreath {
+                0%, 100% { transform: scale(1); }
+                50%      { transform: scale(1.025); }
+            }
+        }
+        #chatBubble:hover::before { transform: scale(1.06); }
+        #chatBubble:hover .bub-ico  { transform: translate(1px, -2px) scale(1.08); }
+        #chatBubble:active::before { transform: scale(.96); }
+        #chatBubble:active::after  { transform: scale(.99) translateY(0.5px); }
+        #chatBubble:active .bub-ico { transform: translate(1px, 0) scale(.94); }
+
+        /* 在线小绿点（原来方案 C 保留） */
+        #chatBubble .bub-dot,
+        #chatBubble { --bub-dot: 1; }
+        #chatBubble .bub-dot {
+            position: absolute; right: 5px; bottom: 11px; width: 13px; height: 13px;
+            border-radius: 50%; background: #2bd47a; z-index: 2;
+            box-shadow: 0 0 0 2.5px #ffffff, 0 0 10px rgba(43, 212, 122, .85);
+            animation: dotPulse 2.4s ease-in-out infinite;
+        }
+        html[data-theme^="dark"] #chatBubble .bub-dot { box-shadow: 0 0 0 2.5px #1a2130, 0 0 12px rgba(43, 212, 122, .9); }
+        @keyframes dotPulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50%      { transform: scale(1.18); opacity: .85; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #chatBubble, #chatBubble::before, #chatBubble::after, #chatBubble .bub-dot { animation: none !important; }
+        }
+
+        /* ========== 悬停层级：卡片=环境光，控件=可点信号 ========== */
+        /* 1) 卡片 hover 不再用彩色描边，只做「浮起 + 柔影」，把描边让给控件 */
+        .glass-card:hover {
+            border-color: color-mix(in srgb, var(--text-primary) 10%, transparent) !important;
+            box-shadow: var(--shadow-md), 0 20px 46px -30px rgba(19, 27, 48, .30) !important;
+        }
+        html[data-theme^="dark"] .glass-card:hover {
+            border-color: rgba(255, 255, 255, .09) !important;
+            box-shadow: var(--shadow-md), 0 22px 50px -30px rgba(0, 0, 0, .62) !important;
+        }
+        /* 2) 指针落在内部控件上时，卡片再退一档：不位移、光带变淡，避免和目标抢 */
+        .glass-card:has(.btn:hover, .btn:focus-visible,
+                        input:hover, input:focus-visible,
+                        textarea:hover, textarea:focus-visible,
+                        .custom-select-trigger:hover, .font-select-trigger:hover,
+                        .theme-btn:hover, .theme-mode-btn:hover) {
+            /* 注意：这里不要取消 transform，否则卡片回落 2px 会让按钮在指针下漂移，产生抖动 */
+            box-shadow: var(--shadow-md), 0 14px 34px -26px rgba(19, 27, 48, .22) !important;
+        }
+        html[data-theme^="dark"] .glass-card:has(.btn:hover, .btn:focus-visible,
+                        input:hover, input:focus-visible,
+                        textarea:hover, textarea:focus-visible,
+                        .custom-select-trigger:hover, .font-select-trigger:hover,
+                        .theme-btn:hover, .theme-mode-btn:hover) {
+            box-shadow: var(--shadow-md), 0 14px 34px -26px rgba(0, 0, 0, .55) !important;
+        }
+        .glass-card:has(.btn:hover, input:hover, textarea:hover,
+                        .custom-select-trigger:hover, .font-select-trigger:hover,
+                        .theme-btn:hover, .theme-mode-btn:hover)::after {
+            opacity: .30 !important;
+        }
+        /* 3) 控件自己更明确一点：主色描边 + 3px 柔光环 + 极轻投影（不改变尺寸） */
+        .btn:hover, .btn:focus-visible,
+        .glass-card input:hover, .glass-card input:focus-visible,
+        .glass-card textarea:hover, .glass-card textarea:focus-visible,
+        .glass-card .custom-select:hover .custom-select-trigger,
+        .glass-card .font-select:hover .font-select-trigger,
+        .glass-card .theme-mode-btn:hover,
+        .glass-card .theme-btn:hover {
+            border-color: color-mix(in srgb, var(--accent) 62%, transparent) !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent),
+                        0 6px 16px -10px color-mix(in srgb, var(--accent) 45%, transparent) !important;
+        }
+
+        /* ========== 单一边框原则：外层框画边框/光晕，内层 input 全透明 ========== */
+        .cdB-field input,
+        .tool-segment input,
+        .no-border-input {
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            outline: none !important;
+            padding: 0 !important;
+            height: 100% !important;
+        }
+        .cdB-field input:hover,
+        .tool-segment input:hover,
+        .no-border-input:hover,
+        .cdB-field input:focus,
+        .tool-segment input:focus,
+        .no-border-input:focus {
+            border-color: transparent !important;
+            box-shadow: none !important;
+        }
+        /* 光晕只画在外层框上，且内外圆角同心（内层不画圆角就没有错位感） */
+        .cdB-field:focus-within,
+        .tool-segment:focus-within {
+            border-color: color-mix(in srgb, var(--accent) 62%, transparent) !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent),
+                        0 6px 16px -10px color-mix(in srgb, var(--accent) 42%, transparent) !important;
+        }
+        .cdB-field:hover,
+        .tool-segment:hover {
+            border-color: color-mix(in srgb, var(--accent) 42%, transparent) !important;
+        }
+
+        /* ========== 聊天窗顶栏 / 底栏：同一套形状 ========== */
+        #chatHeader, #chatApiStatus {
+            margin-left: 10px !important;
+            margin-right: 10px !important;
+            padding: 8px 12px !important;
+            height: 38px !important;
+            min-height: 38px !important;
+            border: 0 !important;
+            border-radius: 16px !important;
+            background: color-mix(in srgb, var(--bg-surface-solid) 62%, transparent) !important;
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 6%) !important;
+            display: flex !important;
+            align-items: center !important;
+            font-size: 11.5px !important;
+        }
+        #chatHeader {
+            margin-top: 10px !important;
+            margin-bottom: 0 !important;
+            justify-content: space-between !important;
+        }
+        #chatApiStatus {
+            margin-top: 0 !important;
+            margin-bottom: 10px !important;
+            justify-content: center !important;
+        }
+        html[data-theme^="dark"] #chatHeader,
+        html[data-theme^="dark"] #chatApiStatus {
+            background: rgba(255, 255, 255, .06) !important;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08) !important;
+        }
+
+        /* （「可读性校正」那一轮已按要求整体回退，此处保留空位） */
+
+        
+        
+
+        /* ========== 次要按钮：悬停不再整块填主题色（深色主题下会变成深底深字），改成淡淡着色 ========== */
+        .btn-secondary:hover, .btn-secondary:focus-visible {
+            background: linear-gradient(160deg,
+                        rgba(255, 255, 255, .95),
+                        color-mix(in srgb, var(--accent) 12%, rgba(255, 255, 255, .88))) !important;
+            color: color-mix(in srgb, var(--accent) 74%, #0b1020) !important;
+            border-color: color-mix(in srgb, var(--accent) 52%, transparent) !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent),
+                        0 8px 20px -14px color-mix(in srgb, var(--accent) 45%, transparent) !important;
+        }
+        [data-theme^="dark"] .btn-secondary:hover,
+        [data-theme^="dark"] .btn-secondary:focus-visible {
+            background: linear-gradient(160deg,
+                        rgba(58, 70, 98, .92),
+                        color-mix(in srgb, var(--accent) 20%, rgba(34, 42, 62, .92))) !important;
+            color: color-mix(in srgb, var(--accent) 60%, #ffffff) !important;
+            border-color: color-mix(in srgb, var(--accent) 55%, transparent) !important;
+        }
+        /* 主题圆点的选中环：主题色偏深时（粉/绿/紫）不要压成一圈黑边 */
+        .theme-btn.active {
+            box-shadow: 0 0 0 2px var(--bg-surface-solid, #fff),
+                        0 0 0 3.5px color-mix(in srgb, var(--accent) 58%, #ffffff),
+                        0 8px 18px -6px color-mix(in srgb, var(--accent) 45%, transparent) !important;
+        }
+        [data-theme^="dark"] .theme-btn.active {
+            box-shadow: 0 0 0 2px rgba(24, 30, 46, .96),
+                        0 0 0 3.5px color-mix(in srgb, var(--accent) 72%, #ffffff),
+                        0 8px 18px -6px color-mix(in srgb, var(--accent) 55%, transparent) !important;
+        }
+
+        /* ========== 字号输入框：回到原来的样子——无边框透明底，只是尺寸回到 35px ========== */
+        #fontSize {
+            height: 35px !important;
+            min-height: 35px !important;
+            padding: 10px 14px !important;
+            border: 0 !important;
+            background: transparent !important;
+            border-radius: 12px !important;
+            color: var(--text-primary) !important;
+            font-size: 14px !important;
+            font-weight: 600 !important;
+            line-height: 15px !important;
+            text-align: center !important;
+            box-sizing: border-box !important;
+            box-shadow: none !important;
+        }
+        #fontSize:hover {
+            background: color-mix(in srgb, var(--text-primary) 5%, transparent) !important;
+        }
+        /* 聚焦时不再自己画一圈，交给外层 .tool-segment:focus-within（和 Y 值栏一个逻辑） */
+        #fontSize:focus, #fontSize:focus-visible {
+            background: color-mix(in srgb, var(--accent) 6%, transparent) !important;
+            box-shadow: none !important;
+            outline: none !important;
+            border: 0 !important;
+        }
+
+        /* ========== B / I 激活态：底色是主题色时文字必须转白（深色主题转深墨），别被主色文字规则吃掉 ========== */
+        .tool-btn.active, .tool-btn.active:hover, .tool-btn.active:focus {
+            background: var(--accent) !important;
+            color: #ffffff !important;
+            border-color: transparent !important;
+            box-shadow: var(--shadow-sm),
+                        inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+        }
+        html[data-theme^="dark"] .tool-btn.active,
+        html[data-theme^="dark"] .tool-btn.active:hover,
+        html[data-theme^="dark"] .tool-btn.active:focus {
+            color: #10151f !important;
+            box-shadow: 0 6px 16px -10px rgba(0, 0, 0, .6),
+                        inset 0 1px 0 rgba(255, 255, 255, .35) !important;
+        }
+        .tool-btn:hover:not(.active) {
+            background: color-mix(in srgb, var(--accent) 12%, transparent) !important;
+            color: color-mix(in srgb, var(--accent) 78%, #0b1020) !important;
+        }
+        html[data-theme^="dark"] .tool-btn:hover:not(.active) {
+            color: color-mix(in srgb, var(--accent) 65%, #ffffff) !important;
+        }
+
+        /* ========== B / I 激活态（ID 上写死，压过所有主色文字规则） ========== */
+        #btnBold.active, #btnItalic.active,
+        #btnBold.active:hover, #btnItalic.active:hover,
+        #btnBold.active:focus, #btnItalic.active:focus {
+            background: var(--accent) !important;
+            color: #ffffff !important;
+            border-color: transparent !important;
+            border-radius: 8px !important;
+            box-shadow: var(--shadow-sm),
+                        inset 0 1px 0 rgba(255, 255, 255, .24) !important;
+        }
+        html[data-theme^="dark"] #btnBold.active, html[data-theme^="dark"] #btnItalic.active,
+        html[data-theme^="dark"] #btnBold.active:hover, html[data-theme^="dark"] #btnItalic.active:hover {
+            background: color-mix(in srgb, var(--accent) 86%, #ffffff) !important;
+            color: #17202e !important;
+        }
+
+        /* 可直连提示：压成一行 */
+        #chatApiSetup .api-desc {
+            white-space: nowrap !important;
+            font-size: 9px !important;
+            letter-spacing: -0.012em !important;
+            line-height: 1.4 !important;
+            display: block !important;
+            text-align: center !important;
+        }
+        #chatApiSetup .api-desc .api-tag {
+            margin-right: 2px !important;
+        }
+        #chatApiSetup .api-desc .api-tag.warn {
+            margin-left: 8px !important;
+        }
+
+        /* ========== 聊天窗上下两条：压成薄薄一层（标题栏 / API 栏同高 26px） ========== */
+        #chatHeader, #chatApiStatus {
+            height: 26px !important;
+            min-height: 26px !important;
+            max-height: 26px !important;
+            padding: 0 10px !important;
+            border-radius: 13px !important;
+            font-size: 11px !important;
+            line-height: 26px !important;
+        }
+        #chatHeader {
+            margin-top: 8px !important;
+            margin-bottom: 0 !important;
+            padding-right: 4px !important;
+        }
+        #chatApiStatus {
+            margin-top: 0 !important;
+            margin-bottom: 8px !important;
+            font-size: 10.5px !important;
+            line-height: 1 !important;
+        }
+        #chatHeader > span {
+            font-size: 11px !important;
+        }
+        #chatHeader > span > i {
+            font-size: 11px !important;
+        }
+        #chatHeader .chat-close {
+            width: 20px !important;
+            height: 20px !important;
+            min-width: 20px !important;
+            font-size: 11px !important;
+            line-height: 1 !important;
+            border-radius: 10px !important;
+        }
+        #chatApiStatus > span {
+            line-height: 1 !important;
+        }
+
+        /* ========== 气泡回到圆形：形状换掉，动效/表情/在线点全部保留 ========== */
+        #chatBubble {
+            width: 48px !important;
+            height: 48px !important;
+            border-radius: 50% !important;
+        }
+        #chatBubble::before {
+            border-radius: 50% !important;
+            -webkit-mask: none !important;
+            mask: none !important;
+            inset: 0 !important;
+            filter: drop-shadow(0 10px 20px rgba(19, 27, 48, .22)) !important;
+        }
+        html[data-theme^="dark"] #chatBubble::before {
+            filter: drop-shadow(0 12px 24px rgba(0, 0, 0, .55)) !important;
+        }
+        #chatBubble::after {
+            border-radius: 50% !important;
+            -webkit-mask: none !important;
+            mask: none !important;
+            inset: -1.5px !important;
+            transform: scale(1) !important;
+        }
+        #chatBubble .bub-ico {
+            font-size: 22px !important;
+        }
+        #chatBubble .bub-dot {
+            width: 11px !important;
+            height: 11px !important;
+            right: 0px !important;
+            bottom: 1px !important;
+        }
+
+        /* ========== 字体下拉也显示「当前选中」底色，和导出设置的下拉一致 ========== */
+        .font-select-option.selected,
+        .font-select-option.selected:hover {
+            background: var(--accent) !important;
+            color: #ffffff !important;
+            font-weight: 600 !important;
+            padding-left: 14px !important;
+        }
+        [data-theme^="dark"] .font-select-option.selected,
+        [data-theme^="dark"] .font-select-option.selected:hover {
+            color: #ffffff !important;
+        }
+
+        /* ========== 聊天窗里的下拉不再被「API 设置区」裁掉 ========== */
+        #chatApiSetup {
+            overflow: visible !important;
+            max-height: none !important;
+        }
+        #chatApiSetup .custom-select-drop {
+            z-index: 1000 !important;
+        }
+        /* 表单本身仍限制高度，避免面板被撑爆 */
+        #chatApiSetup .api-form-scroll {
+            max-height: 260px;
+            overflow-y: auto;
+        }
+
+        /* ========== 卡片悬停不再上下位移（位移会让指针在边缘反复进出，造成抖动） ========== */
+        .glass-card:hover,
+        .glass-card:has(.btn:hover) ,
+        .glass-card:has(input:hover),
+        .glass-card:has(textarea:hover),
+        .glass-card:has(.custom-select-trigger:hover) {
+            transform: none !important;
+            translate: 0 0 !important;
+        }
+        .glass-card {
+            transition: box-shadow .28s ease, border-color .28s ease, background-color .28s ease;
+        }
+
+        /* ========== 气泡在线点改成「真实连接状态」指示灯 ========== */
+        #chatBubble .bub-dot {
+            background: var(--ai-dot, #2bd47a) !important;
+            box-shadow: 0 0 0 2.5px #ffffff,
+                        0 0 10px color-mix(in srgb, var(--ai-dot, #2bd47a) 85%, transparent) !important;
+            transition: background-color .3s ease, box-shadow .3s ease, opacity .3s ease;
+        }
+        html[data-theme^="dark"] #chatBubble .bub-dot {
+            box-shadow: 0 0 0 2.5px #1a2130,
+                        0 0 12px color-mix(in srgb, var(--ai-dot, #2bd47a) 90%, transparent) !important;
+        }
+        #chatBubble[data-ai-state="busy"] .bub-dot { animation-duration: 1s !important; }
+        #chatBubble[data-ai-state="bad"]  .bub-dot { animation: none !important; }
+        #chatBubble[data-ai-state="idle"] .bub-dot { animation: none !important; opacity: .55 !important; }
+
+        /* 聊天气泡整体再收一档：11.5→11px，内边距/圆角/间距同步缩，比例更协调 */
+        #chatMessages { gap: 5px !important; }
+        .chat-msg { font-size: 11px !important; line-height: 1.5 !important; padding: 6px 9px !important; border-radius: 11px !important; max-width: 74% !important; }
+        .chat-msg.user { border-bottom-right-radius: 4px !important; }
+        .chat-msg.assistant, .chat-msg.error { border-bottom-left-radius: 4px !important; }
+        .chat-time { font-size: 8.5px !important; margin-top: 1px !important; }
+
+        /* 手机端：聊天窗改成贴底抽屉，左右各留 8px、底部留出气泡位置，避免贴边/溢出 */
+        @media (max-width: 600px) {
+            #chatPanel.open {
+                left: 8px !important;
+                right: 8px !important;
+                top: auto !important;
+                bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+                width: auto !important;
+                max-width: none !important;
+                max-height: 64vh !important;
+            }
+            #chatPanel { box-sizing: border-box; }
+        }
+
+        /* 手机端：标题栏与关闭键放大到可点尺寸（桌面端保持 26px 细条） */
+        @media (max-width: 600px) {
+            #chatHeader, #chatApiStatus { height: 30px !important; min-height: 30px !important; }
+            #chatHeader .chat-close { width: 24px !important; height: 24px !important; min-width: 24px !important; border-radius: 12px !important; }
+            #chatApiStatus { font-size: 11px !important; }
+        }
+
+        /* ========== 参考版移植：更松的字距 + 指针柔和环境光 + 卡片悬浮感 ========== */
+        /* 1) 品牌名字距跟参考版对齐（0.5px），标题与提示语略放松 */
+        .control-panel > .glass-card:first-child .card-title > div > div:first-child {
+            letter-spacing: .5px !important;
+            font-weight: 800 !important;
+        }
+        .card-title { letter-spacing: .01em !important; }
+        .label-row > span:first-child { letter-spacing: .01em !important; }
+        .hint { letter-spacing: .01em !important; }
+
+        /* 2) 指针柔光：改成一团很大的漫射光，不再是一条紧贴鼠标的光圈 */
+        .glass-card::after {
+            content: ''; position: absolute; inset: 0; border-radius: inherit;
+            pointer-events: none; z-index: -1; opacity: 0;
+            transition: opacity .55s ease;
+            background:
+                radial-gradient(54% 70% at var(--mx, 50%) var(--my, 0%),
+                    color-mix(in srgb, var(--accent) 17%, transparent) 0%,
+                    color-mix(in srgb, var(--accent) 9%, transparent) 36%,
+                    transparent 78%),
+                radial-gradient(110% 150% at var(--mx, 50%) var(--my, 0%),
+                    color-mix(in srgb, var(--accent) 7%, transparent) 0%,
+                    transparent 74%);
+        }
+        .glass-card:hover::after { opacity: 1; }
+
+        /* 3) 卡片悬浮：只靠边光和投影抬起来，不动位置（动位置会让边缘抖动） */
+        .glass-card:hover {
+            border-color: color-mix(in srgb, var(--accent) 38%, rgba(255, 255, 255, .35)) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55),
+                        0 30px 60px -32px color-mix(in srgb, var(--accent) 34%, rgba(19, 27, 48, .55)),
+                        0 3px 12px -6px rgba(19, 27, 48, .22) !important;
+        }
+        html[data-theme^="dark"] .glass-card:hover {
+            border-color: color-mix(in srgb, var(--accent) 42%, rgba(255, 255, 255, .12)) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12),
+                        0 30px 60px -32px color-mix(in srgb, var(--accent) 40%, #000),
+                        0 3px 12px -6px rgba(0, 0, 0, .55) !important;
+        }
+
+        /* 修复：提示语加了字距后比容器宽 3px，会被裁掉尾巴——把字距退回 0；
+           工具栏在宽卡片里会被拉得过分长，限制一个合理最大宽度 */
+        .hint { letter-spacing: 0 !important; }
+        .control-panel > .glass-card .input-inline { max-width: 360px !important; }
+</style>
 </head>
 <body>
 <!-- 动态光晕背景装饰层 -->
@@ -1813,7 +3026,7 @@ input:focus, select:focus, textarea:focus {
     <div class="bg-orb bg-orb-3"></div>
     <div class="bg-grid"></div>
 </div>
-<div id="chatBubble" title="小帮手">💬</div>
+<div id="chatBubble" title="小帮手"><span class="bub-ico">💬</span><span class="bub-dot"></span></div>
 
     <div class="app-container">
         <!-- 左侧：控制面板 -->
@@ -1860,7 +3073,7 @@ input:focus, select:focus, textarea:focus {
                 </div>
 
                 <div class="form-group">
-                    <div class="label-row"><label>名单列表</label><span class="hint">每行一个名称</span></div>
+                    <div class="label-row"><label>名单列表</label><span class="hint">每行一个，也可用双空格、逗号分隔</span></div>
                     <textarea id="nameText" placeholder="城东校区&#10;城西校区&#10;城南校区&#10;城北校区"></textarea>
                     <div class="btn-group" style="margin-top: 10px;">
                         <button class="btn btn-ghost" style="flex:1" data-act-click="pickNames">📄 导入名单</button>
@@ -1915,23 +3128,22 @@ input:focus, select:focus, textarea:focus {
                 <div class="section-divider"></div>
 
                 <!-- 坐标控制 -->
-                <div class="card-header" style="padding: 0; margin-bottom: 12px;">
+                <div class="card-header" style="padding: 0; margin-bottom: 10px;">
                     <div class="card-title" style="font-size: 14px;">📍 位置坐标</div>
+                    <span class="hint">直接拖动文字调整坐标，或手动输入</span>
                 </div>
                 
-                <div class="coord-display">
-                    <div class="coord-item">
-                        <span>X 轴</span>
-                        <strong id="dispX">1882</strong>
-                    </div>
-                    <div class="coord-item">
-                        <span>Y 轴</span>
-                        <strong id="dispY">1287</strong>
-                    </div>
-                </div>
-                <div class="input-inline" style="margin-top: 12px;">
-                    <input type="number" id="inputX" placeholder="X" data-act-change="manualSetCoord">
-                    <input type="number" id="inputY" placeholder="Y" data-act-change="manualSetCoord">
+                                <div class="cdB-row">
+                    <label class="cdB-field">
+                        <span>X</span>
+                        <strong id="dispX" class="cdB-hide">1882</strong>
+                        <input type="number" id="inputX" placeholder="X" data-act-change="manualSetCoord">
+                    </label>
+                    <label class="cdB-field">
+                        <span>Y</span>
+                        <strong id="dispY" class="cdB-hide">1287</strong>
+                        <input type="number" id="inputY" placeholder="Y" data-act-change="manualSetCoord">
+                    </label>
                 </div>
             </div>
 
@@ -4368,8 +5580,8 @@ window.addEventListener("blur", endDrag);
 <div id="chatMessages"><div class="chat-msg assistant" id="chatGreeting"><span>琪琪大王我来啦~ 需要帮忙吗？</span><div class="chat-time"></div></div></div>
 <div id="chatInputRow">
 <input type="text" id="chatInput" placeholder="想聊什么就跟我说~" data-act-keydown="chatSend">
-<button class="mic-btn" id="micBtn" data-act-click="mic" title="语音输入">♪</button>
-<button data-act-click="chatSend" aria-label="发送消息">▲</button>
+<button class="mic-btn" id="micBtn" data-act-click="mic" title="语音输入" aria-label="语音输入"><svg class="i-mic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14.5a3.2 3.2 0 0 0 3.2-3.2V5.7a3.2 3.2 0 1 0-6.4 0v5.6a3.2 3.2 0 0 0 3.2 3.2Z"/><path d="M17.6 11.1a.9.9 0 0 0-1.8 0 3.8 3.8 0 0 1-7.6 0 .9.9 0 0 0-1.8 0 5.6 5.6 0 0 0 4.7 5.52V20h-2a.9.9 0 0 0 0 1.8h5.8a.9.9 0 0 0 0-1.8h-2v-3.38a5.6 5.6 0 0 0 4.7-5.52Z"/></svg><svg class="i-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7.4" y="7.4" width="9.2" height="9.2" rx="2.4"/></svg></button>
+<button class="send-btn" data-act-click="chatSend" aria-label="发送消息" title="发送"><svg class="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19.2V4.8"/><path d="m5.6 11.2 6.4-6.4 6.4 6.4"/></svg></button>
 </div>
 <div id="chatApiSetup">
 <div class="api-key-row">
@@ -4590,7 +5802,7 @@ var el=document.getElementById('apiDirectTip');
 if(!el)return;
 // 一直显示：无论当前是走后端还是自己填 Key，都需要知道哪些平台支持直连
 el.style.display='';
-el.innerHTML='<span class="api-tag">可直连：</span>DeepSeek、通义千问<span class="api-tag warn">需后端：</span>智谱、OpenAI、Groq';
+el.innerHTML='<span class="api-tag">可直连</span>DeepSeek/<wbr>通义千问 <span class="api-tag warn">需后端</span>智谱/<wbr>OpenAI/<wbr>Groq';
 }
 function _updateApiStatus(){
 var statusBtn=document.getElementById('chatApiStatusBtn');
@@ -4884,18 +6096,26 @@ var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){appendChatMsg('assistant','浏览器不支持语音输入，请换浏览器~');return}
 _micRec=new SR();_micRec.lang='zh-CN';_micRec.interimResults=true;_micRec.continuous=true;
 _micRec.onresult=function(e){if(!_micOn)return;var t='';for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;document.getElementById('chatInput').value=t};
-_micRec.onerror=function(e){if(e.error==='no-speech'||e.error==='aborted')return;_micOn=false;_micRec=null;btn.classList.remove('recording');btn.textContent='♪';if(e.error!=='not-allowed')appendChatMsg('assistant','语音识别失败，请重试~')};
-_micRec.onend=function(){if(_micStopping){_micStopping=false;return}if(_micOn){try{_micRec.start()}catch(e){_micOn=false;btn.classList.remove('recording');btn.textContent='♪'}}};
-_micRec.start();_micOn=true;btn.classList.add('recording');btn.textContent='■';
+_micRec.onerror=function(e){if(e.error==='no-speech'||e.error==='aborted')return;_micOn=false;_micRec=null;btn.classList.remove('recording');btn.classList.remove('recording');if(e.error!=='not-allowed')appendChatMsg('assistant','语音识别失败，请重试~')};
+_micRec.onend=function(){if(_micStopping){_micStopping=false;return}if(_micOn){try{_micRec.start()}catch(e){_micOn=false;btn.classList.remove('recording');btn.classList.remove('recording')}}};
+_micRec.start();_micOn=true;btn.classList.add('recording');
 return}
-if(!_micOn){_micRestart();_micOn=true;btn.classList.add('recording');btn.textContent='■';document.getElementById('chatInput').value=''}
-else{_micStopping=true;_micRec.stop();_micOn=false;btn.classList.remove('recording');btn.textContent='♪'}
+if(!_micOn){_micRestart();_micOn=true;btn.classList.add('recording');document.getElementById('chatInput').value=''}
+else{_micStopping=true;_micRec.stop();_micOn=false;btn.classList.remove('recording');btn.classList.remove('recording')}
 };
 function _micRestart(){if(_micRec){_micStopping=true;try{_micRec.abort()}catch(e){}setTimeout(function(){_micStopping=false;try{_micRec.start()}catch(e){}},100)}}
 
 // === UNIFIED DRAG: bubble + panel ===
 var dragType='',dsx,dsy,dsl,dst,_dragged=false;
 var bub=document.getElementById('chatBubble');
+function _clampBubbleInView(){
+  if(!bub.style.left)return;
+  var w=bub.offsetWidth||48,h=bub.offsetHeight||48;
+  var r=bub.getBoundingClientRect();
+  var nx=Math.max(0,Math.min(innerWidth-w,r.left)),ny=Math.max(0,Math.min(innerHeight-h,r.top));
+  if(Math.abs(nx-r.left)>0.5||Math.abs(ny-r.top)>0.5){bub.style.right='auto';bub.style.bottom='auto';bub.style.left=nx+'px';bub.style.top=ny+'px'}
+}
+window.addEventListener('resize',_clampBubbleInView);
 var pan=document.getElementById('chatPanel');
 
 bub.addEventListener('mousedown',function(e){dragType='bubble';dsx=e.clientX;dsy=e.clientY;var r=bub.getBoundingClientRect();dsl=r.left;dst=r.top;e.preventDefault()});
@@ -4939,7 +6159,7 @@ function _endChatDrag(e){
   // 按下后快速划动再松手，可能一帧都没跑就 mouseup，_dragged 仍是 false，会把拖拽当成点击。
   var moved=_dragged;
   if(!moved&&e&&typeof e.clientX==='number'){moved=Math.abs(e.clientX-dsx)>4||Math.abs(e.clientY-dsy)>4}
-  if(dragType==='bubble'&&!moved)kkdw_toggle();
+  if(dragType==='bubble'){ if(!moved) kkdw_toggle(); }
   dragType='';_dragged=false;
 }
 document.addEventListener('mouseup',_endChatDrag);
@@ -4953,7 +6173,7 @@ var txt=msg.querySelector('span');if(!txt)return;
 var text=txt.textContent;
 if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){showCopyTip()}).catch(function(){try{var ta=document.createElement('textarea');ta.value=text;ta.readOnly=true;ta.style.cssText='position:fixed;left:0;top:0;width:0;height:0;opacity:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);showCopyTip()}catch(e3){}})}else{try{var ta=document.createElement('textarea');ta.value=text;ta.readOnly=true;ta.style.cssText='position:fixed;left:0;top:0;width:0;height:0;opacity:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);showCopyTip()}catch(e2){}}
 })
-var _tipEl=null;function showCopyTip(){if(!_tipEl){_tipEl=document.createElement('div');_tipEl.textContent='✓ 已复制';_tipEl.style.cssText='position:fixed;z-index:99999;background:color-mix(in srgb,var(--accent) 25%,var(--bg-surface-solid));color:var(--text-primary);padding:5px 12px;border-radius:8px;font-size:10px;box-shadow:0 2px 8px rgba(0,0,0,.08);pointer-events:none;white-space:nowrap;transition:opacity .2s,transform .2s';document.body.appendChild(_tipEl)}_tipEl.style.display='';var p=document.getElementById('chatPanel');var r=p?p.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2};_tipEl.style.left=(r.left+r.width/2)+'px';_tipEl.style.top=(r.top+r.height/2-20)+'px';_tipEl.style.transform='translate(-50%,-50%) scale(.9)';_tipEl.style.opacity='0';requestAnimationFrame(function(){_tipEl.style.opacity='1';_tipEl.style.transform='translate(-50%,-50%) scale(1)'});clearTimeout(_tipEl._t);_tipEl._t=setTimeout(function(){_tipEl.style.opacity='0';_tipEl.style.transform='translate(-50%,-50%) scale(.85)';setTimeout(function(){_tipEl.style.display='none'},200)},900)}
+var _tipEl=null;function showCopyTip(){if(!_tipEl){_tipEl=document.createElement('div');_tipEl.className='copy-tip';_tipEl.textContent='✓ 已复制';_tipEl.style.cssText='position:fixed;z-index:99999;padding:6px 13px;border-radius:9px;font-size:11px;font-weight:600;letter-spacing:.01em;pointer-events:none;white-space:nowrap;transition:opacity .2s,transform .2s';document.body.appendChild(_tipEl)}_tipEl.style.display='';var p=document.getElementById('chatPanel');var r=p?p.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2};_tipEl.style.left=(r.left+r.width/2)+'px';_tipEl.style.top=(r.top+r.height/2-20)+'px';_tipEl.style.transform='translate(-50%,-50%) scale(.9)';_tipEl.style.opacity='0';requestAnimationFrame(function(){_tipEl.style.opacity='1';_tipEl.style.transform='translate(-50%,-50%) scale(1)'});clearTimeout(_tipEl._t);_tipEl._t=setTimeout(function(){_tipEl.style.opacity='0';_tipEl.style.transform='translate(-50%,-50%) scale(.85)';setTimeout(function(){_tipEl.style.display='none'},200)},900)}
 
 // 聊天区拖拽滚动 (增量模式)
 (function(){var msgs=document.getElementById('chatMessages');if(!msgs)return;var ly;msgs.addEventListener('touchstart',function(e){if(e.target.closest('.chat-msg')||e.target.closest('button')||e.target.closest('input')||e.target.closest('#chatInputRow')||e.target.closest('#chatHeader')||msgs.scrollHeight>msgs.clientHeight)return;e.preventDefault()},{passive:false});msgs.addEventListener('mousedown',function(e){if(e.target.closest('.chat-msg')||e.target.closest('button')||e.target.closest('input'))return;ly=e.clientY;e.preventDefault();function m(ev){ev.preventDefault();var d=ly-ev.clientY;ly=ev.clientY;msgs.scrollTop+=d}function u(){document.removeEventListener('mousemove',m);document.removeEventListener('mouseup',u)}document.addEventListener('mousemove',m);document.addEventListener('mouseup',u)})})();
@@ -5085,7 +6305,215 @@ window.kkdw_init = kkdw_init;
     if (!raf) raf = requestAnimationFrame(flush);
   }, { passive: true });
 })();
-</script></body>
+</script><script>
+/* 坐标输入：回车即确认（等价于失焦触发 change） */
+(function () {
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        var t = e.target;
+        if (!t || (t.id !== 'inputX' && t.id !== 'inputY')) return;
+        e.preventDefault();
+        try { t.dispatchEvent(new Event('change', { bubbles: true })); } catch (err) {}
+        t.blur();
+    }, true);
+})();
+</script>
+
+<script>
+/* 色板圆点：万一点击落在胶囊空白处（点偏到圆点边缘外 1-2px），按最近的圆点补一次点击 */
+(function () {
+    document.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        if (t.closest('.theme-btn')) return;
+        var sw = t.closest('.theme-switcher');
+        if (!sw) return;
+        var btns = sw.querySelectorAll('.theme-btn');
+        var best = null, bestD = 1e9;
+        for (var i = 0; i < btns.length; i++) {
+            var r = btns[i].getBoundingClientRect();
+            var dx = e.clientX - (r.left + r.width / 2);
+            var dy = e.clientY - (r.top + r.height / 2);
+            var d = Math.sqrt(dx * dx + dy * dy);
+            if (d < bestD) { bestD = d; best = btns[i]; }
+        }
+        if (!best) return;
+        if (bestD > best.offsetWidth / 2 + 3) return;   /* 只兜住边缘 3px，别抢胶囊中间的点击 */
+        e.preventDefault();
+        e.stopPropagation();
+        best.click();
+    }, true);
+})();
+</script>
+
+<script>
+/* 下拉面板自动翻向：下方放不下、上方空间更大时向上展开，避免被屏幕底边切成直角 */
+(function () {
+    function adjust(drop, trigger) {
+        if (!drop) return;
+        drop.classList.remove('drop-up');
+        drop.style.maxHeight = '';
+        if (!drop.offsetParent) return;
+        var tr = trigger.getBoundingClientRect();
+        var vh = window.innerHeight || document.documentElement.clientHeight;
+        var gap = 12;
+        var below = vh - tr.bottom - gap;
+        var above = tr.top - gap;
+        var need = drop.scrollHeight + 2;
+        /* 上方空间更大就翻上去 */
+        if (need > below && above > below) drop.classList.add('drop-up');
+        var room = drop.classList.contains('drop-up') ? above : below;
+        /* 放得下就不限高，四角都能看见弧线；放不下才滚动 */
+        if (need > room) drop.style.maxHeight = Math.max(140, Math.floor(room)) + 'px';
+    }
+    document.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        var trg = t.closest('.custom-select-trigger, .font-select-trigger');
+        if (!trg) return;
+        var box = trg.closest('.custom-select, .font-select');
+        if (!box) return;
+        var drop = box.querySelector('.custom-select-drop, .font-select-dropdown');
+        setTimeout(function () { adjust(drop, trg); }, 0);
+    }, true);
+    window.addEventListener('resize', function () {
+        document.querySelectorAll('.custom-select.open, .font-select.open').forEach(function (box) {
+            var trg = box.querySelector('.custom-select-trigger, .font-select-trigger');
+            var drop = box.querySelector('.custom-select-drop, .font-select-dropdown');
+            adjust(drop, trg);
+        });
+    });
+})();
+</script>
+
+<script>
+/* 字体下拉：选中项加 .selected，和导出设置的下拉保持同样的高亮 */
+(function () {
+    function opts() {
+        var list = document.getElementById('fontSelList');
+        return list ? list.querySelectorAll('.font-select-option') : [];
+    }
+    function mark(el) {
+        var all = opts();
+        for (var i = 0; i < all.length; i++) all[i].classList.remove('selected');
+        if (el) el.classList.add('selected');
+    }
+    function markCurrent() {
+        var cur = (document.getElementById('fontSelLabel') || {}).textContent || '';
+        cur = cur.split(' (')[0].trim();
+        if (!cur) return;
+        var all = opts();
+        for (var i = 0; i < all.length; i++) {
+            var t = (all[i].textContent || '').split(' (')[0].trim();
+            if (t === cur) { mark(all[i]); return; }
+        }
+    }
+    document.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        var opt = t.closest('.font-select-option');
+        if (opt) { mark(opt); return; }
+        if (t.closest('#fontSelTrigger')) setTimeout(markCurrent, 0);
+    }, true);
+    window.addEventListener('load', function () { setTimeout(markCurrent, 400); });
+})();
+</script>
+
+<script>
+/* AI 连接状态指示灯：请求成功=绿，失败=红，请求中=琥珀，没配 Key=灰
+   数据来源＝聊天区里真实出现的气泡，不额外发探测请求（省 token、避开 CORS） */
+(function () {
+    var bubble = document.getElementById('chatBubble');
+    if (!bubble) return;
+    var dot = bubble.querySelector('.bub-dot');
+    if (!dot) return;
+
+    var STATES = {
+        ok:   { c: '#2bd47a', t: '已连接' },
+        busy: { c: '#ffb020', t: '正在请求' },
+        bad:  { c: '#ff4d5e', t: '连接失败' },
+        idle: { c: '#9aa4b2', t: '未连接（未填写 API Key）' }
+    };
+    var state = 'idle';
+
+    function hasKey() {
+        try {
+            if (localStorage.getItem('kkdw_key')) return true;
+            var raw = localStorage.getItem('certgen_settings_v8') || localStorage.getItem('certgen_settings_v7') || '';
+            return /"(apiKey|key|chatKey)"\s*:\s*"[^"]+/.test(raw);
+        } catch (e) {}
+        return false;
+    }
+
+    function set(next, detail) {
+        if (!STATES[next]) return;
+        var changed = state !== next;
+        state = next;
+        bubble.setAttribute('data-ai-state', next);
+        dot.style.setProperty('--ai-dot', STATES[next].c);
+        var label = 'AI 状态：' + STATES[next].t + (detail ? '（' + detail + '）' : '');
+        bubble.setAttribute('title', label);
+        bubble.setAttribute('aria-label', label);
+        if (changed && dot.animate) {
+            try {
+                dot.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }],
+                    { duration: 260, easing: 'cubic-bezier(.3,1.45,.5,1)' });
+            } catch (e) {}
+        }
+    }
+
+    window.__aiDotSet = set;
+    window.__aiDotState = function () { return state; };
+
+    function classify(node) {
+        var cls = ' ' + (node.className || '') + ' ';
+        var text = (node.textContent || '').replace(/\s+/g, ' ').trim();
+        if (/ user /.test(cls)) return ['busy', ''];
+        if (/ error /.test(cls) || /^(错误|失败|请求失败|网络错误|HTTP\s*\d{3})/i.test(text)) return ['bad', text.slice(0, 36)];
+        if (/测试\s*Key|正在测试|测试中/.test(text)) return ['busy', '测试中'];
+        if (/Key\s*可用|Key\s*有效|已连接|连接成功|验证通过|成功了/.test(text)) return ['ok', ''];
+        if (state === 'busy') return ['ok', ''];
+        return null;
+    }
+
+    var box = document.getElementById('chatMessages');
+    if (box && window.MutationObserver) {
+        new MutationObserver(function (muts) {
+            for (var i = 0; i < muts.length; i++) {
+                var added = muts[i].addedNodes;
+                for (var j = 0; j < added.length; j++) {
+                    var n = added[j];
+                    if (!n || n.nodeType !== 1) continue;
+                    var r = classify(n);
+                    if (r) set(r[0], r[1]);
+                }
+            }
+        }).observe(box, { childList: true });
+    }
+
+    if (typeof window.kkdw_send === 'function') {
+        var origSend = window.kkdw_send;
+        window.kkdw_send = function () { set('busy'); return origSend.apply(this, arguments); };
+    }
+    document.addEventListener('click', function (e) {
+        var t = e.target;
+        if (t && t.closest && t.closest('#chatInputRow button')) {
+            var b = t.closest('#chatInputRow button');
+            if (/send|发送/i.test((b.getAttribute('onclick') || '') + (b.getAttribute('data-act-click') || '') + (b.getAttribute('aria-label') || ''))) set('busy');
+        }
+    }, true);
+
+    window.addEventListener('online', function () { set('idle', '网络已恢复，等待下一次请求'); });
+    window.addEventListener('offline', function () { set('bad', '网络已断开'); });
+
+    try { if (hasKey()) set('idle', '等待首次请求'); else set('idle'); } catch (e) { set('idle'); }
+})();
+</script>
+</body>
+
+
+
+
 </html>
 
 
