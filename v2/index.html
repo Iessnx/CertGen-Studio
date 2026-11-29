@@ -2524,8 +2524,6 @@ input:focus, select:focus, textarea:focus {
                     color-mix(in srgb, var(--accent) 10%, #ffffff) 0%,
                     color-mix(in srgb, var(--accent) 20%, #ffffff) 55%,
                     color-mix(in srgb, var(--accent) 30%, #ffffff) 100%);
-            -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 52'><path d='M19 46c-8.3 0-15-6.4-15-14.3 0-7.2 5.6-13.2 12.8-14.2C19.2 9.6 25.4 4 33 4c8.7 0 15.9 6.6 16.8 15 5.6.9 9.9 5.7 9.9 11.5C59.7 39.5 53.6 46 46 46H19z'/></svg>") center / contain no-repeat;
-            mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 52'><path d='M19 46c-8.3 0-15-6.4-15-14.3 0-7.2 5.6-13.2 12.8-14.2C19.2 9.6 25.4 4 33 4c8.7 0 15.9 6.6 16.8 15 5.6.9 9.9 5.7 9.9 11.5C59.7 39.5 53.6 46 46 46H19z'/></svg>") center / contain no-repeat;
             filter: drop-shadow(0 10px 22px rgba(19, 27, 48, .20));
             transition: transform .4s cubic-bezier(.3, 1.45, .5, 1), filter .4s ease;
         }
@@ -2541,8 +2539,6 @@ input:focus, select:focus, textarea:focus {
         #chatBubble::after {
             content: ''; position: absolute; inset: 0; z-index: 0;
             background: color-mix(in srgb, var(--accent) 55%, transparent);
-            -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 52'><path d='M19 46c-8.3 0-15-6.4-15-14.3 0-7.2 5.6-13.2 12.8-14.2C19.2 9.6 25.4 4 33 4c8.7 0 15.9 6.6 16.8 15 5.6.9 9.9 5.7 9.9 11.5C59.7 39.5 53.6 46 46 46H19z'/></svg>") center / contain no-repeat;
-            mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 52'><path d='M19 46c-8.3 0-15-6.4-15-14.3 0-7.2 5.6-13.2 12.8-14.2C19.2 9.6 25.4 4 33 4c8.7 0 15.9 6.6 16.8 15 5.6.9 9.9 5.7 9.9 11.5C59.7 39.5 53.6 46 46 46H19z'/></svg>") center / contain no-repeat;
             transform: scale(1.028);
             transition: transform .35s cubic-bezier(.3, 1.45, .5, 1);
         }
@@ -2967,8 +2963,8 @@ input:focus, select:focus, textarea:focus {
 
         /* 手机端：标题栏与关闭键放大到可点尺寸（桌面端保持 26px 细条） */
         @media (max-width: 600px) {
-            #chatHeader, #chatApiStatus { height: 30px !important; min-height: 30px !important; }
-            #chatHeader .chat-close { width: 24px !important; height: 24px !important; min-width: 24px !important; border-radius: 12px !important; }
+            
+            
             #chatApiStatus { font-size: 11px !important; }
         }
 
@@ -3016,6 +3012,262 @@ input:focus, select:focus, textarea:focus {
            工具栏在宽卡片里会被拉得过分长，限制一个合理最大宽度 */
         .hint { letter-spacing: 0 !important; }
         .control-panel > .glass-card .input-inline { max-width: 360px !important; }
+
+                /* ========== 移动端：保留观感，把「实时模糊」换成「渐变仿玻璃」==========
+           只关三样真正贵的：backdrop-filter（每帧重算）、background-attachment:fixed（iOS 每帧重栅格化）、
+           以及会动 filter 的入场动画。漂浮/呼吸/脉冲只动 transform，交给合成器，成本极低，全部保留。 */
+        @media (max-width: 600px), (hover: none) {
+            /* 手机端与桌面保持同一套视觉：极光光斑、磨砂玻璃、入场/悬停动效全部保留。
+               这里只保留"手势交给浏览器"这类纯行为规则，不再做任何视觉降级。 */
+            .preview-container, #previewCanvas { touch-action: pan-y pinch-zoom; }
+        }
+
+        
+            html, body { -webkit-overflow-scrolling: auto; }
+            
+        }
+
+        /* ========== 聊天窗：按住标题栏可自由拖动（桌面/手机通用） ==========
+           用 transform 偏移，不跟定位属性的 !important 打架；双击标题栏复位。 */
+        /* 与备份一致：平时是普通箭头，只有真的按住拖动时才变成抓手 */
+        #chatHeader { cursor: default; touch-action: none; }
+        #chatPanel.dragging #chatHeader { cursor: grabbing; }
+        #chatPanel.dragging { transition: none !important; }
+        #chatPanel.open { transform: translate(var(--cp-x, 0px), var(--cp-y, 0px)) !important; }
+
+        /* 老浏览器没有 View Transition 时，主题切换用 180ms 颜色过渡做轻量降级 */
+        html.theme-fade,
+        html.theme-fade body,
+        html.theme-fade .glass-card,
+        html.theme-fade .preview-container,
+        html.theme-fade #chatPanel,
+        html.theme-fade .btn,
+        html.theme-fade .theme-switcher {
+            transition: background-color .18s ease, color .18s ease,
+                        border-color .18s ease, box-shadow .18s ease !important;
+        }
+
+        /* ========== 交互态统一：hover 只换描边，focus 才加 3px 柔光环 ==========
+           之前每个控件各写一套（有的 hover 加环、有的 focus 叠两层、有的还带填充），
+           所以鼠标划过去手感不一致。这里统一成同一套三档：
+           常态 → 1px 细边；hover → 主色 45% 描边；focus → 主色 62% 描边 + 3px 16% 光环。 */
+        input[type="text"], input[type="number"], input[type="password"], textarea, select,
+        .custom-select-trigger, .font-select-trigger, .cdB-field,
+        .btn, .btn-secondary, .btn-ghost, .color-trigger,
+        .tool-segment {
+            transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease !important;
+        }
+        input[type="text"], input[type="number"], input[type="password"], textarea, select,
+        .custom-select-trigger, .font-select-trigger, .cdB-field,
+        .btn, .btn-secondary, .btn-ghost, .color-trigger {
+            box-shadow: none !important;
+        }
+        input[type="text"]:hover, input[type="number"]:hover, input[type="password"]:hover,
+        textarea:hover, select:hover,
+        .custom-select-trigger:hover, .font-select-trigger:hover, .cdB-field:hover,
+        .btn:hover, .btn-secondary:hover, .btn-ghost:hover, .color-trigger:hover,
+        .tool-segment:hover {
+            border-color: color-mix(in srgb, var(--accent) 45%, transparent) !important;
+            box-shadow: none !important;
+        }
+        input[type="text"]:focus, input[type="number"]:focus, input[type="password"]:focus,
+        textarea:focus, select:focus,
+        .custom-select-trigger:focus, .font-select-trigger:focus, .cdB-field:focus-within,
+        .btn:focus-visible, .btn-secondary:focus-visible, .color-trigger:focus,
+        .tool-segment:focus-within {
+            border-color: color-mix(in srgb, var(--accent) 62%, transparent) !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent) !important;
+            outline: none !important;
+        }
+        /* 字号框不再单独铺一层灰底，和其它输入保持同一材质 */
+        #fontSize, #fontSize:hover, #fontSize:focus, #fontSize:focus-visible {
+            background: transparent !important;
+            border-color: transparent !important;
+            box-shadow: none !important;
+        }
+        /* 鼠标在 B / I 这类分段按钮上时，只亮外框，不再和里面抢 */
+        .tool-segment:hover .tool-btn:not(.active) { background: transparent !important; }
+
+        /* 主题圆点/日夜按钮的 hover 也降成「细描边」，和按钮一致；
+           hover 不再叠 3px 光环（那是 focus 的语言），只保留一点放大当反馈 */
+        .theme-btn:hover,
+        .theme-mode-btn:hover,
+        .glass-card .theme-btn:hover,
+        .glass-card .theme-mode-btn:hover {
+            border-color: color-mix(in srgb, var(--accent) 45%, transparent) !important;
+            box-shadow: none !important;
+            scale: 1.08 !important;
+        }
+        .theme-btn:focus-visible,
+        .theme-mode-btn:focus-visible {
+            border-color: color-mix(in srgb, var(--accent) 62%, transparent) !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent) !important;
+            scale: 1 !important;
+        }
+
+        /* 覆盖更早那条带 .glass-card 前缀的「hover 也加环」规则（它的特异性更高），
+           hover 一律只换描边色，环只留给 focus */
+        .glass-card .btn:hover, .glass-card input:hover, .glass-card textarea:hover,
+        .glass-card .custom-select:hover .custom-select-trigger,
+        .glass-card .custom-select-trigger:hover,
+        .glass-card .font-select:hover .font-select-trigger,
+        .glass-card .font-select-trigger:hover,
+        .glass-card .cdB-field:hover {
+            border-color: color-mix(in srgb, var(--accent) 45%, transparent) !important;
+            box-shadow: none !important;
+        }
+        .glass-card input:focus, .glass-card textarea:focus,
+        .glass-card .custom-select-trigger:focus, .glass-card .font-select-trigger:focus,
+        .glass-card .cdB-field:focus-within {
+            border-color: color-mix(in srgb, var(--accent) 62%, transparent) !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent) !important;
+            outline: none !important;
+        }
+
+        /* ========== hover 语义统一（第二档）：填充型控件只"加深底色"，不换字色、不位移、不加投影 ==========
+           之前：ghost/secondary 会整块填主题色并换成白字，下拉项会换主色字、字体下拉还会左移 18px，
+           和"描边型"控件的手感完全两套。这里统一成：底色 +6% 深色，字色不动。 */
+        .btn-ghost:hover, .btn-secondary:hover,
+        .custom-select-opt:hover, .font-select-option:hover {
+            background: color-mix(in srgb, var(--text-primary) 6%, transparent) !important;
+            color: inherit !important;
+            border-color: color-mix(in srgb, var(--accent) 45%, transparent) !important;
+            box-shadow: none !important;
+        }
+        .font-select-option:hover { padding-left: inherit !important; }
+        /* 已经选中的那一行保持实心主题色，避免 hover 把"选中"盖掉 */
+        .custom-select-opt.selected:hover, .font-select-option.selected:hover {
+            background: var(--accent) !important;
+            color: #ffffff !important;
+        }
+        /* 聊天输入区的两个圆钮：只加深，不放大、不投影 */
+        #chatInputRow button:hover {
+            background: color-mix(in srgb, var(--accent) 88%, #000000) !important;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        /* 浅色下 .hint 12px 与底色的对比度只有 3.87:1，略微压深一点到 4.5 以上；只动提示语，不动其它文字 */
+        .hint { color: color-mix(in srgb, var(--text-muted) 78%, var(--text-primary)) !important; }
+
+        /* ========== AI 气泡：方案 E（光泽球 + 弧光扫描 + 呼吸光晕） ========== */
+        #chatBubble {
+            width: 48px !important;
+            height: 48px !important;
+            border-radius: 50% !important;
+            background:
+                radial-gradient(circle at 34% 26%, #ffffff 0%,
+                    color-mix(in srgb, var(--accent) 32%, #ffffff) 16%,
+                    color-mix(in srgb, var(--accent) 62%, #ffffff) 52%,
+                    var(--accent) 100%) !important;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, .9),
+                0 14px 30px -14px color-mix(in srgb, var(--accent) 65%, transparent),
+                0 0 0 6px color-mix(in srgb, var(--accent) 7%, transparent),
+                0 0 26px 10px color-mix(in srgb, var(--accent) 22%, transparent) !important;
+            animation: cloudFloat 5.5s ease-in-out infinite, haloPulse 5.5s ease-in-out infinite !important;
+            transition: box-shadow .35s ease, filter .35s ease, scale .35s cubic-bezier(.3,1.45,.5,1) !important;
+        }
+        #chatBubble::before {
+            background: none !important;
+            box-shadow: none !important;
+            filter: none !important;
+            animation: none !important;
+        }
+        #chatBubble::after {
+            inset: -4px !important;
+            border: 0 !important;
+            border-radius: 50% !important;
+            background: conic-gradient(from 20deg,
+                transparent 0deg,
+                color-mix(in srgb, var(--accent) 40%, #ffffff) 24deg,
+                #ffffff 46deg,
+                color-mix(in srgb, var(--accent) 40%, #ffffff) 66deg,
+                transparent 96deg,
+                transparent 360deg) !important;
+            -webkit-mask: radial-gradient(circle closest-side, transparent 80%, #000 82%) !important;
+            mask: radial-gradient(circle closest-side, transparent 80%, #000 82%) !important;
+            animation: arcSpin 4.8s linear infinite !important;
+            transform: none !important;
+            opacity: 1 !important;
+        }
+        #chatBubble:hover {
+            filter: brightness(1.04) saturate(1.03);
+            scale: 1.035;
+        }
+        @keyframes arcSpin { to { rotate: 360deg; } }
+        @keyframes haloPulse {
+            0%, 100% {
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, .9),
+                    0 14px 30px -14px color-mix(in srgb, var(--accent) 65%, transparent),
+                    0 0 0 6px color-mix(in srgb, var(--accent) 7%, transparent),
+                    0 0 26px 10px color-mix(in srgb, var(--accent) 22%, transparent);
+            }
+            50% {
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, .9),
+                    0 16px 34px -14px color-mix(in srgb, var(--accent) 72%, transparent),
+                    0 0 0 8px color-mix(in srgb, var(--accent) 11%, transparent),
+                    0 0 34px 12px color-mix(in srgb, var(--accent) 30%, transparent);
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #chatBubble, #chatBubble::after { animation: none !important; }
+        }
+        /* 手机端：只留底色 + 一道边，关掉旋转弧光与大范围光晕 */
+        @media (max-width: 600px), (hover: none) {
+            #chatBubble {
+                animation: cloudFloat 5.5s ease-in-out infinite !important;
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, .75),
+                    0 10px 22px -12px rgba(19, 27, 48, .45),
+                    0 0 0 4px color-mix(in srgb, var(--accent) 8%, transparent) !important;
+            }
+            #chatBubble::after { animation: none !important; }
+        }
+
+        /* 只去掉页面最外层那层 44px 细线网格（.bg-grid）；预览区的透明棋盘格保持原样 */
+        .bg-grid, .bg-decor-grid { display: none !important; }
+
+        /* 手机端：禁止下拉刷新 / 过度滚动链，减少误触 */
+        @media (max-width: 600px), (hover: none) {
+            html, body {
+                overscroll-behavior-y: none !important;
+                overscroll-behavior-x: contain !important;
+            }
+            body { touch-action: pan-x pan-y; }
+            .canvas-wrapper,
+            #chatMessages,
+            .custom-select-drop,
+            .font-select-dropdown,
+            #chatApiSetup {
+                overscroll-behavior: contain !important;
+            }
+        }
+
+        /* 清掉早几轮遗留的 animation:none（那些是为手机降级加的，现已全部撤销），
+           让气泡的呼吸 / 弧光 / 状态点脉冲在桌面与手机一致 */
+        #chatBubble {
+            animation-name: cloudFloat, haloPulse !important;
+            animation-duration: 5.5s, 5.5s !important;
+            animation-timing-function: ease-in-out, ease-in-out !important;
+            animation-iteration-count: infinite, infinite !important;
+        }
+        #chatBubble::before { animation-name: cloudBreath !important; }
+        #chatBubble::after { animation: arcSpin 4.8s linear infinite !important; }
+        #chatBubble .bub-dot { animation-name: bubDot !important; }
+
+        /* 触屏上把关闭键的热区放大，但视觉尺寸与桌面保持一致（20px） */
+        @media (hover: none) {
+            #chatHeader .chat-close { position: relative; }
+            #chatHeader .chat-close::after {
+                content: '';
+                position: absolute;
+                inset: -9px;
+                border-radius: 50%;
+            }
+        }
 </style>
 </head>
 <body>
@@ -3194,7 +3446,7 @@ input:focus, select:focus, textarea:focus {
                     <div class="status-pro-header">
                         <div class="status-pro-main">
                             <div class="status-pro-pulse ready" id="statusDotPro"></div>
-                            <div class="status-pro-text" id="statusTextPro">准备就绪，等待上传模板</div>
+                            <div class="status-pro-text" id="statusTextPro">等待上传模板</div>
                         </div>
                         <div class="status-pro-metrics">
                             <div class="metric-item">
@@ -3487,7 +3739,7 @@ input:focus, select:focus, textarea:focus {
                         // 换下一个来源；一个都没成再把所有原因抛出去
                         if (i + 1 < list.length) {
                             try {
-                                if (window.certLog) window.certLog('第 ' + (i + 1) + ' 个源没通，我换下一个试试', 'warning');
+                                if (window.certLog) window.certLog('第 ' + (i + 1) + ' 个源不可用，切换中', 'warning');
                             } catch (e) { /* 日志失败不影响加载 */ }
                         }
                         attempt(i + 1).then(resolve, reject);
@@ -3678,12 +3930,12 @@ input:focus, select:focus, textarea:focus {
         // 加个统计字段又怕碰到拖拽状态。现在拆成三个对象，StatusManager 只做转发，
         // 调用点（35 处 setState / 32 处 log）一行都不用改。
 
-        // 状态条：与一代一致——脉冲点 + 当前正在做什么的那句话（默认「准备就绪，等待上传模板」）。
+        // 状态条：与一代一致——脉冲点 + 当前正在做什么的那句话（默认「等待上传模板」）。
         // 同一个状态灯颜色只有四种含义：绿=正常/成功，黄=进行中或需要留意，红=失败，灰=空闲。
         const StatusBar = {
             elements: { dot: null, text: null },
             LABELS: {
-                ready: '准备就绪，等待上传模板',
+                ready: '等待上传模板',
                 busy: '正在处理',
                 success: '已完成',
                 warning: '需要注意',
@@ -4035,7 +4287,7 @@ input:focus, select:focus, textarea:focus {
 
             // 同步明暗切换按钮图标
             var _tmb = document.getElementById('themeModeBtn');
-            if (_tmb) _tmb.textContent = (mode === 'light') ? '🌙' : '☀️';
+            if (_tmb) _tmb.textContent = (mode === 'light') ? '☀️' : '🌙';
 
             // 更新按钮激活状态：色板上的圆点只代表「颜色」，日/夜由右上角的月亮/太阳按钮控制。
             // 圆点底色不分明暗两套（与一代一致），所以这里只同步 active，不再写 data-mode。
@@ -4351,7 +4603,9 @@ input:focus, select:focus, textarea:focus {
         }
 
         // 刷新预览：更新画布字号 → 重绘文字 → 同步拖拽指示器与坐标
+        // 双指放大过程中先不画（iOS 缩放时每帧重绘整张 canvas 是主要卡顿来源），手势结束补画一次
         function refreshText() {
+            if (window.__pvPaused && window.__pvPaused()) { window.__pvPending = true; return; }
             const t = currentPreviewName();
             updatePreviewNav();
             if (!template) {
@@ -4723,15 +4977,15 @@ input:focus, select:focus, textarea:focus {
             // 导入上限 5MB，防止误选大文件把整个内容读进内存
             var IMPORT_LIMIT = 5 * 1024 * 1024;
             if (file.size > IMPORT_LIMIT) {
-                StatusManager.setState('文件超过 5MB，请换小一点的文件', 'error', '导入');
+                StatusManager.setState('文件超过 5MB，换一张试试', 'error', '导入');
                 e.target.value = '';
                 return;
             }
-            StatusManager.setState('正在读取「'+file.name+'」…', 'busy', '导入');
+            StatusManager.setState('正在导入「'+file.name+'」…', 'busy', '导入');
             try {
                 const ext = file.name.split('.').pop().toLowerCase();
                 if(ext!=='txt' && ext!=='csv' && ext!=='docx' && ext!=='xlsx'){
-                    StatusManager.setState('仅支持 TXT/CSV/DOCX/XLSX 格式', 'error', '导入');
+                    StatusManager.setState('仅支持 TXT / CSV / DOCX / XLSX', 'error', '导入');
                     e.target.value = '';
                     return;
                 }
@@ -4740,10 +4994,10 @@ input:focus, select:focus, textarea:focus {
                 else if(ext==='csv') rawText = parseCsvFirstColumn(await file.text());
                 else if(ext==='docx'){
                     if(typeof mammoth === 'undefined'){
-                        StatusManager.setState('正在加载 DOCX 解析组件…', 'busy', '导入');
+                        StatusManager.setState('正在加载 DOCX 组件…', 'busy', '导入');
                         try { await loadScriptOnce(PARSER_DEPS.docx.sources, PARSER_DEPS.docx.global); }
                         catch(_e1){
-                            StatusManager.setState('DOCX 解析组件加载失败，需要联网', 'error', '导入');
+                            StatusManager.setState('DOCX 组件加载失败，请联网重试', 'error', '导入');
                             StatusManager.log('DOCX 解析组件加载失败，请联网后重试', 'error');
                             e.target.value = '';
                             return;
@@ -4753,10 +5007,10 @@ input:focus, select:focus, textarea:focus {
                 }
                 else if(ext==='xlsx'){
                     if(typeof XLSX === 'undefined'){
-                        StatusManager.setState('正在加载 XLSX 解析组件…', 'busy', '导入');
+                        StatusManager.setState('正在加载 XLSX 组件…', 'busy', '导入');
                         try { await loadScriptOnce(PARSER_DEPS.xlsx.sources, PARSER_DEPS.xlsx.global); }
                         catch(_e2){
-                            StatusManager.setState('XLSX 解析组件加载失败，需要联网', 'error', '导入');
+                            StatusManager.setState('XLSX 组件加载失败，请联网重试', 'error', '导入');
                             StatusManager.log('XLSX 解析组件加载失败，请联网后重试', 'error');
                             StatusManager.log('请把表格另存为 CSV 后再导入', 'error');
                             e.target.value = '';
@@ -4773,7 +5027,7 @@ input:focus, select:focus, textarea:focus {
                 var info = parseNames(dropHeaderLine(rawText));
                 // 兜底：文件里一个名字都没解析出来时，不要清空用户已经填好的名单
                 if (!info.names.length) {
-                    StatusManager.setState('没有识别到名字，原有名单已保留', 'error', '导入');
+                    StatusManager.setState('没识别到名字，名单未改动', 'error', '导入');
                     return;
                 }
                 dom.nameText.value = info.names.join('\n');
@@ -4782,11 +5036,11 @@ input:focus, select:focus, textarea:focus {
                 updatePreviewNav();
                 refreshText();
                 var count = info.names.length;
-                StatusManager.setState('名单导入完成，共 ' + count + ' 人', 'success', '导入');
+                StatusManager.setState('已导入 ' + count + ' 人', 'success', '导入');
                 if (info.dupes) StatusManager.log('有 '+info.dupes+' 个重名，会各生成一张', 'warning');
                 if (info.truncated) StatusManager.log('名单超过 '+NAME_LIMIT+' 个，只保留前 '+NAME_LIMIT+' 个', 'warning');
             } catch (err) {
-                StatusManager.setState('文件读取失败，请换一个文件', 'error', '导入');
+                StatusManager.setState('文件读取失败，请重试', 'error', '导入');
                 StatusManager.log('请改用 TXT 或 CSV 格式', 'error');
             }
             finally { e.target.value = ''; }
@@ -4849,10 +5103,10 @@ input:focus, select:focus, textarea:focus {
                     updateCanvasFontSize();
                     updateCoordUI();
                     refreshText();
-                    StatusManager.setState((_replaced ? '模板已替换：' : '模板已就位：') + img.width + '×' + img.height, 'success', '模板加载');
+                    StatusManager.setState((_replaced ? '模板已替换 · ' : '模板已就位 · ') + img.width + '×' + img.height, 'success', '模板加载');
                 };
                 img.onerror = function() {
-                    StatusManager.setState('模板读取失败，请换一张图片', 'error', '模板加载');
+                    StatusManager.setState('模板读取失败，请换一张', 'error', '模板加载');
                     StatusManager.log('图片格式不受支持，请换 PNG 或 JPG', 'error');
                 };
                 img.src = ev.target.result;
@@ -4860,7 +5114,7 @@ input:focus, select:focus, textarea:focus {
             reader.onerror = function() {
                 // FileReader 失败（文件被移走、权限不足、磁盘错误）：以前没有这个回调，
                 // 标题会永远停在「模板加载中」，用户以为程序卡死
-                StatusManager.setState('模板读取失败，请换一张图片', 'error', '模板加载');
+                StatusManager.setState('模板读取失败，请换一张', 'error', '模板加载');
                 StatusManager.log('模板读取失败，文件可能已被移动', 'error');
             };
             reader.readAsDataURL(file);
@@ -4976,7 +5230,7 @@ dom.dragText.addEventListener("mousedown", (e) => {
     if (!template) {
         _dragMode = "preview";
         startPreviewDrag(e.clientX, e.clientY);
-        StatusManager.setState('拖动文字中…', 'busy');
+        StatusManager.setState('正在拖动文字…', 'busy');
         return;
     }
     _dragMode = "canvas";
@@ -5012,7 +5266,7 @@ dom.dragText.addEventListener("touchstart", (e) => {
     if (!template) {
         _dragMode = "preview";
         startPreviewDrag(e.touches[0].clientX, e.touches[0].clientY);
-        StatusManager.setState('拖动文字中…', 'busy');
+        StatusManager.setState('正在拖动文字…', 'busy');
         return;
     }
     _dragMode = "canvas";
@@ -5167,7 +5421,7 @@ window.addEventListener("blur", endDrag);
             isGenerating = true;
             var _t0 = Date.now();
             setGeneratingUI(true);
-            StatusManager.setState('开始生成，共 ' + list.length + ' 张', 'busy', '生成');
+            StatusManager.setState('正在生成 ' + list.length + ' 张…', 'busy', '生成');
 
             try {
                 var opt = buildRenderOptions();
@@ -5186,8 +5440,13 @@ window.addEventListener("blur", endDrag);
                 }
 
                 StatusManager.addGenCount(list.length);
-                var _elapsed = ((Date.now() - _t0) / 1000).toFixed(1);
-                StatusManager.setState('生成完成，共 ' + list.length + ' 张，用时 ' + _elapsed + ' 秒', 'success', '生成');
+                // 小批量往往几十毫秒就完事，写「0.0 秒」像没计时；累计数与本次不同时也一并说明
+                var _elapsed = (Date.now() - _t0) / 1000;
+                var _total = (typeof Metrics !== 'undefined' && Metrics.count) ? Metrics.count : list.length;
+                var _msgDone = '已生成 ' + list.length + ' 张';
+                if (_total > list.length) _msgDone += '（累计 ' + _total + ' 张）';
+                if (_elapsed >= 0.1) _msgDone += ' · ' + _elapsed.toFixed(1) + ' 秒';
+                StatusManager.setState(_msgDone, 'success', '生成');
             } catch (e) {
                 // 中途失败：丢弃已生成的半成品，避免用户下载到"少了几张"的不完整压缩包
                 zip = new MiniZip();
@@ -5221,11 +5480,11 @@ window.addEventListener("blur", endDrag);
         async function downloadZip() {
             // 生成过程中禁止下载：按钮此时是禁用态，这里再兜一层，避免误触拿到"半套"图片
             if (isGenerating) {
-                StatusManager.setState('正在生成，请等生成结束后再下载', 'warning', '生成');
+                StatusManager.setState('生成中，完成后再下载', 'warning', '生成');
                 return;
             }
             if (!zip || Object.keys(zip.files).length === 0) {
-                StatusManager.setState('请先点击「批量生成」', 'error', '下载');
+                StatusManager.setState('请先生成再下载', 'error', '下载');
                 return;
             }
             var names = Object.keys(zip.files);
@@ -5240,7 +5499,7 @@ window.addEventListener("blur", endDrag);
                         dom.downBtn.disabled = false;
                         return;
                     }
-                    StatusManager.setState('已开始下载', 'success', '下载');
+                    StatusManager.setState('开始下载', 'success', '下载');
                 } catch (e) {
                     StatusManager.setState('下载失败，请重试', 'error', '下载');
                 } finally {
@@ -5276,7 +5535,7 @@ window.addEventListener("blur", endDrag);
                     dom.downBtn.disabled = false;
                     return;
                 }
-                StatusManager.setState('已开始下载', 'success', '下载');
+                StatusManager.setState('开始下载', 'success', '下载');
             } catch (e) {
                 StatusManager.setState('打包失败，请重试', 'error', '下载');
             } finally {
@@ -5357,6 +5616,35 @@ window.addEventListener("blur", endDrag);
                 ['Courier New','Courier New'],['Verdana','Verdana'],['Trebuchet MS','Trebuchet MS']
             ]}
         ];
+
+        // ===== 字体过滤：只把本机真正装了的字体放进下拉 =====
+        // 判定办法：用同一段文字分别以「目标字体」和「一个肯定不存在的字体」画到 canvas，
+        // 比较像素签名；两次一样就说明这个名字没被系统匹配到（回落到了同一个默认字体）。
+        var _fontProbeCv = null, _fontProbeBase = null;
+        function _fontSig(cx, family) {
+            cx.clearRect(0, 0, 200, 36);
+            cx.fillStyle = '#000';
+            cx.font = '24px ' + family + ', "__missing_zzz__"';
+            cx.fillText('汉字Aa1', 2, 28);
+            var d = cx.getImageData(0, 0, 200, 36).data, h = 0;
+            for (var i = 0; i < d.length; i += 17) h = (h * 31 + d[i]) >>> 0;
+            return h;
+        }
+        function fontInstalled(family) {
+            try {
+                if (!_fontProbeCv) {
+                    _fontProbeCv = document.createElement('canvas');
+                    _fontProbeCv.width = 200; _fontProbeCv.height = 36;
+                    _fontProbeBase = _fontSig(_fontProbeCv.getContext('2d'), '"__missing_zzz__"');
+                }
+                return _fontSig(_fontProbeCv.getContext('2d'), '"' + family + '"') !== _fontProbeBase;
+            } catch (e) { return true; }   // 出错就不隐藏，宁可多显示
+        }
+        if (typeof fontData !== 'undefined' && fontData.length) {
+            fontData = fontData.map(function (g) {
+                return { g: g.g, f: g.f.filter(function (it) { return fontInstalled(it[1] || it[0]); }) };
+            }).filter(function (g) { return g.f.length; });
+        }
         // 存档里存的是字体族（Microsoft YaHei），日志里要显示中文名
         var FONT_CN = {};
         fontData.forEach(function (g) {
@@ -5509,7 +5797,12 @@ window.addEventListener("blur", endDrag);
                     if (vt && vt.finished) vt.finished.catch(function(){});
                 }
                 catch(e) { _origSetTheme(color, mode); }
-            } else { _origSetTheme(color, mode); }
+            } else {
+                    var _de = document.documentElement;
+                    _de.classList.add('theme-fade');
+                    _origSetTheme(color, mode);
+                    setTimeout(function(){ _de.classList.remove('theme-fade'); }, 220);
+                }
         };
 
         // ====================== 事件委托（主界面） ======================
@@ -5647,15 +5940,15 @@ function _purgeFakeDefault(){
 function formatClock(t){var d=(Date.now()-t)/1e3;if(d<60)return'';if(d<3600)return Math.floor(d/60)+'分钟前';if(d<86400)return Math.floor(d/3600)+'小时前';if(d<604800)return Math.floor(d/86400)+'天前';var n=new Date(t);return(n.getMonth()+1)+'月'+n.getDate()+'日 '+(n.getHours()<10?'0':'')+n.getHours()+':'+(n.getMinutes()<10?'0':'')+n.getMinutes()}
 function updateTimestamps(){var els=document.querySelectorAll('#chatMessages .chat-time');var now=Date.now();els.forEach(function(el){var ts=parseInt(el.dataset.ts,10);if(!ts){el.style.display='none';return}var txt=(now-ts)/1e3<60?'':formatClock(ts);if(el.textContent!==txt||el.style.display==='none'){el.textContent=txt;el.style.display=txt?'':'none'}})}
 var sbBtn=document.getElementById('chatApiStatusBtn');if(sbBtn){sbBtn.onclick=function(){var st=document.getElementById('chatApiStatus');var se=document.getElementById('chatApiSetup');var pp=document.getElementById('chatPanel');if(st)st.style.display='none';if(se){se.style.display='block';document.getElementById('modelRow').style.display='none';document.getElementById('vendorRow').style.display='none';var ai=document.getElementById('apiKeyInput');if(ai){ai.value='';pickedVendor='';_prevKey=apiKey;_prevUrl=apiUrl;_prevModel=apiModel}try{_updateDirectTip()}catch(e){}}if(pp){pp.style.maxHeight='';pp.style.minHeight=''}}}
-function appendChatMsg(r,c){var m=document.getElementById('chatMessages');var w=document.createElement('div');w.className='chat-msg '+r;var s=document.createElement('span');s.textContent=c;w.appendChild(s);var t=document.createElement('div');t.className='chat-time';t.dataset.ts=Date.now();w.appendChild(t);m.appendChild(w);m.scrollTop=m.scrollHeight;var pp=document.getElementById('chatPanel');if(pp&&pp.classList.contains('open'))pp.style.top=Math.max(12,(innerHeight-pp.offsetHeight)/2)+'px';updateTimestamps()}
+function appendChatMsg(r,c){var m=document.getElementById('chatMessages');var w=document.createElement('div');w.className='chat-msg '+r;var s=document.createElement('span');s.textContent=c;w.appendChild(s);var t=document.createElement('div');t.className='chat-time';t.dataset.ts=Date.now();w.appendChild(t);m.appendChild(w);m.scrollTop=m.scrollHeight;var pp=document.getElementById('chatPanel');if(pp&&pp.classList.contains('open')&&!pp.hasAttribute('data-cp-moved'))pp.style.top=Math.max(12,(innerHeight-pp.offsetHeight)/2)+'px';updateTimestamps()}
 
 // Panel toggle
 window.kkdw_toggle=function(){
 var b=document.getElementById('chatBubble');var p=document.getElementById('chatPanel');
 var _wasOpen=p.classList.contains('open');
 if(_wasOpen){p.classList.remove('open');b.style.display='flex'}
-else{b.style.display='none';p.classList.add('open');var ap=document.getElementById('chatApiSetup');var ast=document.getElementById('chatApiStatus');if(ap.style.display!=='none'){ap.style.display='none';ast.style.display='block';_updateApiStatus()}var _pw2=p.offsetWidth;var _ph2=p.offsetHeight;var _ml=Math.max(12,(innerWidth-_pw2)/2);var _mt=Math.max(12,(innerHeight-_ph2)/2);p.style.left=_ml+'px';p.style.top=_mt+'px';p.style.right='';p.style.bottom='';if(innerWidth>600)document.getElementById('chatInput').focus()}
-if(window.certLog)window.certLog((_wasOpen?'小助手先躲起来啦':'小助手来啦，有事问我'),'success');
+else{b.style.display='none';p.classList.add('open');var ap=document.getElementById('chatApiSetup');var ast=document.getElementById('chatApiStatus');if(ap.style.display!=='none'){ap.style.display='none';ast.style.display='block';_updateApiStatus()}var _pw2=p.offsetWidth;var _ph2=p.offsetHeight;var _ml=Math.max(12,(innerWidth-_pw2)/2);var _mt=Math.max(12,(innerHeight-_ph2)/2);p.style.left=_ml+'px';p.style.top=_mt+'px';p.style.right='';p.style.bottom='';p.style.setProperty('--cp-x','0px');p.style.setProperty('--cp-y','0px');p.removeAttribute('data-cp-moved');if(innerWidth>600)document.getElementById('chatInput').focus()}
+if(window.certLog)window.certLog((_wasOpen?'小助手已收起':'小助手已展开'),'success');
 };
 
 // Send
@@ -5690,7 +5983,7 @@ function chatFail(bubble, body, text) {
     tm.dataset.ts = Date.now();
     bubble.appendChild(tm);
     // 聊天失败也要在日志区留痕，否则关掉面板就查不到发生过什么
-    if (window.certLog) window.certLog('消息没发出去，等会儿再试', 'error');
+    if (window.certLog) window.certLog('发送失败，请稍后重试', 'error');
     // 只有「站点默认接口」失败才回退：用户自己填的 Key 遇到 429/断网这类瞬时错误时，
     // 回退逻辑会把 localStorage 里的 Key 直接清掉（apiKey 变空、apiUrl 变空），下次还得重填。
     if (apiKey === '__default__' && typeof _revertDefault === 'function') _revertDefault();
@@ -5848,7 +6141,7 @@ var _pv=VendorRegistry.fromModel(apiModel);
 if(_pv){try{Dropdown.setLabel('vendorSelWrap',_pv.key)}catch(e){};try{_showVendor(_pv.key)}catch(e){}}
 try{Dropdown.close('modelSelWrap')}catch(e){}
 _updateApiStatus();
-if(window.certLog)window.certLog('模型换成 '+apiModel+' 啦','success');
+if(window.certLog)window.certLog('模型已切换 · '+apiModel,'success');
 }
 function _vendorName(){if(!apiModel)return'';var v=_vendorOf(apiModel);return v?v.name:''}
 function _vendorFromModel(m){var v=_vendorOf(m);return v?v.key:'glm'}
@@ -5867,7 +6160,7 @@ Dropdown.setLabel('vendorSelWrap', vendor);
 _showVendor(vendor);
 mrow.style.display='flex';
 // 只在识别结果真的变了时记一笔，不然每敲一个字符就刷一行
-if(_prevPick!==vendor&&k.length>8&&window.certLog){window.certLog('认出你是 '+_v.name+' 的用户啦','success')}
+if(_prevPick!==vendor&&k.length>8&&window.certLog){window.certLog('已识别平台 · '+_v.name,'success')}
 };
 window.kkdw_pickVendor=function(v){
 if(!v)return;
@@ -5876,7 +6169,7 @@ Dropdown.setLabel('vendorSelWrap', v);
 _showVendor(v);
 Dropdown.close('vendorSelWrap');
 var _vv=VendorRegistry.byKey(v);
-if(window.certLog)window.certLog('认出你是 '+((_vv&&_vv.name)||v)+' 的用户啦','success');
+if(window.certLog)window.certLog('已识别平台 · '+((_vv&&_vv.name)||v),'success');
 };
 // 兼容旧调用：模型选项原本是「selOptUI(this) 再 pickModel」两步，现在只留 Dropdown.select
 window.selOptUI=function(el){Dropdown.select(el)};
@@ -6074,7 +6367,7 @@ window.kkdw_saveKey=async function(){
 			_prevKey=apiKey;_prevUrl=apiUrl;_prevModel=apiModel;
 			try{localStorage.setItem('kkdw_key',apiKey);localStorage.setItem('kkdw_url',apiUrl);localStorage.setItem('kkdw_model',apiModel)}catch(e){}
 		}
-		document.getElementById('chatApiSetup').style.display='none';document.getElementById('chatApiStatus').style.display='block';_updateApiStatus();if(window.certLog)window.certLog('模型换成 '+(_tm||'默认')+' 啦','success');return}
+		document.getElementById('chatApiSetup').style.display='none';document.getElementById('chatApiStatus').style.display='block';_updateApiStatus();if(window.certLog)window.certLog('模型已切换 · '+(_tm||'默认'),'success');return}
 	var selOpt=document.getElementById('modelDrop').querySelector('.selected');var tm=(selOpt&&selOpt.dataset.val)||DEFAULT_MODEL;
 	var tu=_modelUrl(tm);
 	if(!tu){appendChatMsg('assistant','这个型号暂不支持浏览器直连，换一个试试~');return}
@@ -6082,7 +6375,7 @@ window.kkdw_saveKey=async function(){
 		document.getElementById('chatApiSetup').style.display='none';document.getElementById('chatApiStatus').style.display='block';
 		document.getElementById('chatPanel').style.maxHeight='';document.getElementById('chatPanel').style.minHeight='';
 		var _ac=new AbortController();var _tid=setTimeout(function(){_ac.abort()},8000);appendChatMsg('assistant','测试 Key 中…');var r=await fetch(tu,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k},body:JSON.stringify({model:tm,messages:[{role:'user',content:'hi'}],max_tokens:5}),signal:_ac.signal});clearTimeout(_tid);
-		if(r.ok){apiKey=k;if(k==='__default__'){apiUrl='/api/chat'}else{apiUrl=tu};apiModel=tm;try{localStorage.setItem('kkdw_key',k);localStorage.setItem('kkdw_url',apiUrl);localStorage.setItem('kkdw_model',tm)}catch(e){}_prevKey=apiKey;_prevUrl=apiUrl;_prevModel=apiModel;document.getElementById('apiKeyInput').value='';_updateApiStatus();try{_updateDirectTip()}catch(e){}appendChatMsg('assistant','Key 已保存~ 可以开始聊天啦');if(window.certLog)window.certLog('接口通了，可以聊天啦','success')}
+		if(r.ok){apiKey=k;if(k==='__default__'){apiUrl='/api/chat'}else{apiUrl=tu};apiModel=tm;try{localStorage.setItem('kkdw_key',k);localStorage.setItem('kkdw_url',apiUrl);localStorage.setItem('kkdw_model',tm)}catch(e){}_prevKey=apiKey;_prevUrl=apiUrl;_prevModel=apiModel;document.getElementById('apiKeyInput').value='';_updateApiStatus();try{_updateDirectTip()}catch(e){}appendChatMsg('assistant','Key 已保存~ 可以开始聊天啦');if(window.certLog)window.certLog('接口已连通','success')}
 		else{var em=_httpErrMsg(r.status);var _didRevert=false;if(apiKey==='__default__'&&typeof _revertDefault==='function'){_revertDefault();_didRevert=true}appendChatMsg('assistant',em+(_didRevert?'，已回退':''))}
 	}catch(e){document.getElementById('chatApiSetup').style.display='none';document.getElementById('chatApiStatus').style.display='block';document.getElementById('chatPanel').style.maxHeight='';document.getElementById('chatPanel').style.minHeight='';var em='网络异常';var _emsg=String((e&&e.message)||'');var _ename=String((e&&e.name)||'');if(_emsg.indexOf('Failed to fetch')>=0||_emsg.indexOf('NetworkError')>=0){if(k==='__default__')em='网络连接失败，检查网络或后端服务';else em='(CORS) 所选平台不支持浏览器直连'}else if(_ename.indexOf('Abort')>=0||_emsg.indexOf('AbortError')>=0)em='(408) 请求超时';var _didRevert2=false;if(apiKey==='__default__'&&typeof _revertDefault==='function'){_revertDefault();_didRevert2=true}appendChatMsg('assistant',em+(_didRevert2?'，已回退':''))}
 }
@@ -6214,7 +6507,9 @@ var _tipEl=null;function showCopyTip(){if(!_tipEl){_tipEl=document.createElement
     else{if(s)s.style.display='none';if(st){st.style.display='block';var statusBtn=document.getElementById('chatApiStatusBtn');if(statusBtn)statusBtn.textContent='⚙️ 点击填写 API Key'}}
     try{_updateDirectTip()}catch(e){}
     var g=document.getElementById('chatGreeting');if(g){var gs=g.querySelector('span');if(gs)gs.textContent='琪琪大王我来啦~ 需要帮忙吗？';var gt=g.querySelector('.chat-time');if(gt){gt.dataset.ts=Date.now();gt.style.display='none';gt.textContent=''}};updateTimestamps()
-    setInterval(updateTimestamps,10000);
+    var _tsTimer = setInterval(updateTimestamps,10000);
+// 页面隐藏/卸载时收掉心跳，避免同页反复初始化时堆积多个定时器
+window.addEventListener('pagehide', function () { clearInterval(_tsTimer); });
         }
 
 // ====================== 事件委托（聊天面板） ======================
@@ -6293,7 +6588,7 @@ window.kkdw_init = kkdw_init;
     cur.style.setProperty('--mx', (px - r.left) + 'px');
     cur.style.setProperty('--my', (py - r.top) + 'px');
   }
-  document.addEventListener('pointermove', function (e) {
+  document.addEventListener('pointermove', function (e) { if (e.pointerType && e.pointerType !== 'mouse') return;
     var el = e.target;
     var card = el && el.closest ? el.closest('.glass-card') : null;
     if (card !== cur) {
@@ -6432,7 +6727,7 @@ window.kkdw_init = kkdw_init;
         ok:   { c: '#2bd47a', t: '已连接' },
         busy: { c: '#ffb020', t: '正在请求' },
         bad:  { c: '#ff4d5e', t: '连接失败' },
-        idle: { c: '#9aa4b2', t: '未连接（未填写 API Key）' }
+        idle: { c: '#9aa4b2', t: '未连接' }
     };
     var state = 'idle';
 
@@ -6454,6 +6749,7 @@ window.kkdw_init = kkdw_init;
         var label = 'AI 状态：' + STATES[next].t + (detail ? '（' + detail + '）' : '');
         bubble.setAttribute('title', label);
         bubble.setAttribute('aria-label', label);
+        if (next !== 'busy') clearTimeout(_busyTimer);
         if (changed && dot.animate) {
             try {
                 dot.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }],
@@ -6468,8 +6764,12 @@ window.kkdw_init = kkdw_init;
     function classify(node) {
         var cls = ' ' + (node.className || '') + ' ';
         var text = (node.textContent || '').replace(/\s+/g, ' ').trim();
-        if (/ user /.test(cls)) return ['busy', ''];
-        if (/ error /.test(cls) || /^(错误|失败|请求失败|网络错误|HTTP\s*\d{3})/i.test(text)) return ['bad', text.slice(0, 36)];
+        if (/ user /.test(cls)) return hasKey() ? ['busy', ''] : ['idle', '未填写 API Key'];
+        if (/ error /.test(cls) || /^(错误|失败|请求失败|网络错误|HTTP\s*\d{3})/i.test(text)) {
+            /* 没填 Key 时出现「未配置」之类的报错，是预期行为，别判成红灯 */
+            if (!hasKey()) return ['idle', '未填写 API Key'];
+            return ['bad', text.slice(0, 36)];
+        }
         if (/测试\s*Key|正在测试|测试中/.test(text)) return ['busy', '测试中'];
         if (/Key\s*可用|Key\s*有效|已连接|连接成功|验证通过|成功了/.test(text)) return ['ok', ''];
         if (state === 'busy') return ['ok', ''];
@@ -6491,25 +6791,231 @@ window.kkdw_init = kkdw_init;
         }).observe(box, { childList: true });
     }
 
+    /* 没填 Key 时点发送：不要亮成「正在请求」，保持灰色并说明原因。
+       真发了请求才亮琥珀，并挂 20s 看门狗，避免永远卡在琥珀。 */
+    var _busyTimer = 0;
+    function armBusyWatchdog() {
+        clearTimeout(_busyTimer);
+        _busyTimer = setTimeout(function () {
+            if (state === 'busy') set('bad', '请求超时，请检查网络或 API Key');
+        }, 20000);
+    }
     if (typeof window.kkdw_send === 'function') {
         var origSend = window.kkdw_send;
-        window.kkdw_send = function () { set('busy'); return origSend.apply(this, arguments); };
+        window.kkdw_send = function () {
+            if (!hasKey()) { set('idle', '未填写 API Key'); return origSend.apply(this, arguments); }
+            set('busy'); armBusyWatchdog();
+            return origSend.apply(this, arguments);
+        };
     }
+    /* 点「确定」保存 Key：如果没有填也没有可用的默认后端，就别判成失败（红），回到灰色 */
     document.addEventListener('click', function (e) {
         var t = e.target;
+        if (t && t.closest && t.closest('.api-key-btn')) {
+            setTimeout(function () { if (!hasKey()) set('idle', '未填写 API Key'); }, 400);
+        }
         if (t && t.closest && t.closest('#chatInputRow button')) {
             var b = t.closest('#chatInputRow button');
-            if (/send|发送/i.test((b.getAttribute('onclick') || '') + (b.getAttribute('data-act-click') || '') + (b.getAttribute('aria-label') || ''))) set('busy');
+            if (/send|发送/i.test((b.getAttribute('onclick') || '') + (b.getAttribute('data-act-click') || '') + (b.getAttribute('aria-label') || ''))) {
+                if (hasKey()) { set('busy'); armBusyWatchdog(); } else { set('idle', '未填写 API Key'); }
+            }
         }
     }, true);
 
     window.addEventListener('online', function () { set('idle', '网络已恢复，等待下一次请求'); });
     window.addEventListener('offline', function () { set('bad', '网络已断开'); });
 
-    try { if (hasKey()) set('idle', '等待首次请求'); else set('idle'); } catch (e) { set('idle'); }
+    try { if (hasKey()) set('idle', '等待首次请求'); else set('idle', '未填写 API Key'); } catch (e) { set('idle', '未填写 API Key'); }
 })();
 </script>
+
+<script>
+/* 聊天窗拖动 + 启动自检 AI 连接状态 */
+(function () {
+    var panel = document.getElementById('chatPanel');
+    var header = document.getElementById('chatHeader');
+
+    /* ---------- 1. 拖动（标题栏） ---------- */
+    if (panel && header) {
+        var sx = 0, sy = 0, ox = 0, oy = 0, dragging = false;
+        function cur() {
+            var cs = getComputedStyle(panel);
+            return {
+                x: parseFloat(panel.style.getPropertyValue('--cp-x')) || 0,
+                y: parseFloat(panel.style.getPropertyValue('--cp-y')) || 0
+            };
+        }
+        /* 用布局位置（left/top）+ offsetWidth 算边界，
+           不要用 getBoundingClientRect：它会受 transform（含正在播放的开场动画）影响，
+           拿它当基准会让窗口在拖动的一瞬间跳一段距离，看起来像"乱跑"。 */
+        function basePos() {
+            var cs = getComputedStyle(panel);
+            return {
+                left: parseFloat(cs.left) || 0,
+                top: parseFloat(cs.top) || 0
+            };
+        }
+        function clamp(nx, ny) {
+            var b = basePos();
+            var w = panel.offsetWidth, h = panel.offsetHeight;
+            var minX = 8 - b.left;
+            var maxX = window.innerWidth - w - 8 - b.left;
+            var minY = 8 - b.top;
+            var maxY = window.innerHeight - h - 8 - b.top;
+            if (maxX < minX) maxX = minX;
+            if (maxY < minY) maxY = minY;
+            return {
+                x: Math.min(Math.max(nx, minX), maxX),
+                y: Math.min(Math.max(ny, minY), maxY)
+            };
+        }
+        header.addEventListener('pointerdown', function (e) {
+            if (e.target.closest && e.target.closest('button')) return;   /* 关闭键不触发拖动 */
+            dragging = true;
+            var c = cur();
+            ox = c.x; oy = c.y;
+            sx = e.clientX; sy = e.clientY;
+            panel.classList.add('dragging');
+            try { header.setPointerCapture(e.pointerId); } catch (err) {}
+            e.preventDefault();
+        });
+        header.addEventListener('pointermove', function (e) {
+            if (!dragging) return;
+            var p = clamp(ox + (e.clientX - sx), oy + (e.clientY - sy));
+            panel.style.setProperty('--cp-x', p.x + 'px');
+            panel.style.setProperty('--cp-y', p.y + 'px');
+        });
+        function endDrag() {
+            if (!dragging) return;
+            dragging = false;
+            panel.classList.remove('dragging');
+            var c = cur();
+            if (Math.abs(c.x) > 0.5 || Math.abs(c.y) > 0.5) panel.setAttribute('data-cp-moved', '1');
+        }
+        header.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointerup', endDrag);
+        header.addEventListener('pointercancel', endDrag);
+        header.addEventListener('dblclick', function (e) {
+            if (e.target.closest && e.target.closest('button')) return;
+            panel.style.setProperty('--cp-x', '0px');
+            panel.style.setProperty('--cp-y', '0px');
+        });
+        window.addEventListener('resize', function () {
+            if (!panel.classList.contains('open')) return;
+            var c = cur(), p = clamp(c.x, c.y);
+            panel.style.setProperty('--cp-x', p.x + 'px');
+            panel.style.setProperty('--cp-y', p.y + 'px');
+        });
+    }
+
+    /* ---------- 2. 启动自检：确认 AI 是否可用，驱动右下角状态灯 ---------- */
+    function read(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+    function clean(k) { return String(k == null ? '' : k).replace(/[^\x00-\x7F]/g, '').trim(); }
+
+    function startProbe() {
+        var setDot = window.__aiDotSet;
+        if (!setDot) return;
+        var key = read('kkdw_key'), url = read('kkdw_url'), model = read('kkdw_model');
+        var settled = false;
+        function done(state, msg) { if (settled) return; settled = true; setDot(state, msg); }
+
+        /* 没有本地 Key：给后端模式留机会，否则判定「未配置」 */
+        if (!key && !url) {
+            setDot('busy', '正在检测 AI 连接…');
+            fetch('/api/config', { cache: 'no-store' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (c) {
+                    if (c && (c.ready || c.configured || c.model)) { url = '/api/chat'; model = model || c.model || ''; fire(); }
+                    else done('idle', '未填写 API Key');
+                })
+                .catch(function () { done('idle', '未填写 API Key'); });
+            return;
+        }
+
+        setDot('busy', '正在检测 AI 连接…');
+        fire();
+
+        function fire() {
+            var ctl = new AbortController();
+            var to = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 8000);
+            fetch(url || '/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + clean(key) },
+                body: JSON.stringify({
+                    model: model,
+                    messages: [{ role: 'user', content: 'ping' }],
+                    max_tokens: 1
+                }),
+                signal: ctl.signal
+            }).then(function (r) {
+                clearTimeout(to);
+                if (r.ok) done('ok', 'AI 连接正常');
+                else done('bad', 'AI 连接失败 (' + r.status + ')');
+            }).catch(function () {
+                clearTimeout(to);
+                done('bad', 'AI 连接失败');
+            });
+        }
+    }
+
+    if (document.readyState === 'complete') setTimeout(startProbe, 400);
+    else window.addEventListener('load', function () { setTimeout(startProbe, 400); });
+})();
+</script>
+
+<script>
+/* 双指缩放期间暂停画布重绘：iOS 缩放时每帧重绘整张 canvas 是主要卡顿来源。
+   手势结束（缩放回到 1，或 220ms 无新事件）后补画一次，清晰度不受影响。 */
+(function () {
+    var vv = window.visualViewport;
+    var paused = false, timer = 0;
+    function setPaused(v) {
+        if (paused === v) return;
+        paused = v;
+        if (!v && window.__pvPending) {
+            window.__pvPending = false;
+            // 用一次 resize 事件驱动原有的 100ms 防抖重绘，避免依赖 refreshText 的作用域
+            try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+        }
+    }
+    window.__pvPaused = function () { return paused; };
+    if (!vv) return;
+    function onViewport() {
+        if (vv.scale > 1.02) {
+            window.__pvPending = true;
+            setPaused(true);
+            clearTimeout(timer);
+            timer = setTimeout(function () { setPaused(false); }, 220);
+        } else {
+            clearTimeout(timer);
+            setPaused(false);
+        }
+    }
+    vv.addEventListener('resize', onViewport);
+    vv.addEventListener('scroll', onViewport, { passive: true });
+})();
+
+        /* 点击气泡兜底：极少数浏览器/触屏会把 pointerup 吞掉，导致点气泡没反应。
+           只在「刚刚没有通过 pointerup 开合过」且「没有拖动」时补一次切换。 */
+        (function () {
+            var b = document.getElementById('chatBubble');
+            if (!b || typeof window.kkdw_toggle !== 'function') return;
+            var lastToggle = 0, downX = 0, downY = 0, moved = false;
+            var orig = window.kkdw_toggle;
+            window.kkdw_toggle = function () { lastToggle = Date.now(); return orig.apply(this, arguments); };
+            b.addEventListener('pointerdown', function (e) { downX = e.clientX; downY = e.clientY; moved = false; }, true);
+            b.addEventListener('pointermove', function (e) {
+                if (Math.abs(e.clientX - downX) > 6 || Math.abs(e.clientY - downY) > 6) moved = true;
+            }, true);
+            b.addEventListener('click', function () {
+                if (moved) { moved = false; return; }
+                if (Date.now() - lastToggle < 400) return;
+                window.kkdw_toggle();
+            });
+        })();
+</script>
 </body>
+
 
 
 
