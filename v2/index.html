@@ -1301,7 +1301,7 @@
 /* 与一代一致：圆点底色不分明暗两套，浅色/深色模式都显示同一套颜色。
    四色用不透明值（等于二代原 rgba 色值叠在浅色胶囊上的实际观感），
    否则半透明色会跟着深色背景一起变暗。 */
-.theme-btn[data-theme="base"] { --sw: linear-gradient(135deg, #ffffff, #e2e8f0); }
+.theme-btn[data-theme="base"] { --sw: linear-gradient(135deg, #e9f1ff 0%, #c7dcff 100%); }
 .theme-btn[data-theme="pink"] { --sw: #ec87a5; }
 .theme-btn[data-theme="green"] { --sw: #71cbb2; }
 .theme-btn[data-theme="yellow"] { --sw: #ebc16b; }
@@ -1318,12 +1318,6 @@
 
 /* ---------- 按钮光泽扫过 ---------- */
 .btn-primary { position: relative; overflow: hidden; }
-.btn-primary::after {
-    content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.38) 50%, transparent 70%);
-    transform: translateX(-120%);
-    animation: btnShine 4s ease-in-out infinite;
-}
 .btn-primary:disabled::after { display: none; }
 @keyframes btnShine { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
 
@@ -2584,8 +2578,7 @@ input:focus, select:focus, textarea:focus {
             50%      { transform: scale(1.18); opacity: .85; }
         }
         @media (prefers-reduced-motion: reduce) {
-            #chatBubble, #chatBubble::before, #chatBubble::after, #chatBubble .bub-dot { animation: none !important; }
-        }
+                    }
 
         /* ========== 悬停层级：卡片=环境光，控件=可点信号 ========== */
         /* 1) 卡片 hover 不再用彩色描边，只做「浮起 + 柔影」，把描边让给控件 */
@@ -3022,16 +3015,12 @@ input:focus, select:focus, textarea:focus {
             .preview-container, #previewCanvas { touch-action: pan-y pinch-zoom; }
         }
 
-        
-            html, body { -webkit-overflow-scrolling: auto; }
-            
-        }
 
         /* ========== 聊天窗：按住标题栏可自由拖动（桌面/手机通用） ==========
            用 transform 偏移，不跟定位属性的 !important 打架；双击标题栏复位。 */
         /* 与备份一致：平时是普通箭头，只有真的按住拖动时才变成抓手 */
-        #chatHeader { cursor: default; touch-action: none; }
-        #chatPanel.dragging #chatHeader { cursor: grabbing; }
+        #chatHeader { cursor: default !important; touch-action: none; }
+        #chatPanel.dragging #chatHeader { cursor: default; }
         #chatPanel.dragging { transition: none !important; }
         #chatPanel.open { transform: translate(var(--cp-x, 0px), var(--cp-y, 0px)) !important; }
 
@@ -3150,71 +3139,6 @@ input:focus, select:focus, textarea:focus {
         /* 浅色下 .hint 12px 与底色的对比度只有 3.87:1，略微压深一点到 4.5 以上；只动提示语，不动其它文字 */
         .hint { color: color-mix(in srgb, var(--text-muted) 78%, var(--text-primary)) !important; }
 
-        /* ========== AI 气泡：方案 E（光泽球 + 弧光扫描 + 呼吸光晕） ========== */
-        #chatBubble {
-            width: 48px !important;
-            height: 48px !important;
-            border-radius: 50% !important;
-            background:
-                radial-gradient(circle at 34% 26%, #ffffff 0%,
-                    color-mix(in srgb, var(--accent) 32%, #ffffff) 16%,
-                    color-mix(in srgb, var(--accent) 62%, #ffffff) 52%,
-                    var(--accent) 100%) !important;
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, .9),
-                0 14px 30px -14px color-mix(in srgb, var(--accent) 65%, transparent),
-                0 0 0 6px color-mix(in srgb, var(--accent) 7%, transparent),
-                0 0 26px 10px color-mix(in srgb, var(--accent) 22%, transparent) !important;
-            animation: cloudFloat 5.5s ease-in-out infinite, haloPulse 5.5s ease-in-out infinite !important;
-            transition: box-shadow .35s ease, filter .35s ease, scale .35s cubic-bezier(.3,1.45,.5,1) !important;
-        }
-        #chatBubble::before {
-            background: none !important;
-            box-shadow: none !important;
-            filter: none !important;
-            animation: none !important;
-        }
-        #chatBubble::after {
-            inset: -4px !important;
-            border: 0 !important;
-            border-radius: 50% !important;
-            background: conic-gradient(from 20deg,
-                transparent 0deg,
-                color-mix(in srgb, var(--accent) 40%, #ffffff) 24deg,
-                #ffffff 46deg,
-                color-mix(in srgb, var(--accent) 40%, #ffffff) 66deg,
-                transparent 96deg,
-                transparent 360deg) !important;
-            -webkit-mask: radial-gradient(circle closest-side, transparent 80%, #000 82%) !important;
-            mask: radial-gradient(circle closest-side, transparent 80%, #000 82%) !important;
-            animation: arcSpin 4.8s linear infinite !important;
-            transform: none !important;
-            opacity: 1 !important;
-        }
-        #chatBubble:hover {
-            filter: brightness(1.04) saturate(1.03);
-            scale: 1.035;
-        }
-        @keyframes arcSpin { to { rotate: 360deg; } }
-        @keyframes haloPulse {
-            0%, 100% {
-                box-shadow:
-                    inset 0 1px 0 rgba(255, 255, 255, .9),
-                    0 14px 30px -14px color-mix(in srgb, var(--accent) 65%, transparent),
-                    0 0 0 6px color-mix(in srgb, var(--accent) 7%, transparent),
-                    0 0 26px 10px color-mix(in srgb, var(--accent) 22%, transparent);
-            }
-            50% {
-                box-shadow:
-                    inset 0 1px 0 rgba(255, 255, 255, .9),
-                    0 16px 34px -14px color-mix(in srgb, var(--accent) 72%, transparent),
-                    0 0 0 8px color-mix(in srgb, var(--accent) 11%, transparent),
-                    0 0 34px 12px color-mix(in srgb, var(--accent) 30%, transparent);
-            }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            #chatBubble, #chatBubble::after { animation: none !important; }
-        }
         /* 手机端：只留底色 + 一道边，关掉旋转弧光与大范围光晕 */
         @media (max-width: 600px), (hover: none) {
             #chatBubble {
@@ -3224,8 +3148,7 @@ input:focus, select:focus, textarea:focus {
                     0 10px 22px -12px rgba(19, 27, 48, .45),
                     0 0 0 4px color-mix(in srgb, var(--accent) 8%, transparent) !important;
             }
-            #chatBubble::after { animation: none !important; }
-        }
+                    }
 
         /* 只去掉页面最外层那层 44px 细线网格（.bg-grid）；预览区的透明棋盘格保持原样 */
         .bg-grid, .bg-decor-grid { display: none !important; }
@@ -3246,18 +3169,6 @@ input:focus, select:focus, textarea:focus {
             }
         }
 
-        /* 清掉早几轮遗留的 animation:none（那些是为手机降级加的，现已全部撤销），
-           让气泡的呼吸 / 弧光 / 状态点脉冲在桌面与手机一致 */
-        #chatBubble {
-            animation-name: cloudFloat, haloPulse !important;
-            animation-duration: 5.5s, 5.5s !important;
-            animation-timing-function: ease-in-out, ease-in-out !important;
-            animation-iteration-count: infinite, infinite !important;
-        }
-        #chatBubble::before { animation-name: cloudBreath !important; }
-        #chatBubble::after { animation: arcSpin 4.8s linear infinite !important; }
-        #chatBubble .bub-dot { animation-name: bubDot !important; }
-
         /* 触屏上把关闭键的热区放大，但视觉尺寸与桌面保持一致（20px） */
         @media (hover: none) {
             #chatHeader .chat-close { position: relative; }
@@ -3267,6 +3178,1043 @@ input:focus, select:focus, textarea:focus {
                 inset: -9px;
                 border-radius: 50%;
             }
+        }
+
+        /* 手机端聊天窗：按用户要求收窄到接近存档的 200px（原来左右各 8px 拉伸≈满宽），桌面端 300px 不动 */
+        @media (max-width: 600px) {
+            #chatPanel.open {
+                left: auto !important;
+                right: 12px !important;
+                width: 300px !important;
+                max-width: 300px !important;
+                bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+            }
+        }
+
+        /* 200px 窄窗里给输入区腾点地方，避免占位文字被按钮截断 */
+        @media (max-width: 600px) {
+            #chatInputRow { padding: 6px 6px 8px !important; gap: 4px !important; }
+            #chatInputRow input { padding: 0 8px !important; font-size: 11px !important; }
+            #chatInputRow button { width: 26px !important; height: 26px !important; min-width: 26px !important; }
+        }
+
+        /* ========== AI 气泡：方案 E（光泽球 + 弧光扫描 + 呼吸光晕） ========== */
+        #chatBubble {
+            width: 48px !important;
+            height: 48px !important;
+            border-radius: 50% !important;
+            background: radial-gradient(circle at 34% 26%,
+                #fff 0%,
+                color-mix(in srgb, var(--accent) 32%, #ffffff) 16%,
+                color-mix(in srgb, var(--accent) 62%, #ffffff) 52%,
+                var(--accent) 100%) !important;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.9),
+                        0 14px 30px -14px color-mix(in srgb, var(--accent) 65%, transparent),
+                        0 0 0 6px color-mix(in srgb, var(--accent) 7%, transparent),
+                        0 0 26px 10px color-mix(in srgb, var(--accent) 22%, transparent) !important;
+            animation: cloudFloat 5.5s ease-in-out infinite, haloPulse 5.5s ease-in-out infinite !important;
+            transition: box-shadow .35s, filter .35s, scale .35s !important;
+        }
+        #chatBubble::before {
+            background: none !important;
+            box-shadow: none !important;
+            filter: none !important;
+            animation: none !important;
+        }
+        #chatBubble::after {
+            inset: -4px !important;
+            border: 0 !important;
+            border-radius: 50% !important;
+            background: conic-gradient(from 20deg,
+                transparent 0deg,
+                color-mix(in srgb, var(--accent) 40%, #ffffff) 24deg,
+                #ffffff 46deg,
+                color-mix(in srgb, var(--accent) 40%, #ffffff) 66deg,
+                transparent 96deg) !important;
+            -webkit-mask: radial-gradient(circle closest-side, transparent 80%, #000 82%) !important;
+            mask: radial-gradient(circle closest-side, transparent 80%, #000 82%) !important;
+            animation: arcSpin 4.8s linear infinite !important;
+        }
+        #chatBubble:hover {
+            filter: brightness(1.04) saturate(1.03);
+            scale: 1.035;
+        }
+        @keyframes arcSpin { to { rotate: 360deg; } }
+        @keyframes haloPulse {
+            0%, 100% {
+                box-shadow: inset 0 1px 0 rgba(255,255,255,.9),
+                            0 14px 30px -14px color-mix(in srgb, var(--accent) 65%, transparent),
+                            0 0 0 6px color-mix(in srgb, var(--accent) 7%, transparent),
+                            0 0 26px 10px color-mix(in srgb, var(--accent) 22%, transparent);
+            }
+            50% {
+                box-shadow: inset 0 1px 0 rgba(255,255,255,.9),
+                            0 14px 30px -14px color-mix(in srgb, var(--accent) 65%, transparent),
+                            0 0 0 8px color-mix(in srgb, var(--accent) 11%, transparent),
+                            0 0 34px 12px color-mix(in srgb, var(--accent) 30%, transparent);
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #chatBubble, #chatBubble::after { animation: none !important; }
+        }
+
+        /* ========== 日夜切换：悬停微转 + 点击翻转 + 光环扩散 ========== */
+        .theme-mode-btn {
+            position: relative !important;
+            transition: transform .38s cubic-bezier(.34,1.56,.64,1), box-shadow .38s ease, background-color .38s ease !important;
+        }
+        .theme-mode-btn:hover { transform: rotate(-12deg) scale(1.08); }
+        .theme-mode-btn:active { transform: scale(.9); }
+        .theme-mode-btn
+        .theme-mode-btn
+        
+        @keyframes modeRing {
+            0%   { transform: scale(.96); opacity: .85; }
+            100% { transform: scale(1.34); opacity: 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .theme-mode-btn { animation: none !important; transform: none !important; }
+        }
+
+        /* ========== 主题圆点切换：弹一下 + 小光环（与日夜键同风格） ========== */
+        .theme-btn.dot-pop { animation: dotPop .5s cubic-bezier(.34,1.56,.64,1) !important; }
+        .theme-btn.dot-pop::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 50%;
+            border: 1.2px solid color-mix(in srgb, var(--accent) 55%, #fff);
+            pointer-events: none;
+            animation: dotRing .5s ease-out forwards;
+        }
+        @keyframes dotPop {
+            0%   { transform: scale(1); }
+            45%  { transform: scale(1.22); }
+            100% { transform: scale(1); }
+        }
+        @keyframes dotRing {
+            0%   { transform: scale(.98); opacity: .85; }
+            100% { transform: scale(1.32); opacity: 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .theme-btn.dot-pop, .theme-btn.dot-pop::after { animation: none !important; }
+        }
+
+        /* ========== 聊天窗口上下两条：去掉内嵌胶囊，改成一整块玻璃里的贯通细线 ========== */
+        #chatHeader {
+            margin: 0 !important;
+            padding: 16px 15px 10px !important;
+            height: 40px !important;
+            min-height: 40px !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            border: 0 !important;
+            border-bottom: 0 !important;
+        }
+        #chatApiStatus {
+            margin: 0 !important;
+            padding: 10px 15px 14px !important;
+            height: 30px !important;
+            min-height: 30px !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            border: 0 !important;
+            border-top: 0 !important;
+            font-size: 10.5px !important;
+            color: var(--text-muted) !important;
+        }
+        #chatHeader .chat-close {
+            background: transparent !important;
+            border: 0 !important;
+        }
+        #chatHeader > span > i { opacity: .95; }
+
+        /* ========== 聊天窗：最终收口（用 ID 叠加提高特异性，压掉此前所有内嵌胶囊/色带） ========== */
+        #chatPanel #chatHeader {
+            margin: 0 !important;
+            padding: 15px 15px 9px !important;
+            height: 42px !important;
+            min-height: 42px !important;
+            border: 0 !important;
+            border-radius: 26px 26px 0 0 !important;
+            background: transparent !important;
+            background-image: none !important;
+            box-shadow: none !important;
+        }
+        #chatPanel #chatMessages {
+            background: none !important;
+            background-image: none !important;
+            border: 0 !important;
+        }
+        #chatPanel #chatApiStatus {
+            margin: 0 !important;
+            padding: 8px 15px 14px !important;
+            height: 30px !important;
+            min-height: 30px !important;
+            border: 0 !important;
+            border-radius: 0 0 26px 26px !important;
+            background: transparent !important;
+            background-image: none !important;
+            box-shadow: none !important;
+            font-size: 10.5px !important;
+            color: var(--text-muted) !important;
+        }
+        #chatPanel #chatHeader .chat-close {
+            background: transparent !important;
+            border: 0 !important;
+            box-shadow: none !important;
+        }
+        #chatPanel #chatHeader > span > i { opacity: .95; }
+
+        /* ========== 聊天窗：底栏可隐藏 + 标题行瘦身（去掉皇冠，换成小圆点） ========== */
+        #chatPanel #chatApiStatus[style*="display: none"] { display: none !important; }
+        #chatPanel #chatHeader {
+            height: 36px !important;
+            min-height: 36px !important;
+            padding: 11px 13px 7px !important;
+        }
+        #chatPanel #chatHeader > span > i { display: none !important; }
+        #chatPanel #chatHeader > span {
+            display: inline-flex !important;
+            align-items: center;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            letter-spacing: .2px;
+            gap: 0;
+        }
+        #chatPanel #chatHeader > span::before {
+            content: '';
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            margin-right: 7px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+            flex: 0 0 auto;
+        }
+        #chatPanel #chatHeader .chat-close {
+            width: 22px !important;
+            height: 22px !important;
+            min-width: 22px !important;
+            font-size: 11px !important;
+            border-radius: 11px !important;
+            color: var(--text-muted) !important;
+        }
+        #chatPanel #chatHeader .chat-close:hover { color: var(--text-primary) !important; }
+
+        /* ========== 标题行：只留名字 + 1px 5% 发丝线（去掉圆点） ========== */
+        #chatPanel #chatHeader {
+            border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 5%) !important;
+            border-radius: 26px 26px 0 0 !important;
+        }
+        #chatPanel #chatHeader > span::before { display: none !important; content: none !important; }
+        #chatPanel #chatHeader > span { font-weight: 600 !important; letter-spacing: .02em; }
+
+        /* ========== 日夜键：换成线性 SVG 图标（日/月交叉旋入），配色跟主题走 ========== */
+        #themeModeBtn {
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-primary);
+        }
+        #themeModeBtn .mode-ico {
+            position: absolute;
+            width: 18px; height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.7;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: transform .52s cubic-bezier(.34,1.56,.64,1), opacity .3s ease;
+            pointer-events: none;
+        }
+        #themeModeBtn .mode-moon { transform: rotate(0deg) scale(1); opacity: 1; }
+        #themeModeBtn .mode-sun  { transform: rotate(-100deg) scale(.45); opacity: 0; }
+        #themeModeBtn.is-light .mode-moon { transform: rotate(100deg) scale(.45); opacity: 0; }
+        #themeModeBtn.is-light .mode-sun  { transform: rotate(0deg) scale(1); opacity: 1; }
+        #themeModeBtn:hover .mode-ico { color: var(--accent); }
+        @media (prefers-reduced-motion: reduce) {
+            #themeModeBtn .mode-ico { transition: none !important; }
+        }
+
+        /* ========== 标题行：AI 小助手 + 英文副标（GPT 那种克制排版） ========== */
+        #chatPanel #chatHeader > span.ct-name {
+            display: inline-flex !important;
+            align-items: baseline;
+            gap: 7px;
+            font-size: 12.5px !important;
+            font-weight: 650 !important;
+            letter-spacing: .01em;
+            color: var(--text-primary) !important;
+        }
+        #chatPanel #chatHeader > span.ct-name::before { display: none !important; content: none !important; }
+        #chatPanel #chatHeader .ct-sub {
+            font-style: normal !important;
+            font-size: 9px !important;
+            font-weight: 500 !important;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: var(--text-muted) !important;
+            opacity: .9;
+        }
+
+        /* ========== 日夜键：保留 ☀️🌙 表情，改成「翻面」切换（3D 翻牌 + 按下回弹 + 光圈） ========== */
+        .theme-mode-btn { perspective: 600px; transform-style: preserve-3d; }
+
+        /* ========== 聊天窗：只叫「小助手」，并补足空态的设计感 ========== */
+        #chatHeader .ct-name { font-size: 12.5px !important; font-weight: 650 !important; letter-spacing: .01em !important; }
+        #chatHeader .ct-sub { display: none !important; }
+        #chatMessages { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, transparent) 0px, transparent 96px) !important; }
+
+        /* ========== 日夜键：☀️ 落下 / 🌙 升起（双层表情，纯 WAAPI 驱动，不用属性选择器） ========== */
+        #themeModeBtn { position: relative; overflow: visible; }
+        #themeModeBtn .mb-ico {
+            position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            font-size: 16px; line-height: 1; pointer-events: none;
+            will-change: transform, opacity;
+        }
+
+
+        /* ========== 主按钮：液态玻璃（浅色/深色统一语言） ========== */
+        .btn-primary {
+            --gb-top: color-mix(in srgb, var(--accent) 26%, rgba(255,255,255,.62));
+            --gb-bot: color-mix(in srgb, var(--accent) 16%, rgba(255,255,255,.74));
+            --gb-rim: color-mix(in srgb, var(--text-primary) 17%, transparent);
+            --gb-ink: color-mix(in srgb, var(--accent) 82%, #0b1020);
+            --gb-ring: color-mix(in srgb, var(--accent) 44%, transparent);
+            --gb-spec: rgba(255,255,255,.85);
+            --gb-line: rgba(255,255,255,.95);
+            position: relative; overflow: hidden;
+            background-image:
+                linear-gradient(180deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,.16) 42%, rgba(255,255,255,0) 100%),
+                linear-gradient(160deg, var(--gb-top) 0%, var(--gb-bot) 100%) !important;
+            -webkit-backdrop-filter: blur(18px) saturate(1.8);
+            backdrop-filter: blur(18px) saturate(1.8);
+            border: 1px solid var(--gb-rim) !important;
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,.95),
+                inset 0 -10px 18px -14px color-mix(in srgb, var(--accent) 30%, transparent),
+                0 10px 22px -14px rgba(19,27,48,.26),
+                0 2px 5px -2px rgba(19,27,48,.16) !important;
+            color: var(--gb-ink) !important;
+            text-shadow: 0 1px 0 rgba(255,255,255,.6) !important;
+            font-weight: 700 !important;
+        }
+        html[data-theme^="dark"] .btn-primary {
+            --gb-top: color-mix(in srgb, var(--accent) 44%, rgba(22,28,46,.55));
+            --gb-bot: color-mix(in srgb, var(--accent) 28%, rgba(30,38,58,.62));
+            --gb-rim: rgba(255,255,255,.22);
+            --gb-ink: #f2f6ff;
+            --gb-ring: color-mix(in srgb, var(--accent) 44%, transparent);
+            --gb-spec: rgba(255,255,255,.40);
+            --gb-line: rgba(255,255,255,.55);
+            background-image:
+                linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 42%, rgba(255,255,255,0) 100%),
+                linear-gradient(160deg, var(--gb-top) 0%, var(--gb-bot) 100%) !important;
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,.30),
+                inset 0 -12px 20px -16px rgba(0,0,0,.55),
+                0 12px 26px -16px rgba(0,0,0,.8) !important;
+            text-shadow: 0 1px 2px rgba(0,0,0,.45) !important;
+        }
+        .btn-primary::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.38) 50%, transparent 70%);
+            transform: translateX(-120%);
+            animation: btnShine 4s ease-in-out infinite;
+        }
+
+        /* 次要按钮（下载等）：边缘也明确一点，别糊进卡片 */
+        .btn-secondary, .btn-ghost {
+            border: 1px solid color-mix(in srgb, var(--text-primary) 13%, transparent) !important;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 3px 8px -4px rgba(19,27,48,.22) !important;
+        }
+        html[data-theme^="dark"] .btn-secondary, html[data-theme^="dark"] .btn-ghost {
+            border-color: color-mix(in srgb, #ffffff 15%, transparent) !important;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 3px 10px -4px rgba(0,0,0,.65) !important;
+        }
+
+        /* ========== 坐标框/字号框：把内部输入元素的框彻底清掉，聚焦环只画在外层 ========== */
+        .cdB-field input,
+        .cdB-field input:hover,
+        .cdB-field input:focus,
+        .cdB-field input:focus-visible,
+        .cdB-field input:active,
+        .tool-segment input,
+        .tool-segment input:hover,
+        .tool-segment input:focus,
+        .tool-segment input:focus-visible,
+        .tool-segment input:active,
+        .no-border-input,
+        .no-border-input:hover,
+        .no-border-input:focus,
+        .no-border-input:focus-visible {
+            background: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            outline: 0 !important;
+            -webkit-appearance: none !important;
+            appearance: none !important;
+            -webkit-tap-highlight-color: transparent !important;
+        }
+        .cdB-field:focus-within,
+        .tool-segment:focus-within {
+            border-color: color-mix(in srgb, var(--accent) 62%, transparent) !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent) !important;
+        }
+
+        /* 坐标框里选中文字的样式：避免出现一块生硬的方框 */
+        .cdB-field input::selection,
+        .tool-segment input::selection,
+        .cdB-field input::-moz-selection {
+            background: color-mix(in srgb, var(--accent) 22%, transparent) !important;
+            color: var(--text-primary) !important;
+        }
+        .cdB-field { overflow: hidden; }
+        .cdB-field::before, .cdB-field::after { content: none !important; }
+
+        /* ========== 所有按钮统一边缘：一条清晰的边 + 轻微投影，不再叠双环 ========== */
+        .btn, .btn-primary, .btn-secondary, .btn-ghost,
+        .tool-btn, .color-trigger, .theme-mode-btn,
+        #chatInputRow button, .chat-close {
+            border: 1px solid color-mix(in srgb, var(--text-primary) 16%, transparent) !important;
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,.55),
+                0 1px 3px rgba(19,27,48,.10) !important;
+        }
+        html[data-theme^="dark"] .btn, html[data-theme^="dark"] .btn-primary,
+        html[data-theme^="dark"] .btn-secondary, html[data-theme^="dark"] .btn-ghost,
+        html[data-theme^="dark"] .tool-btn, html[data-theme^="dark"] .color-trigger,
+        html[data-theme^="dark"] .theme-mode-btn, html[data-theme^="dark"] #chatInputRow button,
+        html[data-theme^="dark"] .chat-close {
+            border-color: rgba(255,255,255,.20) !important;
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,.08),
+                0 1px 4px rgba(0,0,0,.45) !important;
+        }
+        /* 主按钮的玻璃质感保留，但只走一条边 */
+        .btn-primary {
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,.55),
+                inset 0 -10px 18px -14px color-mix(in srgb, var(--accent) 30%, transparent),
+                0 10px 22px -14px rgba(19,27,48,.26),
+                0 2px 5px -2px rgba(19,27,48,.16) !important;
+        }
+        html[data-theme^="dark"] .btn-primary {
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,.12),
+                inset 0 -12px 20px -16px rgba(0,0,0,.55),
+                0 12px 26px -16px rgba(0,0,0,.8) !important;
+        }
+
+        /* 日夜切换：emoji 转一圈（CSS 动画，稳定可控） */
+        .theme-mode-btn.mode-turn {
+            animation: modeTurn .46s cubic-bezier(.34,1.16,.42,1) !important;
+            transform-origin: 50% 50% !important;
+        }
+        @keyframes modeTurn {
+            0%   { transform: rotate(0deg) scale(1); }
+            45%  { transform: rotate(-26deg) scale(1.08); }
+            100% { transform: rotate(0deg) scale(1); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .theme-mode-btn.mode-turn { animation: none !important; }
+        }
+
+        /* ========== 主题色点：去掉高光球质感，改哑光平色 + 清晰的选中环 ========== */
+        .theme-switcher .theme-btn {
+            background: var(--sw) !important;
+            border: 1px solid rgba(255,255,255,.92) !important;
+            box-shadow: 0 1px 3px rgba(19,27,48,.16) !important;
+        }
+        .theme-switcher .theme-btn:hover {
+            transform: translateY(-1px) scale(1.06) !important;
+            box-shadow: 0 3px 8px rgba(19,27,48,.22) !important;
+        }
+        .theme-switcher .theme-btn.active {
+            box-shadow:
+                0 0 0 2px var(--bg-surface-solid),
+                0 0 0 3.5px var(--accent),
+                0 2px 6px rgba(19,27,48,.18) !important;
+        }
+        html[data-theme^="dark"] .theme-switcher .theme-btn {
+            border-color: rgba(255,255,255,.22) !important;
+            box-shadow: 0 1px 3px rgba(0,0,0,.5) !important;
+        }
+        html[data-theme^="dark"] .theme-switcher .theme-btn.active {
+            box-shadow:
+                0 0 0 2px var(--bg-surface-solid),
+                0 0 0 3.5px var(--accent),
+                0 2px 8px rgba(0,0,0,.55) !important;
+        }
+
+        /* ========== 主按钮：有分量的彩底 + 顶部柔光（不是纯色块，也不是淡玻璃） ========== */
+        .btn-primary {
+            background-image:
+                linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.07) 40%, rgba(255,255,255,0) 100%),
+                linear-gradient(165deg,
+                    color-mix(in srgb, var(--accent) 84%, #ffffff) 0%,
+                    var(--accent) 48%,
+                    color-mix(in srgb, var(--accent) 84%, #0b1020) 100%) !important;
+            border: 1px solid color-mix(in srgb, var(--accent) 42%, rgba(255,255,255,.9)) !important;
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,.45),
+                inset 0 -10px 18px -14px rgba(0,0,0,.35),
+                0 10px 22px -12px color-mix(in srgb, var(--accent) 60%, transparent),
+                0 2px 5px -2px rgba(19,27,48,.28) !important;
+            color: #ffffff !important;
+            text-shadow: 0 1px 2px rgba(10,16,32,.35) !important;
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+        html[data-theme^="dark"] .btn-primary {
+            background-image:
+                linear-gradient(180deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.05) 40%, rgba(255,255,255,0) 100%),
+                linear-gradient(165deg,
+                    color-mix(in srgb, var(--accent) 80%, #ffffff) 0%,
+                    var(--accent) 46%,
+                    color-mix(in srgb, var(--accent) 88%, #000000) 100%) !important;
+            border-color: color-mix(in srgb, var(--accent) 55%, #ffffff) !important;
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,.28),
+                inset 0 -12px 20px -16px rgba(0,0,0,.55),
+                0 14px 28px -14px color-mix(in srgb, var(--accent) 55%, transparent),
+                0 2px 6px -2px rgba(0,0,0,.6) !important;
+        }
+        .btn-primary:hover {
+            filter: brightness(1.05) saturate(1.04);
+        }
+
+        /* ========== B / I 选中态：改为「淡染色 + 主题色字」，不再是实心浓块 ========== */
+        #btnBold.active, #btnItalic.active,
+        #btnBold.active:hover, #btnItalic.active:hover,
+        #btnBold.active:focus, #btnItalic.active:focus {
+            background: color-mix(in srgb, var(--accent) 15%, transparent) !important;
+            color: color-mix(in srgb, var(--accent) 82%, #0b1020) !important;
+            border-color: color-mix(in srgb, var(--accent) 40%, transparent) !important;
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent) !important;
+        }
+        html[data-theme^="dark"] #btnBold.active, html[data-theme^="dark"] #btnItalic.active,
+        html[data-theme^="dark"] #btnBold.active:hover, html[data-theme^="dark"] #btnItalic.active:hover,
+        html[data-theme^="dark"] #btnBold.active:focus, html[data-theme^="dark"] #btnItalic.active:focus {
+            background: color-mix(in srgb, var(--accent) 26%, transparent) !important;
+            color: color-mix(in srgb, var(--accent) 62%, #ffffff) !important;
+            border-color: color-mix(in srgb, var(--accent) 52%, transparent) !important;
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent) !important;
+        }
+
+        /* B / I 点击时：保留自身选中态，去掉外层那圈 focus 框 */
+        .tool-segment:has(.tool-btn:focus),
+        .tool-segment:has(.tool-btn:focus-visible),
+        .tool-segment:has(.tool-btn:active) {
+            box-shadow: none !important;
+            border-color: var(--border-color) !important;
+        }
+        .tool-btn:focus,
+        .tool-btn:focus-visible {
+            outline: 0 !important;
+            box-shadow: none !important;
+        }
+        .tool-btn.active:focus,
+        .tool-btn.active:focus-visible {
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(19,27,48,.12) !important;
+        }
+
+        /* ========== 字体下拉：hover 不再左移，改成「淡底 + 左侧 2px 主色竖条」 ========== */
+        .font-select-option {
+            position: relative !important;
+            padding-left: 14px !important;
+            transition: background .16s ease, color .16s ease, box-shadow .16s ease !important;
+        }
+        .font-select-option::before {
+            content: ''; position: absolute; left: 5px; top: 50%;
+            width: 2px; height: 15px; border-radius: 2px;
+            background: var(--accent);
+            transform: translateY(-50%) scaleY(.25);
+            opacity: 0;
+            transition: opacity .16s ease, transform .18s cubic-bezier(.34,1.16,.42,1);
+            pointer-events: none;
+        }
+        .font-select-option:hover {
+            padding-left: 14px !important;
+            background: color-mix(in srgb, var(--accent) 9%, transparent) !important;
+            color: color-mix(in srgb, var(--accent) 78%, var(--text-primary)) !important;
+        }
+        .font-select-option:hover::before {
+            opacity: .95; transform: translateY(-50%) scaleY(1);
+        }
+        .font-select-option.selected::before { opacity: 0 !important; }
+        .font-select-option.selected,
+        .font-select-option.selected:hover {
+            padding-left: 14px !important;
+            background: var(--accent) !important;
+            color: #ffffff !important;
+        }
+        [data-theme^="dark"] .font-select-option:hover {
+            background: color-mix(in srgb, var(--accent) 20%, transparent) !important;
+            color: color-mix(in srgb, var(--accent) 42%, #ffffff) !important;
+        }
+        /* 导出设置的两个下拉也用同一套 hover 语言，避免两个下拉手感不一致 */
+        .custom-select-opt { position: relative !important; }
+        .custom-select-opt::before {
+            content: ''; position: absolute; left: 5px; top: 50%;
+            width: 2px; height: 15px; border-radius: 2px; background: var(--accent);
+            transform: translateY(-50%) scaleY(.25); opacity: 0;
+            transition: opacity .16s ease, transform .18s cubic-bezier(.34,1.16,.42,1);
+            pointer-events: none;
+        }
+        .custom-select-opt:hover { background: color-mix(in srgb, var(--accent) 9%, transparent) !important; color: color-mix(in srgb, var(--accent) 78%, var(--text-primary)) !important; }
+        .custom-select-opt:hover::before { opacity: .95; transform: translateY(-50%) scaleY(1); }
+        .custom-select-opt.selected::before { opacity: 0 !important; }
+
+        /* ========== B / I：回到「外面没有方框、选中是实心块」的老样子 ========== */
+        .tool-segment:has(.tool-btn) {
+            background: transparent !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            gap: 3px !important;
+        }
+        .tool-btn {
+            width: 34px !important;
+            height: 34px !important;
+            border: 0 !important;
+            border-radius: 8px !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            color: var(--text-primary) !important;
+            font-size: 13px !important;
+        }
+        .tool-btn:hover {
+            background: color-mix(in srgb, var(--text-primary) 7%, transparent) !important;
+        }
+        #btnBold.active, #btnItalic.active,
+        #btnBold.active:hover, #btnItalic.active:hover,
+        #btnBold.active:focus, #btnItalic.active:focus,
+        #btnBold.active:focus-visible, #btnItalic.active:focus-visible {
+            background: var(--accent) !important;
+            color: #ffffff !important;
+            border: 0 !important;
+            box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--accent) 62%, transparent) !important;
+        }
+        html[data-theme^="dark"] #btnBold.active, html[data-theme^="dark"] #btnItalic.active,
+        html[data-theme^="dark"] #btnBold.active:hover, html[data-theme^="dark"] #btnItalic.active:hover {
+            background: color-mix(in srgb, var(--accent) 88%, #3a3f8f) !important;
+            color: #ffffff !important;
+            box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--accent) 55%, transparent) !important;
+        }
+
+        #themeModeBtn .mb-ico {
+            transition: opacity .2s ease, transform .3s cubic-bezier(.34,1.3,.5,1) !important;
+        }
+
+        /* ========== 字体下拉：和导出设置的下拉同一套圆角/内边距 ========== */
+        .font-select-dropdown {
+            border-radius: 14px !important;
+            padding: 5px !important;
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+            scrollbar-width: thin;
+        }
+        .font-select-dropdown .font-select-list {
+            max-height: none !important;
+            overflow: visible !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        .font-select-dropdown .font-select-option {
+            border-radius: 8px !important;
+        }
+        .font-select-dropdown .font-select-option:first-child { border-top-left-radius: 9px !important; border-top-right-radius: 9px !important; }
+        .font-select-dropdown .font-select-option:last-child { border-bottom-left-radius: 9px !important; border-bottom-right-radius: 9px !important; }
+
+        /* ========== 「✓ 已复制」：改成磨砂玻璃小胶囊（半透 + 模糊 + 亮边） ========== */
+        .copy-tip {
+            background: color-mix(in srgb, var(--accent) 26%, rgba(255, 255, 255, .52)) !important;
+            -webkit-backdrop-filter: blur(16px) saturate(1.7) !important;
+            backdrop-filter: blur(16px) saturate(1.7) !important;
+            color: color-mix(in srgb, var(--text-primary) 92%, var(--accent)) !important;
+            border: 1px solid rgba(255, 255, 255, .62) !important;
+            box-shadow:
+                0 10px 26px -14px rgba(19, 27, 48, .55),
+                0 2px 6px -3px rgba(19, 27, 48, .22),
+                inset 0 1px 0 rgba(255, 255, 255, .78) !important;
+            border-radius: 11px !important;
+            padding: 6px 13px !important;
+            font-weight: 600 !important;
+            letter-spacing: .01em !important;
+        }
+        html[data-theme^="dark"] .copy-tip {
+            background: color-mix(in srgb, var(--accent) 30%, rgba(22, 28, 44, .55)) !important;
+            color: #f2f6ff !important;
+            border: 1px solid rgba(255, 255, 255, .18) !important;
+            box-shadow:
+                0 12px 30px -14px rgba(0, 0, 0, .75),
+                0 0 0 1px rgba(255, 255, 255, .06) inset,
+                inset 0 1px 0 rgba(255, 255, 255, .16) !important;
+        }
+
+        
+        /* ========== 界面风格：光泽球（圆点 + 日夜键），动画沿用现有实现 ========== */
+        .theme-switcher {
+            background: linear-gradient(150deg, rgba(255, 255, 255, .60), rgba(255, 255, 255, .34)) !important;
+            border: 1px solid rgba(255, 255, 255, .72) !important;
+            border-radius: 14px !important;
+            padding: 6px !important;
+            gap: 7px !important;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, .85),
+                0 4px 12px -8px rgba(19, 27, 48, .5) !important;
+            -webkit-backdrop-filter: blur(14px) saturate(1.4);
+            backdrop-filter: blur(14px) saturate(1.4);
+        }
+        html[data-theme^="dark"] .theme-switcher {
+            background: linear-gradient(150deg, rgba(40, 50, 74, .72), rgba(22, 29, 46, .62)) !important;
+            border-color: rgba(255, 255, 255, .12) !important;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, .10),
+                0 4px 12px -8px rgba(0, 0, 0, .8) !important;
+        }
+        .theme-switcher .theme-btn {
+            width: 26px !important;
+            height: 26px !important;
+            border-radius: 50% !important;
+            border: 1px solid rgba(255, 255, 255, .55) !important;
+            background:
+                radial-gradient(circle at 32% 22%, rgba(255, 255, 255, .38) 0%, rgba(255, 255, 255, .09) 28%, rgba(255, 255, 255, 0) 50%),
+                var(--sw) !important;
+            box-shadow:
+                inset 0 1px 1px rgba(255, 255, 255, .42),
+                inset 0 -2px 4px rgba(0, 0, 0, .10),
+                0 2px 4px rgba(19, 27, 48, .12) !important;
+        }
+        .theme-switcher .theme-btn.active {
+            border-color: transparent !important;
+            box-shadow:
+                0 0 0 2px var(--bg-surface-solid),
+                0 0 0 3.5px var(--accent),
+                inset 0 1px 1px rgba(255, 255, 255, .40),
+                inset 0 -2px 4px rgba(0, 0, 0, .10),
+                0 4px 10px -4px color-mix(in srgb, var(--accent) 65%, transparent) !important;
+        }
+        #themeModeBtn {
+            width: 34px !important;
+            height: 34px !important;
+            border-radius: 50% !important;
+            border: 1px solid rgba(255, 255, 255, .62) !important;
+            background:
+                radial-gradient(circle at 32% 20%, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .08) 32%, rgba(255, 255, 255, 0) 54%),
+                linear-gradient(160deg, color-mix(in srgb, var(--bg-surface-solid) 92%, #ffffff) 0%, color-mix(in srgb, var(--bg-surface-solid) 86%, var(--text-primary) 8%) 100%) !important;
+            box-shadow:
+                inset 0 1px 1px rgba(255, 255, 255, .55),
+                inset 0 -2px 5px rgba(19, 27, 48, .07),
+                0 3px 8px -4px rgba(19, 27, 48, .24) !important;
+        }
+        html[data-theme^="dark"] .theme-switcher .theme-btn {
+            border-color: rgba(255, 255, 255, .18) !important;
+            box-shadow:
+                inset 0 1px 1px rgba(255, 255, 255, .12),
+                inset 0 -2px 5px rgba(0, 0, 0, .28),
+                0 2px 6px rgba(0, 0, 0, .40) !important;
+        }
+        html[data-theme^="dark"] .theme-switcher .theme-btn.active {
+            box-shadow:
+                0 0 0 2px var(--bg-surface-solid),
+                0 0 0 3.5px var(--accent),
+                inset 0 1px 1px rgba(255, 255, 255, .18),
+                0 4px 12px -6px color-mix(in srgb, var(--accent) 70%, transparent) !important;
+        }
+        html[data-theme^="dark"] #themeModeBtn {
+            border-color: rgba(255, 255, 255, .14) !important;
+            background:
+                radial-gradient(circle at 32% 20%, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, .05) 34%, rgba(255, 255, 255, 0) 56%),
+                linear-gradient(160deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .02)) !important;
+            box-shadow:
+                inset 0 1px 1px rgba(255, 255, 255, .14),
+                0 2px 6px rgba(0, 0, 0, .45) !important;
+        }
+        #themeModeBtn .mb-ico { font-size: 16px !important; }
+
+        /* 日志栏：悬停用普通箭头，按下/拖动时才变抓手 */
+        .status-pro-log, .status-pro-log .log-content, #logContent {
+            cursor: default !important;
+        }
+        .status-pro-log:active, .status-pro-log:active * {
+            cursor: grabbing !important;
+        }
+        /* 按下期间给整页加类，保证指针滑出日志区也一直是抓手 */
+        html.log-drag, html.log-drag * {
+            cursor: grabbing !important;
+        }
+
+        /* ========== 聊天窗内的 API 设置：尺寸收小、圆角与气泡语言统一（12px） ========== */
+        #chatApiSetup .api-key-row { gap: 6px !important; margin-bottom: 6px !important; }
+        #chatApiSetup #apiKeyInput,
+        #chatApiSetup .custom-select-trigger,
+        #chatApiSetup .api-key-btn {
+            height: 30px !important;
+            min-height: 30px !important;
+            border-radius: 10px !important;
+            font-size: 11.5px !important;
+        }
+        #chatApiSetup #apiKeyInput { padding: 0 10px !important; }
+        #chatApiSetup .custom-select-trigger { padding: 0 28px 0 10px !important; }
+        #chatApiSetup .custom-select-trigger::after { right: 11px !important; }
+        #chatApiSetup .api-key-btn { padding: 0 12px !important; }
+        #chatApiSetup .api-sel-row { gap: 6px !important; margin-top: 5px !important; }
+        #chatApiSetup .api-sel-label { font-size: 11px !important; }
+        #chatApiSetup .api-desc { font-size: 9px !important; margin: 4px 0 0 !important; }
+        #chatApiSetup { padding: 8px 12px 10px !important; }
+        #chatApiSetup .custom-select-drop { border-radius: 10px !important; }
+        #chatInputRow input { height: 30px !important; border-radius: 10px !important; }
+        #chatApiSetup .custom-select-opt { border-radius: 8px !important; padding: 7px 10px !important; font-size: 11px !important; }
+
+        /* 拖动聊天窗期间整页抓手（子元素自带的 cursor 会盖住继承值，必须用 * 压） */
+        html.panel-drag, html.panel-drag * { cursor: grabbing !important; }
+        html.panel-drag #chatPanel, html.panel-drag #chatPanel *,
+        html.panel-drag #chatHeader, html.panel-drag #chatHeader * { cursor: grabbing !important; }
+
+        /* ========== 区分主次：API Key（主操作）30px / 平台·模型（次要配置）26px 更轻 ========== */
+        #chatApiSetup .api-sel-row {
+            margin-top: 5px !important;
+            gap: 8px !important;
+            align-items: center !important;
+        }
+        #chatApiSetup .api-sel-label {
+            font-size: 10px !important;
+            color: var(--text-muted) !important;
+            min-width: 20px !important;
+            letter-spacing: .02em !important;
+        }
+        #chatApiSetup .api-sel-row .custom-select { flex: 1 1 auto !important; }
+        #chatApiSetup .api-sel-row .custom-select-trigger {
+            height: 26px !important;
+            min-height: 26px !important;
+            border-radius: 8px !important;
+            padding: 0 24px 0 9px !important;
+            font-size: 10.5px !important;
+            font-weight: 500 !important;
+            color: color-mix(in srgb, var(--text-primary) 82%, var(--text-muted)) !important;
+            background: color-mix(in srgb, var(--text-primary) 3%, transparent) !important;
+            border: 1px solid color-mix(in srgb, var(--text-primary) 9%, transparent) !important;
+            box-shadow: none !important;
+        }
+        #chatApiSetup .api-sel-row .custom-select-trigger::after {
+            width: 6px !important; height: 6px !important;
+            right: 9px !important; margin-top: -5px !important;
+            border-width: 1.4px !important;
+        }
+        #chatApiSetup .api-sel-row .custom-select.open .custom-select-trigger::after { margin-top: -1px !important; }
+        html[data-theme^="dark"] #chatApiSetup .api-sel-row .custom-select-trigger {
+            background: rgba(255, 255, 255, .04) !important;
+            border-color: rgba(255, 255, 255, .10) !important;
+            color: rgba(232, 238, 250, .86) !important;
+        }
+
+        /* ========== 日夜键：仿「白天黑夜切换按钮」——天空渐变 + 太阳落下 / 月亮升起 ========== */
+        .theme-mode-btn {
+            position: relative !important;
+            overflow: hidden !important;
+            isolation: isolate;
+        }
+        .theme-mode-btn::before {           /* 天空 */
+            content: ''; position: absolute; inset: 0; z-index: 0; border-radius: inherit;
+            background: linear-gradient(180deg, #d8ecff 0%, #a9d4ff 58%, #8cc4ff 100%);
+            transition: background .55s cubic-bezier(.4, 0, .2, 1), opacity .55s;
+        }
+        .theme-mode-btn.is-night::before {
+            background: linear-gradient(180deg, #0e1730 0%, #17264c 58%, #22335f 100%);
+        }
+        .theme-mode-btn::after {            /* 星星（夜里才出现） */
+            content: ''; position: absolute; left: 0; top: 0; width: 1.6px; height: 1.6px; border-radius: 50%;
+            background: #ffffff; z-index: 1; opacity: 0;
+            box-shadow: 7px 7px 0 0 #fff, 15px 12px 0 0 rgba(255,255,255,.85), 21px 5px 0 0 rgba(255,255,255,.7),
+                        5px 16px 0 0 rgba(255,255,255,.6), 18px 19px 0 0 rgba(255,255,255,.5);
+            transform: translate(8px, 9px) scale(.4);
+            transition: opacity .5s ease .12s, transform .5s cubic-bezier(.34,1.4,.5,1) .12s;
+        }
+        .theme-mode-btn.is-night::after { opacity: 1; transform: translate(8px, 9px) scale(1); }
+        .theme-mode-btn .mb-ico {
+            position: absolute !important; inset: 0; z-index: 2;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 15px; line-height: 1;
+            transition: transform .58s cubic-bezier(.34, 1.15, .42, 1), opacity .34s ease;
+            will-change: transform, opacity;
+        }
+        .theme-mode-btn .mb-sun  { transform: translateY(0) scale(1); opacity: 1; }
+        .theme-mode-btn .mb-moon { transform: translateY(115%) rotate(-38deg) scale(.6); opacity: 0; }
+        .theme-mode-btn.is-night .mb-sun  { transform: translateY(-115%) rotate(38deg) scale(.6); opacity: 0; }
+        .theme-mode-btn.is-night .mb-moon { transform: translateY(0) rotate(0) scale(1); opacity: 1; }
+        @media (prefers-reduced-motion: reduce) {
+            .theme-mode-btn::before, .theme-mode-btn::after, .theme-mode-btn .mb-ico { transition: none !important; }
+        }
+
+        /* 场景化切换时不再整颗按钮旋转，只保留按下的轻微回弹 */
+        .theme-mode-btn.mode-turn { animation: none !important; }
+        .theme-mode-btn:active { scale: .95; }
+        .theme-mode-btn { transition: scale .18s ease, box-shadow .3s ease; }
+
+        #chatApiSetup .api-desc { margin-top: 7px !important; margin-bottom: 0 !important; }
+
+        /* 底部收口：给提示语留出与 26px 圆角匹配的安全边距，避免文字被弧线切到 */
+        #chatApiSetup { padding-bottom: 15px !important; }
+        #chatApiSetup .api-desc { margin-bottom: 0 !important; line-height: 1.45 !important; }
+        #chatApiStatus { padding-bottom: 12px !important; }
+
+        /* 底部条不要再自己画内描边/底色，避免和面板 26px 圆角叠出双线 */
+        #chatApiStatus {
+            background: transparent !important;
+            border: 0 !important;
+            border-radius: 0 0 26px 26px !important;
+            box-shadow: none !important;
+        }
+        #chatApiStatus::before, #chatApiStatus::after { display: none !important; }
+
+
+        /* ========== 白天再优化：暖阳 + 光晕 + 两朵慢飘的云 ========== */
+        .theme-mode-btn .mb-sun { padding-bottom: 7px; }
+        .theme-mode-btn .mb-sun::before,
+        .theme-mode-btn .mb-sun::after {
+            content: ''; position: absolute; z-index: 1;
+            border-radius: 50%;
+            background: radial-gradient(closest-side, rgba(255,255,255,.96) 0%, rgba(255,255,255,.72) 62%, rgba(255,255,255,0) 100%);
+            transition: opacity .38s ease, transform .5s ease;
+            pointer-events: none;
+        }
+        .theme-mode-btn .mb-sun::before {
+            width: 15px; height: 8px; left: 1px; bottom: 5px;
+            box-shadow: 0 1px 2px rgba(120,170,220,.18);
+            animation: cloudDrift 7.5s ease-in-out infinite;
+        }
+        .theme-mode-btn .mb-sun::after {
+            width: 11px; height: 6px; right: 1px; bottom: 12px;
+            opacity: .85;
+            animation: cloudDrift 9.5s ease-in-out infinite reverse;
+        }
+        @keyframes cloudDrift {
+            0%, 100% { transform: translateX(0) translateY(0); }
+            50%      { transform: translateX(3px) translateY(-1px); }
+        }
+        /* 太阳本体：暖色光晕 + 极轻的呼吸 */
+        .theme-mode-btn .mb-sun {
+            text-shadow: 0 0 7px rgba(255, 206, 92, .75), 0 0 14px rgba(255, 196, 62, .45);
+            animation: sunBreathe 4.2s ease-in-out infinite;
+        }
+        @keyframes sunBreathe {
+            0%, 100% { text-shadow: 0 0 6px rgba(255,206,92,.6), 0 0 13px rgba(255,196,62,.35); }
+            50%      { text-shadow: 0 0 10px rgba(255,214,110,.9), 0 0 20px rgba(255,196,62,.55); }
+        }
+        /* 白天天空更通透：上蓝下暖 */
+        .theme-mode-btn::before {
+            background: linear-gradient(180deg, #9ed3ff 0%, #c9e8ff 52%, #ecf8ff 100%) !important;
+        }
+        .theme-mode-btn.is-night::before {
+            background: linear-gradient(180deg, #0e1730 0%, #17264c 58%, #22335f 100%) !important;
+        }
+        /* 夜里把所有白天的装饰都收掉 */
+        .theme-mode-btn.is-night .mb-sun::before,
+        .theme-mode-btn.is-night .mb-sun::after { opacity: 0 !important; }
+        .theme-mode-btn.is-night .mb-sun { animation: none !important; text-shadow: none !important; }
+
+        /* 白天：暖阳光晕 + 云朵直接画进天空层，保证可见 */
+        .theme-mode-btn::before {
+            background:
+                radial-gradient(circle at 50% 26%, rgba(255,247,214,.98) 0%, rgba(255,216,120,.62) 26%, rgba(255,214,120,0) 52%),
+                radial-gradient(ellipse 46% 26% at 24% 84%, rgba(255,255,255,.92) 0%, rgba(255,255,255,.55) 55%, rgba(255,255,255,0) 78%),
+                radial-gradient(ellipse 38% 22% at 76% 90%, rgba(255,255,255,.85) 0%, rgba(255,255,255,.45) 58%, rgba(255,255,255,0) 80%),
+                linear-gradient(180deg, #86c4ff 0%, #bfe4ff 48%, #e9f8ff 100%) !important;
+        }
+        .theme-mode-btn.is-night::before {
+            background:
+                radial-gradient(circle at 62% 28%, rgba(180,205,255,.20) 0%, rgba(180,205,255,0) 46%),
+                linear-gradient(180deg, #0b1530 0%, #16274d 52%, #22335f 100%) !important;
+        }
+
+        /* 兜底：任何情况下只显示当前模式的那颗图标，避免日月重叠 */
+        .theme-mode-btn.is-night .mb-sun  { opacity: 0 !important; transform: translateY(-115%) rotate(38deg) scale(.6) !important; }
+        .theme-mode-btn.is-night .mb-moon { opacity: 1 !important; transform: translateY(0) rotate(0) scale(1) !important; }
+        .theme-mode-btn:not(.is-night) .mb-sun  { opacity: 1 !important; transform: translateY(0) scale(1) !important; }
+        .theme-mode-btn:not(.is-night) .mb-moon { opacity: 0 !important; transform: translateY(115%) rotate(-38deg) scale(.6) !important; }
+
+        /* 真凶：API 区自带半透明白底 + 直角，面板圆角裁不到它 → 底部两个「方耳」。
+           直接让它透明，交给面板玻璃本身，并且圆角化兜底。 */
+        #chatApiSetup {
+            background: transparent !important;
+            border: 0 !important;
+            border-radius: 0 0 24px 24px !important;
+            box-shadow: none !important;
+        }
+
+        /* ========== B / I 激活态：所有状态（稳态、hover、按下、聚焦）完全同色 ========== */
+        #btnBold.active, #btnItalic.active,
+        #btnBold.active:hover, #btnItalic.active:hover,
+        #btnBold.active:active, #btnItalic.active:active,
+        #btnBold.active:focus, #btnItalic.active:focus,
+        #btnBold.active:focus-visible, #btnItalic.active:focus-visible,
+        .tool-segment .tool-btn.active:hover, .tool-segment .tool-btn.active:active {
+            background: var(--accent) !important;
+            background-image: none !important;
+            color: #ffffff !important;
+            border: 0 !important;
+            outline: 0 !important;
+            filter: none !important;
+            transform: none !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 1px 2px rgba(19, 27, 48, .12) !important;
+        }
+        html[data-theme^="dark"] #btnBold.active, html[data-theme^="dark"] #btnItalic.active,
+        html[data-theme^="dark"] #btnBold.active:hover, html[data-theme^="dark"] #btnItalic.active:hover,
+        html[data-theme^="dark"] #btnBold.active:active, html[data-theme^="dark"] #btnItalic.active:active,
+        html[data-theme^="dark"] #btnBold.active:focus, html[data-theme^="dark"] #btnItalic.active:focus,
+        html[data-theme^="dark"] #btnBold.active:focus-visible, html[data-theme^="dark"] #btnItalic.active:focus-visible {
+            background: color-mix(in srgb, var(--accent) 88%, #3a3f8f) !important;
+            background-image: none !important;
+            color: #ffffff !important;
+            border: 0 !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 1px 3px rgba(0, 0, 0, .38) !important;
+        }
+
+        /* ========== 主题色点：宝石质感（底部反光 + 白镜面环），与日夜键同一套语言 ========== */
+        .theme-switcher .theme-btn {
+            background:
+                radial-gradient(circle at 50% 118%, rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, 0) 44%),
+                radial-gradient(circle at 32% 20%, rgba(255, 255, 255, .50) 0%, rgba(255, 255, 255, 0) 46%),
+                var(--sw) !important;
+            border: 1px solid rgba(255, 255, 255, .52) !important;
+            box-shadow:
+                inset 0 -2px 7px rgba(0, 0, 0, .20),
+                inset 0 1px 1px rgba(255, 255, 255, .60),
+                0 2px 5px rgba(19, 27, 48, .18) !important;
+        }
+        .theme-switcher .theme-btn.active {
+            box-shadow:
+                inset 0 -2px 7px rgba(0, 0, 0, .18),
+                inset 0 1px 1px rgba(255, 255, 255, .62),
+                0 0 0 2px var(--bg-surface-solid),
+                0 0 0 3px color-mix(in srgb, var(--accent) 70%, #ffffff),
+                0 0 14px 2px color-mix(in srgb, var(--accent) 38%, transparent),
+                0 3px 8px rgba(19, 27, 48, .18) !important;
+        }
+        html[data-theme^="dark"] .theme-switcher .theme-btn {
+            border-color: rgba(255, 255, 255, .26) !important;
+            box-shadow:
+                inset 0 -2px 7px rgba(0, 0, 0, .42),
+                inset 0 1px 1px rgba(255, 255, 255, .26),
+                0 2px 6px rgba(0, 0, 0, .45) !important;
+        }
+        html[data-theme^="dark"] .theme-switcher .theme-btn.active {
+            box-shadow:
+                inset 0 -2px 7px rgba(0, 0, 0, .40),
+                inset 0 1px 1px rgba(255, 255, 255, .28),
+                0 0 0 2px var(--bg-surface-solid),
+                0 0 0 3px color-mix(in srgb, var(--accent) 62%, #ffffff),
+                0 0 16px 3px color-mix(in srgb, var(--accent) 45%, transparent),
+                0 3px 10px rgba(0, 0, 0, .5) !important;
         }
 </style>
 </head>
@@ -3299,13 +4247,13 @@ input:focus, select:focus, textarea:focus {
                     <span class="hint" style="font-weight: 600;">界面风格</span>
                     <div style="display: flex; align-items: center; gap: 8px;">
                       <div class="theme-switcher">
-                        <button class="theme-btn active" data-theme="base" data-mode="light" title="经典白" data-act-click="theme"></button>
+                        <button class="theme-btn active" data-theme="base" data-mode="light" title="冰蓝白" data-act-click="theme"></button>
                         <button class="theme-btn" data-theme="pink" data-mode="light" title="樱花粉" data-act-click="theme"></button>
                         <button class="theme-btn" data-theme="green" data-mode="light" title="薄荷绿" data-act-click="theme"></button>
                         <button class="theme-btn" data-theme="yellow" data-mode="light" title="阳光黄" data-act-click="theme"></button>
                         <button class="theme-btn" data-theme="purple" data-mode="light" title="薰衣草紫" data-act-click="theme"></button>
                       </div>
-                      <button class="theme-mode-btn" id="themeModeBtn" title="切换深色/浅色" data-act-click="toggleMode">🌙</button>
+                      <button class="theme-mode-btn" id="themeModeBtn" title="切换深色/浅色" data-act-click="toggleMode"><span class="mb-ico" id="mbSun">☀️</span><span class="mb-ico" id="mbMoon">🌙</span></button>
                     </div>
                 </div>
             </div>
@@ -4287,7 +5235,7 @@ input:focus, select:focus, textarea:focus {
 
             // 同步明暗切换按钮图标
             var _tmb = document.getElementById('themeModeBtn');
-            if (_tmb) _tmb.textContent = (mode === 'light') ? '☀️' : '🌙';
+            if (_tmb) { var _changed = (window.__lastMode && window.__lastMode !== mode); if (typeof window.__mbSwap === 'function') { window.__mbSwap(mode, !!_changed); } else { _tmb.innerHTML = '<span class="mb-ico" id="mbSun">☀️</span><span class="mb-ico" id="mbMoon">🌙</span>'; } window.__lastMode = mode; }
 
             // 更新按钮激活状态：色板上的圆点只代表「颜色」，日/夜由右上角的月亮/太阳按钮控制。
             // 圆点底色不分明暗两套（与一代一致），所以这里只同步 active，不再写 data-mode。
@@ -4369,7 +5317,7 @@ input:focus, select:focus, textarea:focus {
                 clearInterval(moveInterval);
                 moveInterval = null;
                 scheduleSave();   // 键盘微调结束才落盘（以前移完刷新就回退）
-                StatusManager.log('坐标：'+textX+', '+textY, 'success');
+                StatusManager.log('位置已更新 · '+textX+' × '+textY, 'success');
             }
         }
 
@@ -4465,7 +5413,7 @@ input:focus, select:focus, textarea:focus {
             renderText();
             syncDragIndicator();
             updateCoordUI();
-            StatusManager.log('坐标：'+textX+', '+textY, 'success');
+            StatusManager.log('位置已更新 · '+textX+' × '+textY, 'success');
             saveSettings();
         }
 
@@ -5316,7 +6264,7 @@ function endDrag() {
         _dragPending = null;
         applyDragMove(p[0], p[1]);
     }
-    StatusManager.log('坐标：'+textX+', '+textY, 'success');
+    StatusManager.log('位置已更新 · '+textX+' × '+textY, 'success');
     saveSettings();
 }
 document.addEventListener("mouseup", endDrag);
@@ -5869,7 +6817,7 @@ window.addEventListener("blur", endDrag);
     })();
     </script>
 <div id="chatPanel">
-<div id="chatHeader"><span><i style="font-style:normal;position:relative;top:-1.5px">👑</i> 小帮手</span><button class="chat-close" data-act-mousedown="stopProp" data-act-click="closePanel" aria-label="关闭聊天面板">✕</button></div>
+<div id="chatHeader"><span class="ct-name">小助手</span><button class="chat-close" data-act-mousedown="stopProp" data-act-click="closePanel" aria-label="关闭聊天面板">✕</button></div>
 <div id="chatMessages"><div class="chat-msg assistant" id="chatGreeting"><span>琪琪大王我来啦~ 需要帮忙吗？</span><div class="chat-time"></div></div></div>
 <div id="chatInputRow">
 <input type="text" id="chatInput" placeholder="想聊什么就跟我说~" data-act-keydown="chatSend">
@@ -6414,8 +7362,8 @@ var pan=document.getElementById('chatPanel');
 bub.addEventListener('mousedown',function(e){dragType='bubble';dsx=e.clientX;dsy=e.clientY;var r=bub.getBoundingClientRect();dsl=r.left;dst=r.top;e.preventDefault()});
 bub.addEventListener('touchstart',function(e){if(e.touches.length===1){dragType='bubble';dsx=e.touches[0].clientX;dsy=e.touches[0].clientY;var r=bub.getBoundingClientRect();dsl=r.left;dst=r.top}},{passive:false});
 
-pan.addEventListener('mousedown',function(e){if(e.target.closest('button')||e.target.closest('input')||e.target.closest('select')||e.target.closest('textarea')||e.target.closest('.custom-select')||e.target.closest('#chatApiStatusBtn')||e.target.closest('.chat-msg')||e.target.closest('.api-desc')||e.target.closest('#vendorRow')||e.target.closest('#modelRow')||e.target.closest('#chatMessages'))return;dragType='panel';dsx=e.clientX;dsy=e.clientY;var r=pan.getBoundingClientRect();dsl=r.left;dst=r.top});
-pan.addEventListener('touchstart',function(e){if(e.target.closest('button')||e.target.closest('input')||e.target.closest('select')||e.target.closest('textarea')||e.target.closest('.custom-select')||e.target.closest('#chatApiStatusBtn')||e.target.closest('.chat-msg')||e.target.closest('.api-desc')||e.target.closest('#vendorRow')||e.target.closest('#modelRow')||e.target.closest('#chatMessages')||e.touches.length!==1)return;dragType='panel';dsx=e.touches[0].clientX;dsy=e.touches[0].clientY;var r=pan.getBoundingClientRect();dsl=r.left;dst=r.top;e.preventDefault()},{passive:false});
+pan.addEventListener('mousedown',function(e){if(1)return;/* 旧拖动已停用：统一走 pointerdown，避免面板背景也能拖 */if(e.target.closest('button')||e.target.closest('input')||e.target.closest('select')||e.target.closest('textarea')||e.target.closest('.custom-select')||e.target.closest('#chatApiStatusBtn')||e.target.closest('.chat-msg')||e.target.closest('.api-desc')||e.target.closest('#vendorRow')||e.target.closest('#modelRow')||e.target.closest('#chatMessages'))return;var _hr=document.getElementById('chatHeader').getBoundingClientRect();if(e.clientY<_hr.top-2||e.clientY>_hr.bottom+1)return;dragType='panel';dsx=e.clientX;dsy=e.clientY;var r=pan.getBoundingClientRect();dsl=r.left;dst=r.top});
+pan.addEventListener('touchstart',function(e){if(1)return;/* 旧拖动已停用 */if(e.target.closest('button')||e.target.closest('input')||e.target.closest('select')||e.target.closest('textarea')||e.target.closest('.custom-select')||e.target.closest('#chatApiStatusBtn')||e.target.closest('.chat-msg')||e.target.closest('.api-desc')||e.target.closest('#vendorRow')||e.target.closest('#modelRow')||e.target.closest('#chatMessages')||e.touches.length!==1)return;var _hr=document.getElementById('chatHeader').getBoundingClientRect();if(e.touches[0].clientY<_hr.top-2||e.touches[0].clientY>_hr.bottom+1)return;dragType='panel';dsx=e.touches[0].clientX;dsy=e.touches[0].clientY;var r=pan.getBoundingClientRect();dsl=r.left;dst=r.top;e.preventDefault()},{passive:false});
 
 var _raf=null;
 document.addEventListener('mousemove',function(e){
@@ -6869,17 +7817,23 @@ window.kkdw_init = kkdw_init;
                 y: Math.min(Math.max(ny, minY), maxY)
             };
         }
-        header.addEventListener('pointerdown', function (e) {
-            if (e.target.closest && e.target.closest('button')) return;   /* 关闭键不触发拖动 */
+        panel.addEventListener('pointerdown', function (e) {
+            if (e.target.closest && e.target.closest('button, input, textarea, select, a')) return;
+      var _hr = header.getBoundingClientRect();
+      if (e.clientX < _hr.left - 2 || e.clientX > _hr.right + 2 || e.clientY < _hr.top - 2 || e.clientY > _hr.bottom + 2) return; /* 只有标题栏胶囊本身能拖，面板背景一律不拖 */
             dragging = true;
             var c = cur();
             ox = c.x; oy = c.y;
             sx = e.clientX; sy = e.clientY;
             panel.classList.add('dragging');
-            try { header.setPointerCapture(e.pointerId); } catch (err) {}
+            document.body.style.setProperty('user-select', 'none', 'important');
+            document.documentElement.classList.add('panel-drag');
+            document.documentElement.style.setProperty('cursor', 'grabbing', 'important');
+            document.body.style.setProperty('cursor', 'grabbing', 'important');
+            try { panel.setPointerCapture(e.pointerId); } catch (err) {}
             e.preventDefault();
         });
-        header.addEventListener('pointermove', function (e) {
+        panel.addEventListener('pointermove', function (e) {
             if (!dragging) return;
             var p = clamp(ox + (e.clientX - sx), oy + (e.clientY - sy));
             panel.style.setProperty('--cp-x', p.x + 'px');
@@ -6889,12 +7843,16 @@ window.kkdw_init = kkdw_init;
             if (!dragging) return;
             dragging = false;
             panel.classList.remove('dragging');
+            document.documentElement.classList.remove('panel-drag');
+            document.body.style.removeProperty('user-select');
+            document.documentElement.style.removeProperty('cursor');
+            document.body.style.removeProperty('cursor');
             var c = cur();
             if (Math.abs(c.x) > 0.5 || Math.abs(c.y) > 0.5) panel.setAttribute('data-cp-moved', '1');
         }
-        header.addEventListener('pointerup', endDrag);
+        panel.addEventListener('pointerup', endDrag);
         window.addEventListener('pointerup', endDrag);
-        header.addEventListener('pointercancel', endDrag);
+        panel.addEventListener('pointercancel', endDrag);
         header.addEventListener('dblclick', function (e) {
             if (e.target.closest && e.target.closest('button')) return;
             panel.style.setProperty('--cp-x', '0px');
@@ -7014,7 +7972,145 @@ window.kkdw_init = kkdw_init;
             });
         })();
 </script>
-</body>
+
+<script>
+/* 主题圆点点击：弹一下 + 小光环（与日夜切换同风格）；不改变选色逻辑本身 */
+(function () {
+    document.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('.theme-btn') : null;
+        if (!b) return;
+        b.classList.remove('dot-pop');
+        void b.offsetWidth;
+        b.classList.add('dot-pop');
+        setTimeout(function () { b.classList.remove('dot-pop'); }, 560);
+    }, true);
+})();
+</script>
+
+<script>
+(function () {
+    var _shown = null, _t1 = null, _t2 = null;
+    function icons() {
+        var sun = document.getElementById('mbSun'), moon = document.getElementById('mbMoon');
+        var btn = document.getElementById('themeModeBtn');
+        if ((!sun || !moon) && btn) {
+            btn.innerHTML = '<span class="mb-ico" id="mbSun">☀️</span><span class="mb-ico" id="mbMoon">🌙</span>';
+            sun = document.getElementById('mbSun'); moon = document.getElementById('mbMoon');
+        }
+        return (sun && moon) ? { sun: sun, moon: moon, btn: btn } : null;
+    }
+    function paint(mode) {
+        var ic = icons(); if (!ic) return;
+        var showSun = (mode === 'light');
+        ic.sun.style.opacity = showSun ? '1' : '0';
+        ic.moon.style.opacity = showSun ? '0' : '1';
+        ic.sun.style.transform = showSun ? 'rotate(0deg) scale(1)' : 'rotate(52deg) scale(.62)';
+        ic.moon.style.transform = showSun ? 'rotate(-52deg) scale(.62)' : 'rotate(0deg) scale(1)';
+    }
+    function reduced() {
+        try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+    }
+    function set(mode) {
+        var ic = icons(); if (!ic) return;
+        if (_shown === null) { paint(mode); _shown = mode; return; }
+        if (_shown === mode) { return; }
+        _shown = mode;
+        paint(mode);
+        if (!ic.btn || reduced()) { return; }
+        clearTimeout(_t2);
+        ic.btn.classList.remove('mode-turn');
+        void ic.btn.offsetWidth;
+        ic.btn.classList.add('mode-turn');
+        _t2 = setTimeout(function () { if (ic.btn) ic.btn.classList.remove('mode-turn'); }, 470);
+    }
+    window.__mbSwap = set;
+    function init() {
+        if (_shown !== null) return;
+        var m = document.documentElement.getAttribute('data-theme') || '';
+        var mode = /dark/.test(m) ? 'dark' : 'light';
+        paint(mode); _shown = mode;
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+    setTimeout(init, 90);
+})();
+</script>
+
+<script>
+/* 日志栏（可上下拖动查看）：按下/拖动时显示抓手，松开恢复箭头；悬停仍是正常指针 */
+(function () {
+    var log = document.getElementById('logContainer');
+    if (!log) return;
+    function down(e) {
+        if (e && typeof e.button === 'number' && e.button !== 0) return;
+        document.documentElement.classList.add('log-drag');
+        document.documentElement.style.setProperty('cursor', 'grabbing', 'important');
+        document.body.style.setProperty('cursor', 'grabbing', 'important');
+        document.body.style.setProperty('user-select', 'none', 'important');
+    }
+    function up() {
+        document.documentElement.classList.remove('log-drag');
+        document.documentElement.style.removeProperty('cursor');
+        document.body.style.removeProperty('cursor');
+        document.body.style.removeProperty('user-select');
+    }
+    log.addEventListener('pointerdown', down);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    window.addEventListener('blur', up);
+})();
+</script>
+
+<script>
+/* 日夜键：把 data-mode 映射成 is-night 类（纯视觉，不动切换逻辑） */
+(function () {
+    var btn = document.getElementById('themeModeBtn');
+    if (!btn) return;
+    function sync() {
+        var t = document.documentElement.getAttribute('data-theme') || 'light';
+        btn.classList.toggle('is-night', t.indexOf('dark') === 0);
+    }
+    new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    document.querySelectorAll('[data-act-click="toggleMode"]').forEach(function (b) {
+        b.addEventListener('click', function () { setTimeout(sync, 0); }, true);
+    });
+    sync();
+})();
+</script>
+
+<script>
+/* 「可直连/需后端」提示：从输入框与平台之间移到整块最底部，避免切断输入—选择的分组 */
+(function () {
+    var setup = document.getElementById('chatApiSetup');
+    var tip = document.getElementById('apiDirectTip');
+    if (setup && tip && setup.lastElementChild !== tip) setup.appendChild(tip);
+})();
+</script>
+
+<script>
+/* 日月图标最终一致性兜底：不看 CSS 优先级，直接按 is-night 写内联态 */
+(function () {
+    function apply() {
+        var b = document.getElementById('themeModeBtn');
+        var s = document.getElementById('mbSun'), m = document.getElementById('mbMoon');
+        if (!b || !s || !m) return;
+        var night = b.classList.contains('is-night');
+        s.style.opacity = night ? '0' : '1';
+        s.style.transform = night ? 'translateY(-115%) rotate(38deg) scale(.6)' : 'translateY(0) scale(1)';
+        m.style.opacity = night ? '1' : '0';
+        m.style.transform = night ? 'translateY(0) scale(1)' : 'translateY(115%) rotate(-38deg) scale(.6)';
+    }
+    window.__mbApply = apply;
+    var b = document.getElementById('themeModeBtn');
+    if (b) new MutationObserver(apply).observe(b, { attributes: true, attributeFilter: ['class'] });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply);
+    else apply();
+    setTimeout(apply, 150); setTimeout(apply, 650);
+})();
+</script></body>
+
+
+
+
 
 
 
