@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>🏆 CertGen Studio - 奖状生成器</title>
     <script>
         // 在页面渲染前设置主题：URL hash（分享链接）优先，其次本地存档。
@@ -4216,6 +4216,84 @@ input:focus, select:focus, textarea:focus {
                 0 0 16px 3px color-mix(in srgb, var(--accent) 45%, transparent),
                 0 3px 10px rgba(0, 0, 0, .5) !important;
         }
+
+        /* ========== 手机端：解除固定高度、允许整页滚动、留出刘海/home 条安全区 ========== */
+        @media (max-width: 600px), (hover: none) {
+            html { height: 100% !important; }
+            body { height: auto !important; min-height: 100% !important; }
+            body {
+                min-height: 100dvh !important;
+                overflow-y: auto !important;
+                -webkit-overflow-scrolling: touch;
+            }
+            .app-container {
+                padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important;
+                padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px)) !important;
+                padding-left: calc(8px + env(safe-area-inset-left, 0px)) !important;
+                padding-right: calc(8px + env(safe-area-inset-right, 0px)) !important;
+            }
+        }
+
+        /* ========== 聊天窗：固定大小（不随消息变长）+ 拖动期交给合成器 ========== */
+        #chatPanel {
+            height: 460px !important;
+            min-height: 460px !important;
+            max-height: 460px !important;
+            display: flex !important;
+            flex-direction: column !important;
+        }
+        #chatPanel #chatMessages {
+            flex: 1 1 auto !important;
+            min-height: 0 !important;
+            overflow-y: auto !important;
+            overscroll-behavior: contain !important;
+        }
+        #chatPanel.dragging { will-change: transform; }
+        #chatPanel.dragging #chatMessages { pointer-events: none; }
+        @media (max-width: 600px), (hover: none) {
+            #chatPanel { height: min(460px, 62dvh) !important; min-height: min(460px, 62dvh) !important; max-height: min(460px, 62dvh) !important; }
+        }
+
+        /* ========== 星星只淡入一次：换成一次性 keyframes，砍掉双向 transition（否则切到月亮会闪两下） ========== */
+        .theme-mode-btn::after {
+            opacity: 0 !important;
+            transform: translate(8px, 9px) scale(.72) !important;
+            transition: none !important;
+            animation: none !important;
+            will-change: opacity;
+        }
+        .theme-mode-btn.is-night::after {
+            opacity: 1 !important;
+            transform: translate(8px, 9px) scale(1) !important;
+            animation: starsIn .46s cubic-bezier(.22, 1, .36, 1) .06s 1 both !important;
+        }
+        @keyframes starsIn {
+            from { opacity: 0; transform: translate(8px, 9px) scale(.72); }
+            to   { opacity: 1; transform: translate(8px, 9px) scale(1); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .theme-mode-btn.is-night::after { animation: none !important; }
+        }
+
+        /* ========== 聊天窗：回到「打开时的紧凑高度」，靠消息区定高来防止变长 ========== */
+        #chatPanel {
+            height: auto !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            display: flex !important;
+            flex-direction: column !important;
+        }
+        #chatPanel #chatMessages {
+            flex: 0 0 auto !important;
+            height: 188px !important;
+            max-height: 188px !important;
+            min-height: 0 !important;
+            overflow-y: auto !important;
+        }
+        @media (max-width: 600px), (hover: none) {
+            #chatPanel { height: auto !important; min-height: 0 !important; max-height: none !important; }
+            #chatPanel #chatMessages { height: 168px !important; max-height: 168px !important; }
+        }
 </style>
 </head>
 <body>
@@ -7803,20 +7881,25 @@ window.kkdw_init = kkdw_init;
                 top: parseFloat(cs.top) || 0
             };
         }
-        function clamp(nx, ny) {
+        var _bd = null;   /* 拖拽开始时缓存边界，避免每次都 getComputedStyle / offsetWidth causing 抖动 */
+        function calcBounds() {
             var b = basePos();
             var w = panel.offsetWidth, h = panel.offsetHeight;
-            var minX = 8 - b.left;
-            var maxX = window.innerWidth - w - 8 - b.left;
-            var minY = 8 - b.top;
-            var maxY = window.innerHeight - h - 8 - b.top;
+            var minX = 8 - b.left, maxX = window.innerWidth - w - 8 - b.left;
+            var minY = 8 - b.top,  maxY = window.innerHeight - h - 8 - b.top;
             if (maxX < minX) maxX = minX;
             if (maxY < minY) maxY = minY;
+            _bd = { minX: minX, maxX: maxX, minY: minY, maxY: maxY };
+            return _bd;
+        }
+        function clamp(nx, ny) {
+            var b = _bd || calcBounds();
             return {
-                x: Math.min(Math.max(nx, minX), maxX),
-                y: Math.min(Math.max(ny, minY), maxY)
+                x: Math.min(Math.max(nx, b.minX), b.maxX),
+                y: Math.min(Math.max(ny, b.minY), b.maxY)
             };
         }
+        var _lastX = 0, _lastY = 0;
         panel.addEventListener('pointerdown', function (e) {
             if (e.target.closest && e.target.closest('button, input, textarea, select, a')) return;
       var _hr = header.getBoundingClientRect();
@@ -7825,6 +7908,7 @@ window.kkdw_init = kkdw_init;
             var c = cur();
             ox = c.x; oy = c.y;
             sx = e.clientX; sy = e.clientY;
+            calcBounds(); _lastX = ox; _lastY = oy;
             panel.classList.add('dragging');
             document.body.style.setProperty('user-select', 'none', 'important');
             document.documentElement.classList.add('panel-drag');
@@ -7835,7 +7919,10 @@ window.kkdw_init = kkdw_init;
         });
         panel.addEventListener('pointermove', function (e) {
             if (!dragging) return;
-            var p = clamp(ox + (e.clientX - sx), oy + (e.clientY - sy));
+            var nx = ox + (e.clientX - sx), ny = oy + (e.clientY - sy);
+            if (Math.abs(nx - _lastX) < 0.5 && Math.abs(ny - _lastY) < 0.5) return;
+            _lastX = nx; _lastY = ny;
+            var p = clamp(nx, ny);
             panel.style.setProperty('--cp-x', p.x + 'px');
             panel.style.setProperty('--cp-y', p.y + 'px');
         });
