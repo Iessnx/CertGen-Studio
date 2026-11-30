@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>🏆 CertGen Studio - 奖状生成器</title>
     <script>
         // 在页面渲染前设置主题：URL hash（分享链接）优先，其次本地存档。
@@ -4294,6 +4294,42 @@ input:focus, select:focus, textarea:focus {
             #chatPanel { height: auto !important; min-height: 0 !important; max-height: none !important; }
             #chatPanel #chatMessages { height: 168px !important; max-height: 168px !important; }
         }
+
+        /* 手机端底部留白与顶部对齐（原来 padding-bottom 30px 比顶部 10px 多），日志卡内部也收紧一档 */
+        @media (max-width: 600px), (hover: none) {
+            .app-container {
+                padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important;
+                padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+            }
+            .status-bar-pro { padding-bottom: 11px !important; }
+            .status-bar-pro .status-pro-log { margin-bottom: 0 !important; }
+        }
+
+        @media (max-width: 600px), (hover: none) {
+            .control-panel { padding-bottom: 0 !important; }
+        }
+
+        /* 手机端：上下留白等比（顶部与底部都用 14px + 安全区），并清掉容器内部多出来的下边距 */
+        @media (max-width: 600px), (hover: none) {
+            .app-container {
+                padding-top: calc(14px + env(safe-area-inset-top, 0px)) !important;
+                padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+            }
+            .workspace { margin-top: 0 !important; }
+            .control-panel { padding-bottom: 0 !important; margin-bottom: 0 !important; }
+            .status-bar-pro { margin-bottom: 0 !important; padding-bottom: 11px !important; }
+        }
+
+        @media (max-width: 600px), (hover: none) {
+            /* 日志卡内边距再收一点，底部不再显得空 */
+            .control-panel > .glass-card:last-child { padding-bottom: 8px !important; }
+            .status-bar-pro { padding-bottom: 8px !important; }
+        }
+
+        /* ========== 允许双指缩放（原来 meta 里 user-scalable=no + body 的 touch-action 把手势禁死了） ========== */
+        body { touch-action: pan-x pan-y pinch-zoom !important; }
+        #dragText { touch-action: pinch-zoom !important; }
+        .preview-container, #previewCanvas { touch-action: pan-y pinch-zoom !important; }
 </style>
 </head>
 <body>
