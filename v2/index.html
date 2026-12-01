@@ -1063,7 +1063,7 @@
 #chatApiSetup .custom-select-opt{font-size:9px;padding:4px 8px 4px 10px;border-radius:4px;margin:2px 0;line-height:1.2;position:relative;border-left:2px solid transparent}#chatApiSetup .custom-select-opt:hover{border-left-color:color-mix(in srgb,var(--accent) 25%,transparent)}#chatApiSetup .custom-select-opt.selected{border-left-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent);color:var(--text-primary)}
 #chatApiSetup .font-select-group{font-size:7px;padding:4px 8px 2px;font-weight:500;color:var(--text-secondary);letter-spacing:0;margin-top:6px;opacity:.75;text-transform:uppercase}#chatApiSetup .font-select-group:first-child{margin-top:0}
 #chatMessages .chat-msg{transition:transform .2s ease;will-change:transform}
-#chatMessages .chat-msg:active{transform:scale(.98)}
+#chatMessages .chat-msg:not(#chatGreeting):active{transform:scale(.98)}
 
 /* ============================================================
    ✨ Design System v2 — 视觉进化层（只增强，不破坏原有功能）
@@ -1758,13 +1758,43 @@ input:focus, select:focus, textarea:focus {
 
         /* ---------- 进度条 ---------- */
         .progress-container {
-            background: rgba(19, 27, 48, .10);
-            border: 1px solid rgba(255, 255, 255, .5);
-            box-shadow: inset 0 1px 3px rgba(19, 27, 48, .22);
+            height: 8px;
+            margin: 14px 0 10px;
+            padding: 1px;
+            border-color: color-mix(in srgb, var(--accent) 16%, var(--border-color));
+            background: color-mix(in srgb, var(--accent) 9%, var(--bg-sunken));
+            box-shadow: inset 0 1px 2px rgba(var(--shadow-color), .15);
+            opacity: 0;
+            transition: opacity .22s ease, visibility .22s ease;
+        }
+        .progress-container[data-state] {
+            visibility: visible;
+            opacity: 1;
         }
         .progress-bar {
-            background: linear-gradient(90deg, var(--accent), color-mix(in oklab, var(--accent) 60%, #22d3ee), var(--accent-hover));
-            box-shadow: 0 0 0 1px rgba(255, 255, 255, .25), 0 2px 10px -2px color-mix(in srgb, var(--accent) 75%, transparent);
+            width: 100%;
+            transform: scaleX(var(--progress, 0));
+            transform-origin: left center;
+            background: linear-gradient(90deg,
+                color-mix(in srgb, var(--accent) 74%, var(--accent-hover)),
+                var(--accent) 65%, color-mix(in srgb, var(--accent) 72%, #fff));
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .48),
+                0 0 7px color-mix(in srgb, var(--accent) 47%, transparent);
+            transition: transform .32s cubic-bezier(.22, 1, .36, 1), box-shadow .22s ease;
+            animation: none;
+            will-change: auto;
+        }
+        .progress-bar::before { animation: none; }
+        .progress-container[data-state="running"] .progress-bar::before {
+            animation: barSheen 1.8s ease-in-out infinite;
+        }
+        .progress-container[data-state="done"] .progress-bar {
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65),
+                0 0 10px color-mix(in srgb, var(--accent) 66%, transparent);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .progress-container, .progress-bar { transition: none; }
+            .progress-container[data-state="running"] .progress-bar::before { animation: none; }
         }
 
         /* 名单列表的示例文字（placeholder）比正文略小一点，避免抢视线；em 单位随输入框字号自适应 */
@@ -4309,11 +4339,11 @@ input:focus, select:focus, textarea:focus {
             .control-panel { padding-bottom: 0 !important; }
         }
 
-        /* 手机端：上下留白等比（顶部与底部都用 14px + 安全区），并清掉容器内部多出来的下边距 */
+        /* 手机端外边框与屏幕保留 8px 间隔和安全区 */
         @media (max-width: 600px), (hover: none) {
             .app-container {
-                padding-top: calc(14px + env(safe-area-inset-top, 0px)) !important;
-                padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+                padding-top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+                padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
             }
             .workspace { margin-top: 0 !important; }
             .control-panel { padding-bottom: 0 !important; margin-bottom: 0 !important; }
@@ -4329,7 +4359,479 @@ input:focus, select:focus, textarea:focus {
         /* ========== 允许双指缩放（原来 meta 里 user-scalable=no + body 的 touch-action 把手势禁死了） ========== */
         body { touch-action: pan-x pan-y pinch-zoom !important; }
         #dragText { touch-action: pinch-zoom !important; }
-        .preview-container, #previewCanvas { touch-action: pan-y pinch-zoom !important; }
+        .preview-container, #previewBox, #previewCanvas { touch-action: pan-x pan-y pinch-zoom !important; }
+        #previewBox { overscroll-behavior: auto !important; }
+
+        /* 小助手的玻璃面板 */
+        #chatPanel.chat-studio {
+            --chat-edge: color-mix(in srgb, var(--accent) 17%, var(--border-color));
+            --chat-inset: color-mix(in srgb, var(--bg-surface-solid) 57%, transparent);
+            --chat-field: color-mix(in srgb, var(--bg-surface-solid) 55%, transparent);
+            --chat-outline: color-mix(in srgb, var(--text-primary) 12%, transparent);
+            --chat-polish: rgba(255, 255, 255, .68);
+            --chat-button-text: #fff;
+            --chat-ink: color-mix(in srgb, var(--accent) 58%, var(--text-primary));
+            isolation: isolate;
+            width: min(420px, calc(100vw - 28px)) !important;
+            max-width: calc(100vw - 28px) !important;
+            height: auto !important;
+            max-height: calc(var(--chat-viewport, 100dvh) - 18px) !important;
+            min-height: 0 !important;
+            padding: 0 !important;
+            border: 1px solid color-mix(in srgb, #fff 68%, var(--chat-edge)) !important;
+            border-radius: 25px !important;
+            background:
+                radial-gradient(95% 68% at 6% 0%, color-mix(in srgb, var(--accent) 17%, transparent), transparent 83%),
+                radial-gradient(74% 62% at 100% 97%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 85%),
+                color-mix(in srgb, var(--bg-surface-solid) 81%, transparent) !important;
+            box-shadow: 0 25px 65px -26px color-mix(in srgb, var(--accent) 33%, #18213a75),
+                0 4px 16px -8px #18213a3b, inset 0 1px 0 var(--chat-polish) !important;
+            backdrop-filter: blur(24px) saturate(154%) !important;
+            -webkit-backdrop-filter: blur(24px) saturate(154%) !important;
+        }
+        html[data-theme^="dark"] #chatPanel.chat-studio {
+            --chat-inset: color-mix(in srgb, var(--bg-surface-solid) 47%, transparent);
+            --chat-field: color-mix(in srgb, var(--bg-surface-solid) 70%, transparent);
+            --chat-polish: rgba(255, 255, 255, .12);
+            --chat-button-text: #100e21;
+            --chat-ink: color-mix(in srgb, var(--accent) 62%, var(--text-primary));
+            border-color: color-mix(in srgb, var(--accent) 17%, #fff2) !important;
+            background:
+                radial-gradient(98% 80% at 0% 0%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 78%),
+                radial-gradient(82% 65% at 105% 108%, color-mix(in srgb, var(--accent) 17%, transparent), transparent 80%),
+                color-mix(in srgb, var(--bg-surface-solid) 88%, transparent) !important;
+            box-shadow: 0 26px 62px -22px #000b, 0 0 26px -15px var(--accent), inset 0 1px 0 var(--chat-polish) !important;
+        }
+        #chatPanel.chat-studio::before {
+            display: block !important;
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            border-radius: inherit;
+            background: linear-gradient(116deg, var(--chat-polish), transparent 35%) top left / 78% 1px no-repeat;
+        }
+        #chatPanel.chat-studio:not(.open) { display: none !important; }
+        #chatPanel.chat-studio.open { animation: cert-chat-open .36s cubic-bezier(.2, .74, .22, 1) both !important; }
+        @keyframes cert-chat-open {
+            from { opacity: 0; scale: .97; translate: 0 9px; }
+            to { opacity: 1; scale: 1; translate: 0 0; }
+        }
+
+        #chatPanel.chat-studio #chatHeader {
+            height: 66px !important;
+            min-height: 66px !important;
+            max-height: none !important;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 13px 16px !important;
+            gap: 8px;
+            border-radius: 25px 25px 0 0 !important;
+            border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent) !important;
+        }
+        .chat-studio .chat-heading, .chat-studio .chat-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+        }
+        .chat-studio .chat-heading h2 { font-size: 16px; line-height: 1.25; font-weight: 700; white-space: nowrap; letter-spacing: -.025em; }
+        .chat-studio .chat-emblem, .chat-studio .chat-welcome-mark {
+            display: grid;
+            place-items: center;
+            width: 35px;
+            height: 35px;
+            flex: 0 0 auto;
+            border-radius: 12px;
+            color: var(--chat-ink);
+            border: 1px solid color-mix(in srgb, var(--accent) 27%, var(--border-color));
+            background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 30%, var(--chat-inset)), var(--chat-field));
+            box-shadow: inset 0 1px 0 var(--chat-polish), 0 5px 13px -8px var(--accent);
+            font: 20px/1 "Segoe UI Symbol", sans-serif;
+        }
+        .chat-studio #chatLiveState {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 8px;
+            border: 1px solid var(--chat-outline);
+            border-radius: 999px;
+            font-size: 10.5px;
+            line-height: 1.2;
+            white-space: nowrap;
+            color: var(--text-secondary);
+            background: var(--chat-inset);
+        }
+        .chat-studio #chatLiveState i {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--chat-state-color, var(--text-muted));
+            box-shadow: 0 0 8px color-mix(in srgb, var(--chat-state-color, var(--accent)) 65%, transparent);
+        }
+        #chatPanel.chat-studio #chatHeader .chat-icon-button {
+            width: 34px !important;
+            height: 34px !important;
+            min-width: 34px !important;
+            display: grid !important;
+            place-items: center;
+            color: var(--text-secondary) !important;
+            border: 1px solid var(--chat-outline) !important;
+            border-radius: 12px !important;
+            background: var(--chat-inset) !important;
+            box-shadow: inset 0 1px 0 var(--chat-polish) !important;
+            position: relative;
+        }
+        #chatPanel.chat-studio #chatHeader .chat-close::before,
+        #chatPanel.chat-studio #chatHeader .chat-close::after {
+            position: absolute;
+            inset: 50% auto auto 50%;
+            display: block;
+            content: "";
+            width: 12px;
+            height: 1.4px;
+            border-radius: 2px;
+            background: currentColor;
+            transform: translate(-50%, -50%) rotate(45deg);
+            pointer-events: none;
+        }
+        #chatPanel.chat-studio #chatHeader .chat-close::after { transform: translate(-50%, -50%) rotate(-45deg); }
+        #chatPanel.chat-studio:not([data-view="setup"]) .chat-heading-setup,
+        #chatPanel.chat-studio[data-view="setup"] :is(.chat-heading-main, .chat-thread, .chat-footer, #chatLiveState) { display: none !important; }
+
+        .chat-studio .chat-thread { flex: 1 1 236px; min-height: 50px; display: flex; }
+        #chatPanel.chat-studio.open #chatMessages {
+            width: 100%;
+            flex: 1 1 auto !important;
+            height: auto !important;
+            min-height: 0 !important;
+            max-height: 290px !important;
+            padding: 16px !important;
+            gap: 10px !important;
+            scroll-padding-bottom: 14px;
+            background: transparent !important;
+        }
+        #chatPanel.chat-studio #chatMessages .chat-msg {
+            max-width: 84% !important;
+            flex-shrink: 0;
+            font-size: 13px !important;
+            line-height: 1.55 !important;
+            border: 1px solid var(--chat-outline) !important;
+            color: var(--text-primary) !important;
+            background: var(--chat-inset) !important;
+            padding: 9px 12px !important;
+            border-radius: 14px !important;
+            box-shadow: inset 0 1px 0 var(--chat-polish) !important;
+        }
+        #chatPanel.chat-studio #chatMessages .chat-msg.user {
+            border-color: color-mix(in srgb, var(--accent) 30%, var(--chat-edge)) !important;
+            background: color-mix(in srgb, var(--accent) 20%, var(--chat-field)) !important;
+            border-bottom-right-radius: 5px !important;
+        }
+        #chatPanel.chat-studio #chatMessages .chat-msg.error {
+            background: color-mix(in srgb, var(--error) 9%, var(--chat-field)) !important;
+            border-color: color-mix(in srgb, var(--error) 25%, var(--chat-edge)) !important;
+        }
+        #chatPanel.chat-studio #chatMessages .chat-time { color: var(--text-muted) !important; }
+        #chatPanel.chat-studio #chatMessages #chatGreeting {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            cursor: default;
+        }
+        #chatGreeting strong { font-weight: 670; }
+        #chatPanel.chat-studio #chatMessages #chatGreeting:only-child {
+            align-self: center;
+            margin: auto 0;
+            flex-direction: column;
+            gap: 14px;
+            text-align: center;
+            padding: 4px 0 !important;
+            max-width: 100% !important;
+            border: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+        #chatGreeting:only-child .chat-welcome-mark {
+            width: 60px;
+            height: 60px;
+            font-size: 30px;
+            border-radius: 21px;
+            box-shadow: inset 0 1px 0 var(--chat-polish), 0 14px 29px -16px var(--accent), 0 0 0 6px color-mix(in srgb, var(--accent) 6%, transparent);
+        }
+        #chatGreeting:only-child strong { font-size: 19px; letter-spacing: -.045em; }
+        .chat-studio .chat-msg.pending > span { display: inline-flex; align-items: center; gap: 9px; }
+        .chat-studio .chat-msg.pending > span::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            animation: cert-chat-pulse 1.2s ease-in-out infinite alternate;
+        }
+        @keyframes cert-chat-pulse {
+            from { opacity: .46; box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent); }
+            to { opacity: 1; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 13%, transparent); }
+        }
+
+        .chat-studio .chat-footer { flex: 0 0 auto; padding: 0 14px 11px; }
+        #chatPanel.chat-studio #chatInputRow {
+            display: flex !important;
+            min-height: 50px !important;
+            gap: 6px !important;
+            padding: 5px !important;
+            border: 1px solid var(--chat-outline) !important;
+            border-radius: 17px !important;
+            background: var(--chat-inset) !important;
+            box-shadow: inset 0 1px 0 var(--chat-polish) !important;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+        #chatPanel.chat-studio #chatInputRow:focus-within {
+            border-color: color-mix(in srgb, var(--accent) 44%, var(--chat-outline)) !important;
+            box-shadow: inset 0 1px 0 var(--chat-polish), 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent) !important;
+        }
+        #chatPanel.chat-studio #chatInputRow #chatInput {
+            min-width: 0;
+            height: 37px !important;
+            padding: 0 8px !important;
+            font-size: 14px !important;
+            border: 0 !important;
+            background: none !important;
+            box-shadow: none !important;
+        }
+        #chatPanel.chat-studio #chatInputRow button {
+            width: 37px !important;
+            min-width: 37px !important;
+            height: 37px !important;
+            align-self: center;
+            border-radius: 12px !important;
+        }
+        #chatPanel.chat-studio #chatInputRow #micBtn {
+            background: var(--chat-field) !important;
+            color: var(--chat-ink) !important;
+            border: 1px solid var(--chat-outline) !important;
+            box-shadow: inset 0 1px 0 var(--chat-polish) !important;
+        }
+        #chatPanel.chat-studio #chatInputRow #micBtn.recording {
+            color: var(--error) !important;
+            background: color-mix(in srgb, var(--error) 13%, var(--chat-field)) !important;
+        }
+        #chatPanel.chat-studio #chatInputRow #chatSendBtn,
+        #chatPanel.chat-studio #chatApiSetup #apiSaveBtn {
+            color: var(--chat-button-text) !important;
+            background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 81%, #fff), var(--accent-hover)) !important;
+            border: 1px solid color-mix(in srgb, var(--accent) 52%, #fff8) !important;
+            box-shadow: inset 0 1px 0 #fff5, 0 6px 12px -8px var(--accent) !important;
+        }
+        #chatPanel.chat-studio #chatApiStatus {
+            display: flex;
+            height: auto !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            padding: 8px 0 0 !important;
+            text-align: left !important;
+            line-height: 1 !important;
+        }
+        #chatPanel.chat-studio #chatApiStatusBtn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            max-width: 100%;
+            padding: 6px 9px;
+            background: color-mix(in srgb, var(--accent) 9%, var(--chat-inset)) !important;
+            border: 1px solid color-mix(in srgb, var(--accent) 23%, var(--chat-outline)) !important;
+            border-radius: 9px;
+            color: var(--chat-ink) !important;
+            font-weight: 580;
+            line-height: 1.2;
+            font-family: inherit;
+            font-size: 11.5px;
+            cursor: pointer;
+        }
+        #chatApiStatusBtn > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+        .chat-studio .chat-tune {
+            width: 12px; height: 10px; flex: none;
+            background: linear-gradient(currentColor, currentColor) left 2px / 12px 1px no-repeat,
+                linear-gradient(currentColor, currentColor) left 7px / 12px 1px no-repeat;
+            position: relative;
+        }
+        .chat-studio .chat-tune::before, .chat-studio .chat-tune::after {
+            content: ""; position: absolute; width: 3px; height: 3px; border-radius: 50%; background: currentColor; left: 3px; top: 1px;
+        }
+        .chat-studio .chat-tune::after { left: 7px; top: 6px; }
+        .chat-studio .chat-chevron {
+            width: 5px; height: 5px; flex: none;
+            border-top: 1px solid currentColor; border-right: 1px solid currentColor; transform: rotate(45deg);
+        }
+
+        #chatPanel.chat-studio #chatApiSetup {
+            min-height: 0;
+            flex: 1 1 auto;
+            padding: 15px 16px 16px !important;
+            border: 0 !important;
+            background: transparent !important;
+            animation: cert-chat-view .24s ease both;
+        }
+        #chatPanel.chat-studio[data-view="chat"] .chat-thread, #chatPanel.chat-studio[data-view="chat"] .chat-footer {
+            animation: cert-chat-view .24s ease both;
+        }
+        @keyframes cert-chat-view {
+            from { opacity: .25; translate: 0 5px; }
+            to { opacity: 1; translate: 0 0; }
+        }
+        #chatPanel.chat-studio .reply-ready > span { display: block; animation: cert-chat-view .23s ease-out both; }
+        #chatPanel.chat-studio[data-short] #chatApiSetup { overflow-y: auto !important; }
+        #chatPanel.chat-studio[data-short] #chatApiSetup .custom-select-drop {
+            position: relative;
+            inset: auto !important;
+            min-width: 0;
+            max-height: 112px !important;
+        }
+        #chatPanel.chat-studio[data-short] .chat-thread { min-height: 26px; }
+
+        .chat-studio .chat-fields {
+            border: 1px solid var(--chat-outline);
+            border-radius: 16px;
+            padding: 12px;
+            background: var(--chat-inset);
+            box-shadow: inset 0 1px 0 var(--chat-polish);
+        }
+        #chatPanel.chat-studio #chatApiSetup .api-key-row,
+        #chatPanel.chat-studio #chatApiSetup .api-sel-row {
+            flex-direction: column;
+            align-items: stretch !important;
+            gap: 6px !important;
+            margin: 0 !important;
+            min-width: 0;
+            justify-content: flex-start;
+        }
+        .chat-studio .chat-select-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+        .chat-studio .chat-select-grid:has(#modelRow[style*="display: none"]) { grid-template-columns: minmax(0, 1fr); }
+        #chatPanel.chat-studio #chatApiSetup :is(.api-key-row label, .api-sel-label) {
+            color: var(--text-secondary) !important;
+            font-size: 11px !important;
+            font-weight: 620;
+            line-height: 1.2;
+            flex: none;
+        }
+        #chatPanel.chat-studio #chatApiSetup :is(#apiKeyInput, .custom-select-trigger) {
+            height: 39px !important;
+            min-height: 39px !important;
+            width: 100%;
+            border-radius: 10px !important;
+            color: var(--text-primary) !important;
+            background: var(--chat-field) !important;
+            border: 1px solid var(--chat-outline) !important;
+            box-shadow: inset 0 1px 0 var(--chat-polish) !important;
+            font-size: 13px !important;
+            text-align: left;
+        }
+        #chatPanel.chat-studio #chatApiSetup .custom-select-trigger { padding-inline-end: 26px !important; }
+        #chatPanel.chat-studio #chatApiSetup .custom-select-trigger > span {
+            display: block;
+            width: 100%;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        #chatPanel.chat-studio #chatApiSetup :is(.custom-select-trigger, #apiKeyInput):focus-visible {
+            outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+            outline-offset: 1px;
+        }
+        #chatPanel.chat-studio #chatApiSetup .custom-select-drop {
+            min-width: min(174px, 70vw);
+            border-radius: 13px !important;
+            padding: 4px !important;
+            background: color-mix(in srgb, var(--bg-surface-solid) 94%, var(--accent)) !important;
+            border: 1px solid var(--chat-edge) !important;
+            box-shadow: 0 12px 25px -12px #1016308c, inset 0 1px 0 var(--chat-polish) !important;
+            scrollbar-width: thin;
+            overflow: auto;
+        }
+        #chatPanel.chat-studio #modelDrop { left: auto; right: 0; }
+        #chatPanel.chat-studio #chatApiSetup .custom-select-opt {
+            display: block;
+            width: 100%;
+            background: transparent;
+            text-align: left;
+            border: 0;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 12px !important;
+        }
+        #chatPanel.chat-studio #chatApiSetup .custom-select-opt.selected {
+            background: color-mix(in srgb, var(--accent) 22%, var(--chat-field)) !important;
+            color: var(--text-primary) !important;
+        }
+        .chat-studio .chat-model-title { font-size: 12px; font-weight: 580; }
+        .chat-studio .chat-model-note { font-size: 10px; color: var(--text-secondary); margin-top: 2px; }
+        #chatPanel.chat-studio #chatApiSetup #apiDirectTip {
+            margin: 8px 1px 0 !important;
+            text-align: left !important;
+            color: var(--text-secondary) !important;
+            font-size: 11px !important;
+        }
+        #chatPanel.chat-studio #chatApiSetup #apiDirectTip > div {
+            display: grid;
+            grid-template-columns: 5.5em minmax(0, 1fr);
+            gap: 5px;
+            margin-top: 2px;
+        }
+        #apiDirectTip strong { color: var(--chat-ink); font-weight: 620; }
+        .chat-studio #apiSetupMessage {
+            margin-top: 8px;
+            padding: 8px 9px;
+            border-radius: 9px;
+            background: color-mix(in srgb, var(--accent) 10%, var(--chat-inset));
+            color: var(--text-secondary);
+            font-size: 11.5px;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+        }
+        .chat-studio #apiSetupMessage:empty { display: none; }
+        .chat-studio #apiSetupMessage[data-kind="error"] {
+            color: color-mix(in srgb, var(--error) 71%, var(--text-primary));
+            background: color-mix(in srgb, var(--error) 10%, var(--chat-inset));
+        }
+        .chat-studio .chat-setup-actions { display: flex; justify-content: flex-end; margin-top: 11px; }
+        #chatPanel.chat-studio #chatApiSetup #apiSaveBtn {
+            height: 38px !important;
+            min-height: 38px !important;
+            padding: 0 17px !important;
+            border-radius: 11px !important;
+            font-size: 12.5px !important;
+            font-weight: 650;
+        }
+        #chatPanel.chat-studio button { transition: filter .16s ease, scale .16s ease, box-shadow .2s ease; }
+        #chatPanel.chat-studio button:hover:enabled { filter: brightness(1.07); }
+        #chatPanel.chat-studio button:active:enabled { scale: .96; }
+        #chatPanel.chat-studio button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        #chatPanel.chat-studio button:disabled { cursor: default; opacity: .58; }
+
+        @media (max-width: 600px) {
+            #chatPanel.chat-studio { width: min(390px, calc(100vw - 24px)) !important; max-width: calc(100vw - 24px) !important; }
+            #chatPanel.chat-studio #chatHeader { padding-inline: 13px !important; }
+            #chatPanel.chat-studio #chatInputRow #chatInput, #chatPanel.chat-studio #chatApiSetup #apiKeyInput { font-size: 16px !important; }
+            #chatPanel.chat-studio #chatApiSetup #apiSaveBtn { width: 100%; }
+        }
+        @media (max-height: 460px) {
+            #chatPanel.chat-studio #chatHeader { height: 49px !important; min-height: 49px !important; padding-block: 7px !important; }
+            #chatPanel.chat-studio .chat-thread { flex-basis: 185px; }
+            #chatPanel.chat-studio #chatApiSetup { padding-block: 8px !important; }
+            #chatPanel.chat-studio #chatApiSetup .chat-fields { padding: 8px; }
+            #chatPanel.chat-studio .chat-setup-actions { margin-top: 6px; }
+            #chatPanel.chat-studio #chatApiSetup #apiDirectTip { margin-top: 5px !important; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #chatPanel.chat-studio.open, #chatPanel.chat-studio :is(.chat-thread, .chat-footer, .chat-msg, .custom-select-drop, #chatApiSetup),
+            #chatPanel.chat-studio .chat-msg.pending > span::before,
+            #chatPanel.chat-studio .reply-ready > span { animation: none !important; }
+            #chatPanel.chat-studio button { transition: none !important; }
+        }
 </style>
 </head>
 <body>
@@ -4499,7 +5001,7 @@ input:focus, select:focus, textarea:focus {
                 </div>
 
                 <!-- 高精度进度条 -->
-                <div class="progress-container" id="progressContainer">
+                <div class="progress-container" id="progressContainer" role="progressbar" aria-label="处理进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                     <div class="progress-bar" id="progressBar"></div>
                 </div>
 
@@ -4896,73 +5398,39 @@ input:focus, select:focus, textarea:focus {
             }
         };
 
-        // ====================== 厂商：唯一真相源 ======================
-        // 以前厂商信息散在四处：_VENDORS 表（名称/地址/匹配）、_VENDOR_DEFAULT_MODEL（默认型号）、
-        // kkdw_detectModel（按 Key 前缀猜厂商）、下拉里的 onclick 字面量。加一家厂商要改四处，
-        // 漏一处就出现"标签写 A、请求打 B"。
+        // 平台决定接口地址。相同模型可以由不同平台提供。
         // @testable:begin vendors
         var VendorRegistry = {
             list: [
-                { key: 'glm',      name: '智谱',      url: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
-                  defaultModel: 'glm-4-flash-250414',
-                  modelTest: function (m) { return m.indexOf('glm') === 0; },
-                  keyPrefixes: [] },
-                { key: 'deepseek', name: 'DeepSeek',  url: 'https://api.deepseek.com/v1/chat/completions',
-                  defaultModel: 'deepseek-flash',
-                  modelTest: function (m) { return m.indexOf('deepseek') === 0; },
-                  keyPrefixes: ['sk-'] },
-                { key: 'openai',   name: 'OpenAI',    url: 'https://api.openai.com/v1/chat/completions',
-                  defaultModel: 'gpt-4o',
-                  // 只认 gpt / o1 / o3 / o4 系列；以前写成 indexOf('o')===0，任意 o 开头的型号都会被当成 OpenAI
-                  modelTest: function (m) { return /^(gpt|o1|o3|o4|chatgpt)/.test(m); },
-                  keyPrefixes: ['sk-proj-'] },
-                { key: 'qwen',     name: '通义千问',  url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
-                  defaultModel: 'qwen-turbo',
-                  modelTest: function (m) { return m.indexOf('qwen') === 0 || m.indexOf('qwq') === 0; },
-                  keyPrefixes: [] },
-                { key: 'gemini',   name: 'Gemini',    url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
-                  defaultModel: 'gemini-2.0-flash',
-                  modelTest: function (m) { return m.indexOf('gemini') === 0; },
-                  keyPrefixes: ['AIza'] },
-                { key: 'groq',     name: 'Groq',      url: 'https://api.groq.com/openai/v1/chat/completions',
-                  defaultModel: 'llama-3.3-70b-versatile',
-                  modelTest: function (m) { return /^(groq|meta-llama|llama|mixtral|gemma)/.test(m); },
-                  keyPrefixes: ['gsk_'] }
+                { key: 'glm', name: '智谱', url: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+                  defaultModel: 'glm-5.3-flash' },
+                { key: 'deepseek', name: 'DeepSeek', url: 'https://api.deepseek.com/v1/chat/completions',
+                  defaultModel: 'deepseek-flash' },
+                { key: 'qwen', name: '通义千问 · 百炼', url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
+                  defaultModel: 'qwen3.8-flash' },
+                { key: 'kimi', name: 'Kimi · 月之暗面', url: 'https://api.moonshot.cn/v1/chat/completions',
+                  defaultModel: 'kimi-k3.1-pro' },
+                { key: 'minimax', name: 'MiniMax · 国内站', url: 'https://api.minimaxi.com/v1/text/chatcompletion_v2',
+                  defaultModel: 'MiniMax-M3.1-Flash' },
+                { key: 'openai', name: 'OpenAI', url: 'https://api.openai.com/v1/chat/completions',
+                  defaultModel: 'gpt-6-luna', keyPrefixes: ['sk-proj-', 'sk-svcacct-'] },
+                { key: 'gemini', name: 'Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+                  defaultModel: 'gemini-3.5-flash-lite', keyPrefixes: ['AIza'] },
+                { key: 'groq', name: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions',
+                  defaultModel: 'openai/gpt-oss-20b', keyPrefixes: ['gsk_'] },
+                { key: 'openrouter', name: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions',
+                  defaultModel: 'deepseek/deepseek-v4.1-flash-1017', keyPrefixes: ['sk-or-'] }
             ],
             byKey: function (key) {
-                for (var i = 0; i < VendorRegistry.list.length; i++) {
-                    if (VendorRegistry.list[i].key === key) return VendorRegistry.list[i];
-                }
-                return null;
+                return VendorRegistry.list.find(function (vendor) { return vendor.key === key; }) || null;
             },
-            // 型号 → 厂商；认不出来返回 null（调用方据此拒绝发送，而不是猜一个）
-            fromModel: function (model) {
-                var m = String(model == null ? '' : model).toLowerCase();
-                for (var i = 0; i < VendorRegistry.list.length; i++) {
-                    if (VendorRegistry.list[i].modelTest(m)) return VendorRegistry.list[i];
-                }
-                return null;
+            byUrl: function (url) {
+                return VendorRegistry.list.find(function (vendor) { return vendor.url === url; }) || null;
             },
-            // API Key 前缀 → 厂商（粘贴 Key 时猜一次，用户可以再改）。
-            // 前缀声明在上表的 keyPrefixes 里；这里只负责遍历，加新厂商不用改这段。
-            // 例外：DeepSeek 和 OpenAI 都用 sk- 开头，老规则靠长度区分（OpenAI 的新 Key 长得多），
-            // 所以 sk- 先单独判，再走表。
-            fromKey: function (k) {
-                k = String(k || '').trim();
-                if (!k) return null;
-                if (k.indexOf('sk-proj-') === 0) return VendorRegistry.byKey('openai');
-                if (k.indexOf('sk-') === 0) {
-                    return VendorRegistry.byKey(k.length > 50 ? 'openai' : 'deepseek');
-                }
-                for (var i = 0; i < VendorRegistry.list.length; i++) {
-                    var ps = VendorRegistry.list[i].keyPrefixes || [];
-                    for (var j = 0; j < ps.length; j++) {
-                        if (ps[j] !== 'sk-' && k.indexOf(ps[j]) === 0) return VendorRegistry.list[i];
-                    }
-                }
-                // 兜底（老逻辑原样保留）：不含点的 Key 归 DeepSeek，其余归智谱
-                if (k.indexOf('.') < 0) return VendorRegistry.byKey('deepseek');
-                return VendorRegistry.byKey('glm');
+            fromKey: function (key) {
+                return VendorRegistry.list.find(function (vendor) {
+                    return (vendor.keyPrefixes || []).some(function (prefix) { return key.startsWith(prefix); });
+                }) || null;
             }
         };
         // @testable:end vendors
@@ -5932,10 +6400,12 @@ input:focus, select:focus, textarea:focus {
             var delimiter = ',', bestScore = -1;
             [',', '\t', ';'].forEach(function (candidate) {
                 var sample = parseCsvRows(s, candidate, 20);
-                var width = sample.length ? sample[0].length : 0;
-                if (width < 2) return;
-                var matchingRows = sample.filter(function (row) { return row.length === width; }).length;
-                var score = matchingRows + (sample[0].some(isNameHeader) ? 20 : 0);
+                var header = findTableHeader(sample, 0);
+                var start = header ? header.row : sample.findIndex(function (row) { return row.length > 1; });
+                if (start < 0 || sample[start].length < 2) return;
+                var width = sample[start].length;
+                var matchingRows = sample.slice(start).filter(function (row) { return row.length === width; }).length;
+                var score = matchingRows + (header ? 20 : 0);
                 if (score > bestScore) { delimiter = candidate; bestScore = score; }
             });
             return parseCsvRows(s, delimiter);
@@ -5943,6 +6413,17 @@ input:focus, select:focus, textarea:focus {
 
         function isNameHeader(value) {
             return /^(姓名|名字|学生姓名|人员姓名|名称|name)$/i.test(String(value == null ? '' : value).trim());
+        }
+
+        // 允许合并单元格产生的单列标题，遇到多列数据后停止寻找表头。
+        function findTableHeader(rows, start) {
+            for (var i = start; i < Math.min(rows.length, start + 10); i++) {
+                var row = rows[i] || [];
+                var column = row.findIndex(isNameHeader);
+                if (column >= 0) return { row: i, column: column };
+                if (row.filter(function (cell) { return cell != null && String(cell).trim(); }).length > 1) break;
+            }
+            return null;
         }
 
         // 名单编辑框兼容手工输入的分隔符，也保留表格导入的完整单元格。
@@ -5955,7 +6436,7 @@ input:focus, select:focus, textarea:focus {
         }
 
         function dropHeaderLine(text) {
-            var s = String(text == null ? '' : text);
+            var s = String(text == null ? '' : text).replace(/\r\n?/g, '\n').trimStart();
             var nl = s.indexOf('\n');
             var first = (nl === -1 ? s : s.slice(0, nl)).trim();
             if (isNameHeader(first)) {
@@ -5972,8 +6453,9 @@ input:focus, select:focus, textarea:focus {
             var result = new ParsedNames();
             if (header < 0) return result;
 
-            var column = rows[header].findIndex(isNameHeader);
-            var start = column < 0 ? header : header + 1;
+            var heading = findTableHeader(rows, header);
+            var column = heading ? heading.column : -1;
+            var start = heading ? heading.row + 1 : header;
             // 无表头的 CSV 沿用第一列，第一列全是序号时再推断姓名列。
             if (column < 0 && csv && rows.some(function (row) {
                 var value = String(row && row[0] != null ? row[0] : '').trim();
@@ -6057,13 +6539,27 @@ input:focus, select:focus, textarea:focus {
         }
 
         // ====================== 文件处理 ======================
+        async function readListText(file) {
+            var bytes = new Uint8Array(await file.arrayBuffer());
+            if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le', { fatal: true }).decode(bytes);
+            if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be', { fatal: true }).decode(bytes);
+            try {
+                return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+            } catch (error) {
+                // 旧版中文 Windows 和 Excel 仍会输出 GBK，可用 GB18030 解码。
+                return new TextDecoder('gb18030', { fatal: true }).decode(bytes);
+            }
+        }
+
+        var namesImportId = 0;
         document.getElementById("fileUpload").addEventListener("change", async (e) => {
             const file = e.target.files[0]; if (!file) return;
+            const importId = ++namesImportId;
+            e.target.value = '';
             // 导入上限 5MB，防止误选大文件把整个内容读进内存
             var IMPORT_LIMIT = 5 * 1024 * 1024;
             if (file.size > IMPORT_LIMIT) {
                 StatusManager.setState('文件超过 5MB，换一张试试', 'error', '导入');
-                e.target.value = '';
                 return;
             }
             StatusManager.setState('正在导入「'+file.name+'」…', 'busy', '导入');
@@ -6071,20 +6567,19 @@ input:focus, select:focus, textarea:focus {
                 const ext = file.name.split('.').pop().toLowerCase();
                 if(ext!=='txt' && ext!=='csv' && ext!=='docx' && ext!=='xlsx'){
                     StatusManager.setState('仅支持 TXT / CSV / DOCX / XLSX', 'error', '导入');
-                    e.target.value = '';
                     return;
                 }
                 var rawText = '', info;
-                if(ext==='txt') rawText = await file.text();
-                else if(ext==='csv') info = parseTableNames(csvNameRows(await file.text()), true);
+                if(ext==='txt') rawText = await readListText(file);
+                else if(ext==='csv') info = parseTableNames(csvNameRows(await readListText(file)), true);
                 else if(ext==='docx'){
                     if(typeof mammoth === 'undefined'){
                         StatusManager.setState('正在加载 DOCX 组件…', 'busy', '导入');
                         try { await loadScriptOnce(PARSER_DEPS.docx.sources, PARSER_DEPS.docx.global); }
                         catch(_e1){
+                            if (importId !== namesImportId) return;
                             StatusManager.setState('DOCX 组件加载失败，请联网重试', 'error', '导入');
                             StatusManager.log('DOCX 解析组件加载失败，请联网后重试', 'error');
-                            e.target.value = '';
                             return;
                         }
                     }
@@ -6095,16 +6590,17 @@ input:focus, select:focus, textarea:focus {
                         StatusManager.setState('正在加载 XLSX 组件…', 'busy', '导入');
                         try { await loadScriptOnce(PARSER_DEPS.xlsx.sources, PARSER_DEPS.xlsx.global); }
                         catch(_e2){
+                            if (importId !== namesImportId) return;
                             StatusManager.setState('XLSX 组件加载失败，请联网重试', 'error', '导入');
                             StatusManager.log('XLSX 解析组件加载失败，请联网后重试', 'error');
                             StatusManager.log('请把表格另存为 CSV 后再导入', 'error');
-                            e.target.value = '';
                             return;
                         }
                     }
                     const wb=XLSX.read(await file.arrayBuffer());
                     info = parseTableNames(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }));
                 }
+                if (importId !== namesImportId) return;
                 if (!info) info = parseNames(dropHeaderLine(rawText));
                 // 兜底：文件里一个名字都没解析出来时，不要清空用户已经填好的名单
                 if (!info.names.length) {
@@ -6121,10 +6617,10 @@ input:focus, select:focus, textarea:focus {
                 if (info.dupes) StatusManager.log('有 '+info.dupes+' 个重名，会各生成一张', 'warning');
                 if (info.truncated) StatusManager.log('名单超过 '+NAME_LIMIT+' 个，只保留前 '+NAME_LIMIT+' 个', 'warning');
             } catch (err) {
+                if (importId !== namesImportId) return;
                 StatusManager.setState('文件读取失败，请重试', 'error', '导入');
                 StatusManager.log('请改用 TXT 或 CSV 格式', 'error');
             }
-            finally { e.target.value = ''; }
         });
 
         // 拖拽上传模板图片到预览区
@@ -6140,12 +6636,16 @@ input:focus, select:focus, textarea:focus {
             if (!file || !file.type.match(/image\//)) { StatusManager.log('请拖入一张模板图片'); return; }
             loadTemplateImage(file);
         });
+        var templateLoadId = 0;
         function loadTemplateImage(file) {
+            var loadId = ++templateLoadId;
             StatusManager.setState('正在读取模板…', 'busy', '模板加载');
             var reader = new FileReader();
             reader.onload = function(ev) {
+                if (loadId !== templateLoadId) return;
                 var img = new Image();
                 img.onload = function() {
+                    if (loadId !== templateLoadId) return;
                     var _replaced = !!template;
                     template = img;
                     // 超大模板会占用大量内存（画布 ×2 + 图片），提前提示
@@ -6187,12 +6687,14 @@ input:focus, select:focus, textarea:focus {
                     StatusManager.setState((_replaced ? '模板已替换 · ' : '模板已就位 · ') + img.width + '×' + img.height, 'success', '模板加载');
                 };
                 img.onerror = function() {
+                    if (loadId !== templateLoadId) return;
                     StatusManager.setState('模板读取失败，请换一张', 'error', '模板加载');
                     StatusManager.log('图片格式不受支持，请换 PNG 或 JPG', 'error');
                 };
                 img.src = ev.target.result;
             };
             reader.onerror = function() {
+                if (loadId !== templateLoadId) return;
                 // FileReader 失败（文件被移走、权限不足、磁盘错误）：以前没有这个回调，
                 // 标题会永远停在「模板加载中」，用户以为程序卡死
                 StatusManager.setState('模板读取失败，请换一张', 'error', '模板加载');
@@ -6311,7 +6813,6 @@ dom.dragText.addEventListener("mousedown", (e) => {
     if (!template) {
         _dragMode = "preview";
         startPreviewDrag(e.clientX, e.clientY);
-        StatusManager.setState('正在拖动文字…', 'busy');
         return;
     }
     _dragMode = "canvas";
@@ -6324,7 +6825,10 @@ dom.dragText.addEventListener("mousedown", (e) => {
 var _gestureActive = false;
 document.addEventListener('touchstart', function (e) {
     var n = (e.touches && e.touches.length) || 0;
-    if (n >= 2) _gestureActive = true;
+    if (n >= 2) {
+        _gestureActive = true;
+        endDrag();
+    }
     else if (n === 1) _gestureActive = false;   // 保险：万一 touchend 丢了，单指触摸也能恢复重绘
 }, { passive: true });
 document.addEventListener('touchend', function (e) {
@@ -6340,14 +6844,12 @@ document.addEventListener('touchcancel', function () {
 // 触摸开始
 dom.dragText.addEventListener("touchstart", (e) => {
     if ((!template && !currentPreviewName()) || e.touches.length !== 1) return;
-    e.preventDefault();
-    e.stopPropagation();
+    // 只在单指移动时拦截默认动作，双指可以从文字上开始捏合。
     isDragging = true;
     dom.dragText.style.cursor = "grabbing";
     if (!template) {
         _dragMode = "preview";
         startPreviewDrag(e.touches[0].clientX, e.touches[0].clientY);
-        StatusManager.setState('正在拖动文字…', 'busy');
         return;
     }
     _dragMode = "canvas";
@@ -6364,6 +6866,7 @@ document.addEventListener("mousemove", (e) => {
 
 // 触摸移动
 document.addEventListener("touchmove", (e) => {
+    if (_gestureActive) return;
     if (_dragMode === "preview" && e.touches.length === 1) {
         e.preventDefault();
         e.stopPropagation();
@@ -6449,6 +6952,9 @@ window.addEventListener("blur", endDrag);
             tc.width = 0; tc.height = 0;   // 及时释放离屏画布内存（手机端 30 张差别明显）
             var b64 = dataUrl.indexOf(',') >= 0 ? dataUrl.slice(dataUrl.indexOf(',') + 1) : '';
             if (!b64) throw new Error('第 ' + (index + 1) + ' 张（' + name + '）渲染失败，模板可能超出浏览器 canvas 上限，建议换小一点的模板');
+            if (!dataUrl.startsWith('data:image/' + opt.type + ';')) {
+                throw new Error('浏览器不支持导出 ' + opt.type.toUpperCase() + '，请更换导出格式');
+            }
             return b64;
         }
 
@@ -6458,7 +6964,7 @@ window.addEventListener("blur", endDrag);
             // Windows 上的禁区：非法字符、结尾的点/空格、CON/PRN/NUL 这类保留名。
             // 大小写也要统一比较——ZIP 里是两条独立条目，但解压到 Windows 会互相覆盖。
             var base = rawName.replace(/[\\/:*?"<>|]/g, '_').replace(/[.\s]+$/, '').trim() || '未命名';
-            if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(base)) base = '_' + base;
+            if (/^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\s*\.|$)/i.test(base)) base = '_' + base;
             var name = base;
             var seq = 0;
             while (used[name.toLowerCase()] !== undefined) { seq++; name = base + '_' + seq; }
@@ -6484,10 +6990,6 @@ window.addEventListener("blur", endDrag);
             dom.downBtn.disabled = on;
             dom.genText.textContent = on ? '生成中...' : '批量生成';
             dom.genIcon.innerHTML = on ? '<div class="spinner"></div>' : '✨';
-            dom.progressContainer.style.visibility = on ? 'visible' : 'hidden';
-            if (on) {
-                dom.progressBar.style.width = '0%';
-            }
         }
 
         async function batchGen() {
@@ -6495,6 +6997,7 @@ window.addEventListener("blur", endDrag);
                 StatusManager.log('正在生成，请等生成结束后开始下一批', 'warning');
                 return;
             }
+            if (isDownloading) return;
             if (!template) {
                 StatusManager.setState('请先上传模板图片', 'error', '生成');
                 return;
@@ -6505,6 +7008,8 @@ window.addEventListener("blur", endDrag);
             isGenerating = true;
             var _t0 = Date.now();
             setGeneratingUI(true);
+            startProgress('生成进度');
+            var completed = false;
             StatusManager.setState('正在生成 ' + list.length + ' 张…', 'busy', '生成');
 
             try {
@@ -6531,106 +7036,99 @@ window.addEventListener("blur", endDrag);
                 if (_total > list.length) _msgDone += '（累计 ' + _total + ' 张）';
                 if (_elapsed >= 0.1) _msgDone += ' · ' + _elapsed.toFixed(1) + ' 秒';
                 StatusManager.setState(_msgDone, 'success', '生成');
+                completed = true;
             } catch (e) {
                 // 中途失败：丢弃已生成的半成品，避免用户下载到"少了几张"的不完整压缩包
                 zip = new MiniZip();
-                StatusManager.setState('生成失败，请重试', 'error', '生成');
-                StatusManager.log('生成失败，请重试', 'error');
+                StatusManager.setState(e instanceof Error && e.message ? e.message : '生成失败，请重试', 'error', '生成');
             } finally {
                 isGenerating = false;
                 setGeneratingUI(false);
-                // 生成结束时静默归零：否则进度条停在 100%，下次下载一开场就是满格
-                setProgress(0, true);
+                finishProgress(completed);
             }
         }
 
-        // 进度条统一入口：jump=true 时瞬间归位（关掉过渡动画），避免出现“先冲高再倒回去”的假象
-        var _hideProgressTimer = 0;
-        function setProgress(percent, jump) {
-            var p = Math.max(0, Math.min(100, Number(percent) || 0));
+        var hideProgressTimer = 0;
+        var lastProgress = 0;
+        var isDownloading = false;
+
+        function startProgress(label) {
+            clearTimeout(hideProgressTimer);
             var bar = dom.progressBar;
-            if (jump) {
-                var keep = bar.style.transition;
-                bar.style.transition = 'none';
-                bar.style.width = p + '%';
-                void bar.offsetWidth;        // 强制回流，让归零立即生效
-                bar.style.transition = keep;
-            } else {
-                bar.style.width = p + '%';
+            lastProgress = 0;
+            bar.style.transition = 'none';
+            bar.style.setProperty('--progress', '0');
+            void bar.offsetWidth;
+            bar.style.transition = '';
+            dom.progressContainer.setAttribute('aria-label', label);
+            dom.progressContainer.setAttribute('aria-valuenow', '0');
+            dom.progressContainer.dataset.state = 'running';
+        }
+
+        function setProgress(percent) {
+            lastProgress = Math.max(lastProgress, Math.min(100, Number(percent) || 0));
+            dom.progressBar.style.setProperty('--progress', lastProgress / 100);
+            dom.progressContainer.setAttribute('aria-valuenow', Math.round(lastProgress));
+        }
+
+        function finishProgress(success) {
+            var container = dom.progressContainer;
+            if (!success) {
+                delete container.dataset.state;
+                return;
             }
+            setProgress(100);
+            container.dataset.state = 'done';
+            hideProgressTimer = setTimeout(function () {
+                delete container.dataset.state;
+            }, 540);
         }
 
         // 下载
         async function downloadZip() {
-            // 生成过程中禁止下载：按钮此时是禁用态，这里再兜一层，避免误触拿到"半套"图片
+            if (isDownloading) return;
             if (isGenerating) {
                 StatusManager.setState('生成中，完成后再下载', 'warning', '生成');
                 return;
             }
-            if (!zip || Object.keys(zip.files).length === 0) {
+            var archive = zip;
+            var names = archive ? Object.keys(archive.files) : [];
+            if (!names.length) {
                 StatusManager.setState('请先生成再下载', 'error', '下载');
                 return;
             }
-            var names = Object.keys(zip.files);
+            isDownloading = true;
             dom.downBtn.disabled = true;
-            // 只有一张时直接下载单张，不打包 ZIP
-            if (names.length === 1) {
-                try {
-                    var singleName = names[0];
-                    var singleBlob = await zip.file(singleName).async('blob');
-                    if (!downloadBlob(singleBlob, singleName)) {
-                        StatusManager.setState('下载失败，请重试', 'error', '下载');
-                        dom.downBtn.disabled = false;
-                        return;
-                    }
-                    StatusManager.setState('开始下载', 'success', '下载');
-                } catch (e) {
-                    StatusManager.setState('下载失败，请重试', 'error', '下载');
-                } finally {
-                    dom.downBtn.disabled = false;
-                    dom.progressContainer.style.visibility = 'hidden';
-                }
-                return;
-            }
-            StatusManager.setState('正在打包 '+names.length+' 张…', 'busy', '下载');
-            // 关键：打包前先把进度条静默归零并显示。否则它会停在上次生成留下的 100%，
-            // 而打包回调又给出更小的百分比，配合 .5s 的宽度过渡，看起来就是「冲高→回退→再涨」
-            setProgress(0, true);
-            dom.progressContainer.style.visibility = 'visible';
-            var _dlPct = 0;
+            dom.genBtn.disabled = true;
+            startProgress('下载准备进度');
+            var completed = false;
             try {
-                const blob = await zip.generateAsync({
-                    type: 'blob',
-                    // 图片已是压缩格式（JPEG/PNG/WebP），STORE 免重复压缩，打包速度提升数倍
-                    compression: 'STORE'
-                }, function(metadata) {
-                    // 只进不退：任何来源的百分比都不会让进度条往回走
-                    var p = Math.max(0, Math.min(100, Number(metadata && metadata.percent) || 0));
-                    if (p < _dlPct) p = _dlPct;
-                    _dlPct = p;
-                    // 打包进度只走进度条：日志区不再逐个百分点播报，开工一句、收尾一句就够
-                    setProgress(p);
-                });
-
-                var _d = new Date();
-                var _ds = _d.getFullYear() + '-' + String(_d.getMonth() + 1).padStart(2, '0') + '-' + String(_d.getDate()).padStart(2, '0');
-                if (!downloadBlob(blob, '奖状_' + _ds + '.zip')) {
+                var fileName = names[0];
+                var blob;
+                if (names.length === 1) {
+                    blob = await archive.file(fileName).async('blob');
+                } else {
+                    StatusManager.setState('正在打包 '+names.length+' 张…', 'busy', '下载');
+                    blob = await archive.generateAsync({ type: 'blob', compression: 'STORE' }, function (metadata) {
+                        setProgress(metadata.percent);
+                    });
+                    var date = new Date();
+                    var day = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+                    fileName = '奖状_' + day + '.zip';
+                }
+                if (!downloadBlob(blob, fileName)) {
                     StatusManager.setState('下载失败，请重试', 'error', '下载');
-                    dom.downBtn.disabled = false;
                     return;
                 }
+                completed = true;
                 StatusManager.setState('开始下载', 'success', '下载');
             } catch (e) {
-                StatusManager.setState('打包失败，请重试', 'error', '下载');
+                StatusManager.setState(names.length === 1 ? '下载失败，请重试' : '打包失败，请重试', 'error', '下载');
             } finally {
+                isDownloading = false;
                 dom.downBtn.disabled = false;
-                // 等进度条的过渡动画走完再收起，收起时静默归零，下次下载仍从 0 开始
-                // （用计时器 id 覆盖上一次，避免连续点击时旧计时器提前把新进度条藏掉）
-                clearTimeout(_hideProgressTimer);
-                _hideProgressTimer = setTimeout(function() {
-                    dom.progressContainer.style.visibility = 'hidden';
-                    setProgress(0, true);
-                }, 500);
+                dom.genBtn.disabled = false;
+                finishProgress(completed);
             }
         }
 
@@ -6952,47 +7450,71 @@ window.addEventListener("blur", endDrag);
         };
     })();
     </script>
-<div id="chatPanel">
-<div id="chatHeader"><span class="ct-name">小助手</span><button class="chat-close" data-act-mousedown="stopProp" data-act-click="closePanel" aria-label="关闭聊天面板">✕</button></div>
-<div id="chatMessages"><div class="chat-msg assistant" id="chatGreeting"><span>琪琪大王我来啦~ 需要帮忙吗？</span><div class="chat-time"></div></div></div>
-<div id="chatInputRow">
-<input type="text" id="chatInput" placeholder="想聊什么就跟我说~" data-act-keydown="chatSend">
+<section id="chatPanel" class="chat-studio" data-view="chat" aria-labelledby="chatTitle">
+    <header id="chatHeader">
+        <div class="chat-heading chat-heading-main">
+            <span class="chat-emblem" aria-hidden="true">✦</span>
+            <h2 id="chatTitle">小助手</h2>
+        </div>
+        <div class="chat-heading chat-heading-setup">
+            <h2>连接设置</h2>
+        </div>
+        <div class="chat-header-actions">
+            <span id="chatLiveState" aria-live="polite"><i aria-hidden="true"></i><span>未连接</span></span>
+            <button type="button" class="chat-close chat-icon-button" data-act-mousedown="stopProp" data-act-click="closePanel" title="关闭" aria-label="关闭聊天面板"></button>
+        </div>
+    </header>
+    <div class="chat-thread">
+        <div id="chatMessages" role="log" aria-live="polite">
+            <div class="chat-msg assistant" id="chatGreeting">
+                <div class="chat-welcome-mark" aria-hidden="true">✦</div>
+                <span><strong>琪琪大王，今天想聊点什么？</strong></span>
+            </div>
+        </div>
+    </div>
+    <div class="chat-footer">
+        <div id="chatInputRow">
+<input type="text" id="chatInput" placeholder="发条消息…" aria-label="聊天消息" data-act-keydown="chatSend">
 <button class="mic-btn" id="micBtn" data-act-click="mic" title="语音输入" aria-label="语音输入"><svg class="i-mic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14.5a3.2 3.2 0 0 0 3.2-3.2V5.7a3.2 3.2 0 1 0-6.4 0v5.6a3.2 3.2 0 0 0 3.2 3.2Z"/><path d="M17.6 11.1a.9.9 0 0 0-1.8 0 3.8 3.8 0 0 1-7.6 0 .9.9 0 0 0-1.8 0 5.6 5.6 0 0 0 4.7 5.52V20h-2a.9.9 0 0 0 0 1.8h5.8a.9.9 0 0 0 0-1.8h-2v-3.38a5.6 5.6 0 0 0 4.7-5.52Z"/></svg><svg class="i-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7.4" y="7.4" width="9.2" height="9.2" rx="2.4"/></svg></button>
-<button class="send-btn" data-act-click="chatSend" aria-label="发送消息" title="发送"><svg class="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19.2V4.8"/><path d="m5.6 11.2 6.4-6.4 6.4 6.4"/></svg></button>
+<button class="send-btn" id="chatSendBtn" data-act-click="chatSend" aria-label="发送消息" title="发送"><svg class="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19.2V4.8"/><path d="m5.6 11.2 6.4-6.4 6.4 6.4"/></svg></button>
 </div>
-<div id="chatApiSetup">
-<div class="api-key-row">
-<input type="password" id="apiKeyInput" placeholder="API Key" autocomplete="off" spellcheck="false" data-act-input="detectModel">
-<button class="api-key-btn" data-act-click="saveKey">确定</button>
-</div>
-<div class="api-desc" id="apiDirectTip"></div>
-<div class="api-sel-row" id="vendorRow" style="display:none">
-<span class="api-sel-label">平台</span>
-<div class="custom-select" id="vendorSelWrap">
-<div class="custom-select-trigger" data-act-click="dropdownToggle"><span id="vendorLabel">智谱</span></div>
-<div class="custom-select-drop">
-<div class="custom-select-opt selected" data-val="glm" data-act-click="pickVendor">智谱</div>
-<div class="custom-select-opt" data-val="deepseek" data-act-click="pickVendor">DeepSeek</div>
-<div class="custom-select-opt" data-val="openai" data-act-click="pickVendor">OpenAI</div>
-<div class="custom-select-opt" data-val="qwen" data-act-click="pickVendor">通义千问</div>
-<div class="custom-select-opt" data-val="gemini" data-act-click="pickVendor">Gemini</div>
-<div class="custom-select-opt" data-val="groq" data-act-click="pickVendor">Groq</div>
-</div>
-</div>
-</div>
-<div class="api-sel-row" id="modelRow" style="display:none">
-<span class="api-sel-label">模型</span>
-<div class="custom-select" id="modelSelWrap">
-<div class="custom-select-trigger" data-act-click="dropdownToggle"><span id="modelLabel">智谱 GLM-4-Flash</span></div>
-<div class="custom-select-drop" id="modelDrop"></div>
-</div>
-</div>
-</div>
-<div id="chatApiStatus"><span id="chatApiStatusBtn">⚙️ 点击填写 API Key</span></div>
-</div>
-
-
-
+        <div id="chatApiStatus">
+            <button type="button" id="chatApiStatusBtn" aria-controls="chatApiSetup"><i class="chat-tune" aria-hidden="true"></i><span>连接聊天模型</span><i class="chat-chevron" aria-hidden="true"></i></button>
+        </div>
+    </div>
+    <div id="chatApiSetup" aria-label="模型连接">
+        <div class="chat-fields">
+            <div class="api-key-row">
+                <label for="apiKeyInput">API Key</label>
+                <input type="password" id="apiKeyInput" placeholder="粘贴平台的 API Key" autocomplete="off" spellcheck="false" data-act-input="detectModel" data-act-keydown="saveKey">
+            </div>
+            <div class="chat-select-grid">
+                <div class="api-sel-row" id="vendorRow" style="display:none">
+                    <span class="api-sel-label" id="chatVendorCaption">平台</span>
+                    <div class="custom-select" id="vendorSelWrap">
+                        <button type="button" class="custom-select-trigger" data-act-click="dropdownToggle" aria-labelledby="chatVendorCaption vendorLabel" aria-expanded="false"><span id="vendorLabel">请选择平台</span></button>
+                        <div class="custom-select-drop"></div>
+                    </div>
+                </div>
+                <div class="api-sel-row" id="modelRow" style="display:none">
+                    <span class="api-sel-label" id="chatModelCaption">模型</span>
+                    <div class="custom-select" id="modelSelWrap">
+                        <button type="button" class="custom-select-trigger" data-act-click="dropdownToggle" aria-labelledby="chatModelCaption modelLabel" aria-expanded="false"><span id="modelLabel">请选择模型</span></button>
+                        <div class="custom-select-drop" id="modelDrop"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="api-desc" id="apiDirectTip" aria-label="平台连接方式">
+            <div><strong>可直连</strong><span>DeepSeek、百炼、Kimi、MiniMax、OpenRouter</span></div>
+            <div><strong>需后端</strong><span>智谱、Groq、OpenAI、Gemini</span></div>
+        </div>
+        <div id="apiSetupMessage" role="status" aria-live="polite"></div>
+        <div class="chat-setup-actions">
+            <button type="button" class="api-key-btn" id="apiSaveBtn" data-act-click="saveKey">完成</button>
+        </div>
+    </div>
+</section>
 
 <script>
 // 聊天面板是独立作用域，应用中的配置与草稿分别维护。
@@ -7000,10 +7522,107 @@ window.addEventListener("blur", endDrag);
 // 厂商表只有一份，在主应用块里的 VendorRegistry（名称 / 地址 / 默认型号 / 型号匹配 / Key 前缀）。
 var CHAT_TIMEOUT = 30000;
 var API_CONFIG_KEY = 'kkdw_config_v1';
+var retiredModels = new Set([
+    'gpt-4.5-preview', 'gpt-4', 'gpt-4-turbo', 'gpt-3.5-turbo', 'gpt-4.1-nano', 'o4-mini',
+    'gemini-1.5-pro', 'gemini-1.5-flash', 'gemini-2.0-flash',
+    'meta-llama/llama-4-maverick-17b-128e-instruct', 'mixtral-8x7b-32768', 'gemma2-9b-it'
+]);
+var modelCatalog = {
+    glm: [
+        { id: "glm-5.3-flash", name: "GLM-5.3 Flash", note: "适合日常对话" },
+        { id: "glm-5.3", name: "GLM-5.3", persona: "rich" },
+        { id: "glm-5.3-flashx", name: "GLM-5.3 FlashX", note: "高速版" },
+        { id: "glm-5.2", name: "GLM-5.2", persona: "rich" },
+        { id: "glm-5.1", name: "GLM-5.1", persona: "rich" },
+        { id: "glm-5", name: "GLM-5", persona: "rich" },
+        { id: "glm-5-turbo", name: "GLM-5 Turbo", persona: "rich" },
+        { id: "glm-4.7", name: "GLM-4.7", persona: "rich" },
+        { id: "glm-4.7-flash", name: "GLM-4.7 Flash" },
+        { id: "glm-4.7-flashx", name: "GLM-4.7 FlashX" },
+        { id: "glm-4.6", name: "GLM-4.6", persona: "rich" },
+        { id: "glm-4.5", name: "GLM-4.5" },
+        { id: "glm-4.5-air", name: "GLM-4.5 Air" },
+        { id: "glm-4", name: "GLM-4" },
+        { id: "glm-4-plus", name: "GLM-4 Plus" },
+        { id: "glm-4-air", name: "GLM-4 Air" },
+        { id: "glm-4-flashx", name: "GLM-4 FlashX" },
+        { id: "glm-4-long", name: "GLM-4 Long" },
+        { id: "glm-4-flash", name: "GLM-4 Flash" },
+        { id: "glm-4-flash-250414", name: "GLM-4 Flash 250414" }
+    ],
+    deepseek: [
+        { id: "deepseek-flash", name: "DeepSeek V4.1 Flash", note: "适合日常对话" },
+        { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro", note: "适合复杂问题", persona: "rich" }
+    ],
+    qwen: [
+        { id: "qwen3.8-flash", name: "Qwen3.8 Flash", note: "适合日常对话" },
+        { id: "qwen4-max", name: "Qwen4 Max", note: "适合复杂问题", persona: "rich" },
+        { id: "qwen3.8-max", name: "Qwen3.8 Max", persona: "rich" },
+        { id: "qwen3.8-27b", name: "Qwen3.8 27B" },
+        { id: "qwen3.7-max", name: "Qwen3.7 Max", persona: "rich" },
+        { id: "qwen3.7-plus", name: "Qwen3.7 Plus" },
+        { id: "qwen3.7-flash", name: "Qwen3.7 Flash" },
+        { id: "qwen3.6-plus", name: "Qwen3.6 Plus" },
+        { id: "qwen3.5-plus", name: "Qwen3.5 Plus" },
+        { id: "qwen3.5-flash", name: "Qwen3.5 Flash" },
+        { id: "qwen3-max", name: "Qwen3 Max", persona: "rich" },
+        { id: "qwen3-plus", name: "Qwen3 Plus" },
+        { id: "qwen3-flash", name: "Qwen3 Flash" },
+        { id: "qwen3-coder-plus", name: "Qwen3 Coder Plus" },
+        { id: "qwen-turbo", name: "Qwen Turbo" },
+        { id: "qwen-long", name: "Qwen Long" }
+    ],
+    kimi: [
+        { id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro", persona: "rich" },
+        { id: "kimi-k3.1-pro-highspeed", name: "Kimi K3.1 Pro 高速版", persona: "rich" }
+    ],
+    minimax: [
+        { id: "MiniMax-M3.1-Flash", name: "MiniMax M3.1 Flash" }
+    ],
+    openai: [
+        { id: "gpt-6-luna", name: "GPT-6 Luna", note: "适合日常对话" },
+        { id: "gpt-6.1-terra", name: "GPT-6.1 Terra", persona: "rich" },
+        { id: "gpt-6.2-sol", name: "GPT-6.2 Sol", persona: "rich" },
+        { id: "gpt-6.2-astra", name: "GPT-6.2 Astra", note: "适合复杂问题", persona: "rich" },
+        { id: "gpt-5.6-luna", name: "GPT-5.6 Luna" },
+        { id: "gpt-4o", name: "GPT-4o" },
+        { id: "gpt-4o-mini", name: "GPT-4o Mini" },
+        { id: "gpt-4.1", name: "GPT-4.1" },
+        { id: "gpt-4.1-mini", name: "GPT-4.1 Mini" },
+        { id: "o3", name: "o3", note: "计划于 12 月 11 日停用", persona: "rich" }
+    ],
+    gemini: [
+        { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash-Lite", note: "适合日常对话" },
+        { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", persona: "rich" },
+        { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen", persona: "rich" },
+        { id: "gemini-4-neon", name: "Gemini 4 Neon", note: "适合复杂问题", persona: "rich" },
+        { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", note: "旧配置，Google 已安排转至 3.5 Flash-Lite" },
+        { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", note: "旧配置，Google 已安排转至 3.8 Flash", persona: "rich" }
+    ],
+    groq: [
+        { id: "openai/gpt-oss-20b", name: "GPT OSS 20B", note: "适合日常对话" },
+        { id: "openai/gpt-oss-120b", name: "GPT OSS 120B", persona: "rich" },
+        { id: "qwen/qwen3.8-27b", name: "Qwen3.8 27B", note: "预览版" },
+        { id: "llama-3.3-70b-versatile", name: "Llama 3.3 70B", note: "需要企业账户" },
+        { id: "meta-llama/llama-4-scout-17b-16e-instruct", name: "Llama 4 Scout", note: "仅部分企业账户可用" }
+    ],
+    openrouter: [
+        { id: "deepseek/deepseek-v4.1-flash-1017", name: "DeepSeek V4.1 Flash 1017" },
+        { id: "z-ai/glm-5.3-flash", name: "GLM-5.3 Flash" },
+        { id: "openai/gpt-6-luna", name: "GPT-6 Luna" },
+        { id: "moonshotai/kimi-k3.1-pro", name: "Kimi K3.1 Pro", persona: "rich" },
+        { id: "minimax/minimax-m3.1-flash", name: "MiniMax M3.1 Flash" },
+        { id: "google/gemini-4-neon", name: "Gemini 4 Neon", persona: "rich" },
+        { id: "anthropic/claude-sonnet-4.6", name: "Claude Sonnet 4.6", persona: "rich" },
+        { id: "anthropic/claude-opus-5.5", name: "Claude Opus 5.5", persona: "rich" }
+    ]
+};
 var apiConfigNeedsBinding = false;
+var recoveryConfig = null;
 var apiConfig = readApiConfig();
 var chatRequestId = 0;
 var _savingKey = false;
+var activeVerification = null;
 
 function readApiConfig() {
     try {
@@ -7013,21 +7632,29 @@ function readApiConfig() {
             url: localStorage.getItem('kkdw_url'),
             model: localStorage.getItem('kkdw_model')
         };
-        if (saved && typeof saved.key === 'string' && saved.key && saved.key !== '__default__') {
-            if (saved.url && saved.url === _modelUrl(saved.model)) return saved;
-            apiConfigNeedsBinding = true;
+        if (!saved || typeof saved.key !== 'string' || !saved.key || saved.key === '__default__') return null;
+        var key = _cleanKey(saved.key);
+        var vendor = VendorRegistry.byUrl(saved.url);
+        var knownVendor = VendorRegistry.fromKey(key);
+        if (vendor && /^[!-~]+$/.test(key) && (!knownVendor || knownVendor === vendor)) {
+            var config = { key: key, url: vendor.url, model: saved.model };
+            if (findModel(vendor.key, saved.model)) return config;
+            recoveryConfig = config;
         }
+        apiConfigNeedsBinding = true;
     } catch (e) {}
     return null;
 }
 
 function saveApiConfig(config) {
     apiConfig = config;
+    recoveryConfig = null;
     apiConfigNeedsBinding = false;
     try {
         localStorage.setItem(API_CONFIG_KEY, JSON.stringify(config));
         ['kkdw_key', 'kkdw_url', 'kkdw_model'].forEach(function (k) { localStorage.removeItem(k); });
-    } catch (e) {}
+        return true;
+    } catch (e) { return false; }
 }
 
 function beginChatRequest(detail) {
@@ -7038,75 +7665,194 @@ function beginChatRequest(detail) {
 
 function setChatStatus(state, detail, requestId) {
     if (requestId !== undefined && requestId !== chatRequestId) return;
-    if (window.__aiDotSet) window.__aiDotSet(state, detail);
+    if (window.__aiDotSet) {
+        if (state === 'ok' && navigator.onLine === false) window.__aiDotSet('bad', '网络已断开');
+        else window.__aiDotSet(state, detail);
+    }
 }
 
-async function requestChat(config, messages, maxTokens, timeout) {
-    var controller = new AbortController();
+function buildChatRequest(config, messages, maxTokens, connectionCheck) {
+    var request = { model: config.model, messages: messages, max_tokens: maxTokens };
+    var vendor = VendorRegistry.byUrl(config.url);
+    if (!vendor) return request; // 保持站点默认接口的原有请求格式。
+
+    if (vendor.key === 'openai' && /^(?:o[134](?:-|$)|gpt-[56](?:[.-]|$))/i.test(config.model)) {
+        delete request.max_tokens;
+        request.max_completion_tokens = connectionCheck ? 1024 : 4096;
+        request.reasoning_effort = 'low';
+    } else if (vendor.key === 'deepseek') {
+        if (connectionCheck) request.thinking = { type: 'disabled' };
+        else request.max_tokens = 4096;
+    } else if (vendor.key === 'gemini' || vendor.key === 'kimi' || vendor.key === 'minimax') {
+        request.reasoning_effort = 'low';
+        request.max_tokens = connectionCheck ? 1024 : 4096;
+        if (vendor.key === 'minimax') request.reasoning_split = true;
+    } else if (vendor.key === 'groq' && config.model.startsWith('openai/gpt-oss-')) {
+        delete request.max_tokens;
+        request.max_completion_tokens = connectionCheck ? 1024 : 4096;
+        request.reasoning_effort = 'low';
+    } else if (vendor.key === 'qwen' || vendor.key === 'glm' || vendor.key === 'openrouter') {
+        // 这些目录包含默认开启思考的模型，短额度可能只够生成思考过程。
+        request.max_tokens = connectionCheck ? 1024 : 4096;
+    }
+    return request;
+}
+
+function providerError(status, data, vendor) {
+    var error = data && data.error;
+    var providerStatus = vendor && vendor.key === 'minimax' && data && data.base_resp;
+    var miniCode = providerStatus && Number(providerStatus.status_code);
+    var detail = typeof error === 'string' ? error : error && error.message;
+    var code = error && error.code;
+
+    if (miniCode === 1004) return _httpErrMsg(401, vendor);
+    if (miniCode === 1002 || miniCode === 1039) return _httpErrMsg(429, vendor);
+    if (status === 402 || miniCode === 1008 || code === 'insufficient_quota' ||
+            /insufficient (?:quota|balance)|billing hard limit|余额不足/i.test(detail || '')) {
+        return '账户余额或可用额度不足。到平台查看一下用量吧。';
+    }
+    if (miniCode) return 'MiniMax 暂时没能完成请求（' + miniCode + '）。';
+    if (status >= 400) return _httpErrMsg(status, vendor);
+    return error ? '平台返回了错误。可以稍后再试，或换个模型。' : '';
+}
+
+async function requestChat(config, messages, maxTokens, timeout, connectionCheck, controller) {
+    controller = controller || new AbortController();
     var timerId = setTimeout(function () { controller.abort(); }, timeout);
+    var vendor = VendorRegistry.byUrl(config.url);
     try {
         var response = await fetch(config.url, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _cleanKey(config.key) },
-            body: JSON.stringify({ model: config.model, messages: messages, max_tokens: maxTokens }),
-            signal: controller.signal
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + config.key },
+            body: JSON.stringify(buildChatRequest(config, messages, maxTokens, connectionCheck)),
+            signal: controller.signal,
+            redirect: vendor ? 'error' : 'follow'
         });
-        if (!response.ok) throw new Error(_httpErrMsg(response.status));
-        var data = await response.json();
-        if (!data) throw new Error('接口返回为空');
-        if (data.error) {
-            var message = String(data.error.message || '未知错误');
-            throw new Error(message.indexOf('Insufficient') >= 0 ? 'API 余额不足，请检查账户' : message);
+        var data;
+        try {
+            data = await response.json();
+        } catch (e) {
+            if (controller.signal.aborted) throw e;
+            throw new Error(response.ok ? '平台回了我看不懂的内容。可以再试一次。' : _httpErrMsg(response.status, vendor));
         }
-        return data;
+        var failure = providerError(response.status, data, vendor);
+        if (failure || !response.ok) throw new Error(failure || _httpErrMsg(response.status, vendor));
+
+        var reply = normalizeChatReply(data);
+        var choice = data && data.choices && data.choices[0];
+        var message = choice && choice.message;
+        var outputLimited = choice && choice.finish_reason === 'length';
+        var verified = connectionCheck && outputLimited && message && message.role === 'assistant' &&
+            !!(message.reasoning_content || (data.usage && data.usage.completion_tokens > 0));
+        if (!reply && !verified) {
+            throw new Error(outputLimited
+                ? '模型用完了这次的回复额度。试试把问题拆短一点，或换个模型。'
+                : '这次没收到文字回复。可以再试一次，或换个模型。');
+        }
+        return reply;
     } finally {
         clearTimeout(timerId);
     }
 }
 function formatClock(t){var d=(Date.now()-t)/1e3;if(d<60)return'';if(d<3600)return Math.floor(d/60)+'分钟前';if(d<86400)return Math.floor(d/3600)+'小时前';if(d<604800)return Math.floor(d/86400)+'天前';var n=new Date(t);return(n.getMonth()+1)+'月'+n.getDate()+'日 '+(n.getHours()<10?'0':'')+n.getHours()+':'+(n.getMinutes()<10?'0':'')+n.getMinutes()}
 function updateTimestamps(){var els=document.querySelectorAll('#chatMessages .chat-time');var now=Date.now();els.forEach(function(el){var ts=parseInt(el.dataset.ts,10);if(!ts){el.style.display='none';return}var txt=(now-ts)/1e3<60?'':formatClock(ts);if(el.textContent!==txt||el.style.display==='none'){el.textContent=txt;el.style.display=txt?'':'none'}})}
-var sbBtn = document.getElementById('chatApiStatusBtn');
-if (sbBtn) sbBtn.onclick = function () {
+function fitChatPanel() {
+    var panel = document.getElementById('chatPanel');
+    if (!panel.classList.contains('open') || panel.classList.contains('dragging')) return;
+    var viewport = window.visualViewport;
+    var useVisual = viewport && viewport.scale <= 1.02;
+    var topEdge = useVisual ? viewport.offsetTop : 0;
+    var height = useVisual ? viewport.height : innerHeight;
+    panel.style.setProperty('--chat-viewport', height + 'px');
+    panel.toggleAttribute('data-short', height < 335);
+    var offsetX = parseFloat(panel.style.getPropertyValue('--cp-x')) || 0;
+    var offsetY = parseFloat(panel.style.getPropertyValue('--cp-y')) || 0;
+    var minTop = topEdge + 8;
+    var maxTop = Math.max(minTop, topEdge + height - panel.offsetHeight - 8);
+    var maxLeft = Math.max(8, innerWidth - panel.offsetWidth - 8);
+    var moved = panel.hasAttribute('data-cp-moved');
+    var top = moved ? (parseFloat(panel.style.top) || 0) + offsetY : topEdge + (height - panel.offsetHeight) / 2;
+    var left = moved ? (parseFloat(panel.style.left) || 0) + offsetX : (innerWidth - panel.offsetWidth) / 2;
+    panel.style.setProperty('top', Math.min(maxTop, Math.max(minTop, top)) - offsetY + 'px', 'important');
+    panel.style.setProperty('left', Math.min(maxLeft, Math.max(8, left)) - offsetX + 'px', 'important');
+}
+
+function setSetupMessage(text, kind) {
+    var message = document.getElementById('apiSetupMessage');
+    message.textContent = text;
+    message.dataset.kind = kind || '';
+}
+
+function openApiSetup() {
+    var panel = document.getElementById('chatPanel');
+    if (_savingKey || panel.dataset.view === 'setup') return;
     document.getElementById('chatApiStatus').style.display = 'none';
     document.getElementById('chatApiSetup').style.display = 'block';
     document.getElementById('apiKeyInput').value = '';
+    panel.dataset.view = 'setup';
+    stopMic(true);
     syncApiDraft();
-    var panel = document.getElementById('chatPanel');
-    panel.style.maxHeight = '';
-    panel.style.minHeight = '';
-};
-function appendChatMsg(r,c){var m=document.getElementById('chatMessages');var w=document.createElement('div');w.className='chat-msg '+r;var s=document.createElement('span');s.textContent=c;w.appendChild(s);var t=document.createElement('div');t.className='chat-time';t.dataset.ts=Date.now();w.appendChild(t);m.appendChild(w);m.scrollTop=m.scrollHeight;var pp=document.getElementById('chatPanel');if(pp&&pp.classList.contains('open')&&!pp.hasAttribute('data-cp-moved'))pp.style.top=Math.max(12,(innerHeight-pp.offsetHeight)/2)+'px';updateTimestamps()}
+    fitChatPanel();
+    document.getElementById('apiSaveBtn').focus({ preventScroll: true });
+}
 
-// Panel toggle
-window.kkdw_toggle=function(){
-var b=document.getElementById('chatBubble');var p=document.getElementById('chatPanel');
-var _wasOpen=p.classList.contains('open');
-if(_wasOpen){p.classList.remove('open');b.style.display='flex'}
-else{b.style.display='none';p.classList.add('open');var ap=document.getElementById('chatApiSetup');var ast=document.getElementById('chatApiStatus');if(ap.style.display!=='none'){ap.style.display='none';ast.style.display='block';_updateApiStatus()}var _pw2=p.offsetWidth;var _ph2=p.offsetHeight;var _ml=Math.max(12,(innerWidth-_pw2)/2);var _mt=Math.max(12,(innerHeight-_ph2)/2);p.style.left=_ml+'px';p.style.top=_mt+'px';p.style.right='';p.style.bottom='';p.style.setProperty('--cp-x','0px');p.style.setProperty('--cp-y','0px');p.removeAttribute('data-cp-moved');if(innerWidth>600)document.getElementById('chatInput').focus()}
-if(window.certLog)window.certLog((_wasOpen?'小助手已收起':'小助手已展开'),'success');
+document.getElementById('chatApiStatusBtn').onclick = openApiSetup;
+function appendChatMsg(r,c){var m=document.getElementById('chatMessages');var w=document.createElement('div');w.className='chat-msg '+r;var s=document.createElement('span');s.textContent=c;w.appendChild(s);var t=document.createElement('div');t.className='chat-time';t.dataset.ts=Date.now();w.appendChild(t);m.appendChild(w);m.scrollTop=m.scrollHeight;fitChatPanel();updateTimestamps();return w}
+
+function closeChatPanel() {
+    if (activeVerification) {
+        activeVerification.cancelled = true;
+        activeVerification.controller.abort();
+    }
+    var panel = document.getElementById('chatPanel');
+    panel.classList.remove('open');
+    stopMic(true);
+    closeApiSetup();
+    document.getElementById('chatBubble').style.display = 'flex';
+}
+
+window.kkdw_toggle = function () {
+    var panel = document.getElementById('chatPanel');
+    if (panel.classList.contains('open')) { closeChatPanel(); return; }
+    document.getElementById('chatBubble').style.display = 'none';
+    panel.style.setProperty('right', 'auto', 'important');
+    panel.style.setProperty('bottom', 'auto', 'important');
+    panel.style.setProperty('--cp-x', '0px');
+    panel.style.setProperty('--cp-y', '0px');
+    panel.removeAttribute('data-cp-moved');
+    panel.classList.add('open');
+    fitChatPanel();
+    if (matchMedia('(pointer: fine)').matches) document.getElementById('chatInput').focus({ preventScroll: true });
 };
 
 // Send
 var _sending = false;
+var failedTurn = null;
+
+function syncSendButton() {
+    var button = document.getElementById('chatSendBtn');
+    button.disabled = _sending || _savingKey;
+    button.setAttribute('aria-label', _sending ? '正在等待回复' : '发送消息');
+}
 
 // 各家回复形状不同：统一归一成一个字符串，拿不到返回 ''（等价于原来的 5 条回退链）
 // @testable:begin chat
+function chatText(value) {
+    if (typeof value === 'string') return value.trim();
+    if (!Array.isArray(value)) return '';
+    return value.map(function (part) {
+        return part && !part.thought && typeof part.text === 'string' ? part.text : '';
+    }).join('').trim();
+}
+
 function normalizeChatReply(d) {
     if (!d) return '';
-    var ch = d.choices && d.choices[0];
-    if (ch && ch.message) {
-        var txt = ch.message.content || ch.message.text || '';
-        if (txt) return txt;
-    }
-    var cand = d.candidates && d.candidates[0];
-    if (cand && cand.content && cand.content.parts) {
-        var parts = cand.content.parts.map(function (p) { return p.text || ''; }).join('');
-        if (parts) return parts;
-    }
-    if (typeof d.result === 'string' && d.result) return d.result;
-    if (typeof d.response === 'string' && d.response) return d.response;
-    if (typeof d.output === 'string' && d.output) return d.output;
-    return '';
+    var choice = d.choices && d.choices[0];
+    var message = choice && choice.message;
+    var candidate = d.candidates && d.candidates[0];
+    return (message && (chatText(message.content) || chatText(message.text) || chatText(message.refusal))) ||
+        (candidate && candidate.content && chatText(candidate.content.parts)) ||
+        chatText(d.result) || chatText(d.response) || chatText(d.output);
 }
 
 function chatFail(bubble, body, text) {
@@ -7116,22 +7862,42 @@ function chatFail(bubble, body, text) {
     tm.className = 'chat-time';
     tm.dataset.ts = Date.now();
     bubble.appendChild(tm);
-    if (window.certLog) window.certLog('发送失败，请稍后重试', 'error');
+    if (window.certLog) window.certLog('小助手这次没收到回复', 'error');
 }
 
 function describeChatError(e, config, timeout) {
-    var msg = (e && e.message) || '';
-    if ((e && e.name === 'AbortError') || msg.indexOf('AbortError') >= 0) {
-        return '请求超时（' + (timeout / 1000) + ' 秒），请重试';
+    var message = e && e.message || '';
+    if (e && e.name === 'AbortError') {
+        return '等了 ' + (timeout / 1000) + ' 秒，还没收到回复。可以再试一次。';
     }
-    if (msg.indexOf('Failed to fetch') >= 0 || msg.indexOf('NetworkError') >= 0) {
-        return config.key === '__default__'
-            ? '默认接口 /api/chat 没响应，检查后端或代理'
-            : '网络异常或此 API 平台不支持浏览器直连';
+    if (navigator.onLine === false) return '现在没连上网。网络恢复后再试吧。';
+    if (e instanceof TypeError) {
+        var vendor = VendorRegistry.byUrl(config.url);
+        return vendor
+            ? '浏览器没能连上 ' + vendor.name + '。检查一下网络，或换个平台试试。'
+            : '暂时连不上站点的聊天服务。稍后再试吧。';
     }
-    return msg || '请求失败，请重试';
+    return message || '这次没连上。可以再试一次。';
 }
 // @testable:end chat
+
+var conciseChatPrompt = '你是琪琪大王熟悉的好朋友。用自然、简短的普通话聊天，偶尔称呼对方「琪琪大王」。不用儿化音或方言。';
+var richChatPrompt = '你是琪琪大王认识很久的好朋友，平时也陪对方做奖状。你的昵称是「吉吉小王」，和对方的昵称正好凑一对。只有对方问你叫什么，或明确聊到你的昵称时才提「吉吉小王」。平时用「我」，也不用每条都称呼对方。聊天时熟络、坦率，有合适的机会就接个梗。对方认真问事，先给能用的答案。请你帮忙写奖状文案时，先给一句能直接印在奖状上的话。用通顺的普通话，避开儿化音、方言和客服套话。';
+
+function chatPromptFor(config) {
+    var vendor = VendorRegistry.byUrl(config.url);
+    var model = vendor && findModel(vendor.key, config.model);
+    if (!vendor && config.model) {
+        // 站点可能只返回模型 ID，也可能包含平台前缀。
+        var modelId = config.model.toLowerCase();
+        model = Object.values(modelCatalog).flat().find(function (entry) {
+            return entry.persona === 'rich' && (entry.id.toLowerCase() === modelId ||
+                entry.id.toLowerCase().split('/').pop() === modelId ||
+                entry.id.toLowerCase() === modelId.split('/').pop());
+        });
+    }
+    return model && model.persona === 'rich' ? richChatPrompt : conciseChatPrompt;
+}
 
 window.kkdw_send = async function () {
     var input = document.getElementById('chatInput');
@@ -7139,35 +7905,46 @@ window.kkdw_send = async function () {
     if (!text || _sending || _savingKey) return;
     var config = apiConfig;
     if (!config) {
-        setChatStatus('idle', '未绑定可用的 API Key');
-        appendChatMsg('error', '请点击下方绑定 API Key');
+        setChatStatus('idle', '等待连接模型');
+        if (document.getElementById('chatApiSetup').style.display === 'none') openApiSetup();
+        setSetupMessage('消息草稿已保留。');
         return;
     }
 
     _sending = true;
-    var requestId = beginChatRequest();
-    appendChatMsg('user', text);
+    syncSendButton();
+    var requestId = beginChatRequest('正在等回复');
+    if (failedTurn && failedTurn.text === text) {
+        failedTurn.question.remove();
+        failedTurn.answer.remove();
+    }
+    failedTurn = null;
+    var question = appendChatMsg('user', text);
     input.value = '';
-    if (_micOn) _micRestart();
+    if (_micRec) {
+        var resumeMic = !micEnding;
+        stopMic(true);
+        if (resumeMic) startMic();
+    }
 
     var bubble = document.createElement('div');
-    bubble.className = 'chat-msg assistant';
+    bubble.className = 'chat-msg assistant pending';
     var body = document.createElement('span');
-    body.textContent = '正在思考…';
+    body.textContent = '我在等模型回话…';
     bubble.appendChild(body);
     var box = document.getElementById('chatMessages');
     box.appendChild(bubble);
     box.scrollTop = box.scrollHeight;
 
     try {
-        var data = await requestChat(config, [
-            { role: 'system', content: '你是奖状生成器内置的ai聊天助手。你默认要称呼用户为「琪琪大王」。你的任务是陪琪琪聊天、根据琪琪的询问回答琪琪的问题，回复简洁自然' },
+        var reply = await requestChat(config, [
+            { role: 'system', content: chatPromptFor(config) },
             { role: 'user', content: text }
         ], 500, CHAT_TIMEOUT);
 
-        var reply = normalizeChatReply(data);
-        if (!reply) throw new Error('未收到回复，请重试');
         setChatStatus('ok', '', requestId);
+        bubble.classList.remove('pending');
+        bubble.classList.add('reply-ready');
         body.textContent = reply;
         var tm = document.createElement('div');
         tm.className = 'chat-time';
@@ -7176,336 +7953,366 @@ window.kkdw_send = async function () {
     } catch (e) {
         var message = describeChatError(e, config, CHAT_TIMEOUT);
         chatFail(bubble, body, message);
+        failedTurn = { text: text, question: question, answer: bubble };
+        if (!input.value) input.value = text;
         setChatStatus('bad', message, requestId);
     } finally {
         _sending = false;
+        syncSendButton();
         box.scrollTop = box.scrollHeight;
-        var panel = document.getElementById('chatPanel');
-        if (panel && panel.classList.contains('open')) {
-            panel.style.top = Math.max(12, (innerHeight - panel.offsetHeight) / 2) + 'px';
-        }
+        fitChatPanel();
         updateTimestamps();
     }
 };
 
-// Save key
-function _updateDirectTip(){
-var el=document.getElementById('apiDirectTip');
-if(!el)return;
-// 一直显示：无论当前是走后端还是自己填 Key，都需要知道哪些平台支持直连
-el.style.display='';
-el.innerHTML='<span class="api-tag">可直连</span>DeepSeek/<wbr>通义千问 <span class="api-tag warn">需后端</span>智谱/<wbr>OpenAI/<wbr>Groq';
-}
 function _updateApiStatus() {
-    var button = document.getElementById('chatApiStatusBtn');
-    if (!button) return;
+    var panel = document.getElementById('chatPanel');
+    panel.dataset.hasConfig = apiConfig ? 'yes' : 'no';
+    var button = document.querySelector('#chatApiStatusBtn > span');
     if (!apiConfig) {
-        button.textContent = apiConfigNeedsBinding ? '⚙️ 配置有误，请重新绑定 API Key' : '⚙️ 点击填写 API Key';
+        button.textContent = apiConfigNeedsBinding ? '检查连接设置' : '连接聊天模型';
         return;
     }
-    var model = apiConfig.model;
-    var vendor = VendorRegistry.fromModel(model);
-    var name = model ? (vendor ? vendor.name + ' | ' : '') + model : '站点默认接口';
-    button.textContent = '⚙️ ' + name + (apiConfig.key === '__default__' ? ' (默认)' : '') + ' · 更换';
+    var vendor = VendorRegistry.byUrl(apiConfig.url);
+    var model = vendor && findModel(vendor.key, apiConfig.model);
+    var label = model ? model.name : apiConfig.model;
+    button.textContent = label || (vendor ? vendor.name : '站点默认');
+    button.parentElement.title = vendor ? vendor.name + ' · 连接设置' : '站点默认 · 连接设置';
 }
-
 // 请求和验证使用同一套 Key 清洗与接口映射。
-function _cleanKey(k) { return String(k == null ? '' : k).replace(/[^\x00-\x7F]/g, '').trim(); }
-function _httpErrMsg(s){if(s===401)return'(401) API Key 无效';if(s===402)return'(402) API 余额不足';if(s===403)return'(403) Key 没有权限';if(s===404)return'(404) 模型不可用';if(s===429)return'(429) 请求频繁';if(s===502||s===503)return'(502/503) 服务不可用';return'请求失败 ('+s+')'}
-function _modelUrl(model) {
-    var vendor = VendorRegistry.fromModel(model);
-    return vendor ? vendor.url : '';
+function _cleanKey(k) { return String(k == null ? '' : k).replace(/[\u200B-\u200D\uFEFF]/g, '').trim(); }
+function _httpErrMsg(status, vendor) {
+    if (status === 401) return vendor
+        ? '这个 Key 没通过验证。检查一下是不是从当前平台复制的。'
+        : '站点的默认连接没通过验证。';
+    if (status === 402) return '账户余额不足。到平台看看剩余额度吧。';
+    if (status === 403) return vendor
+        ? '平台拒绝了这次请求。可以检查账户权限，或换个模型。'
+        : '站点的默认连接暂时没有访问权限。';
+    if (status === 404) return vendor
+        ? '平台找不到这个模型。换一个试试。'
+        : '站点的聊天接口暂时不可用。';
+    if (status === 429) return '平台限制了请求。等片刻再发，也可以检查一下可用额度。';
+    if (status >= 500) return '平台暂时没接住这次请求。稍后再试吧。';
+    return '平台没能处理这次请求（' + status + '）。可以换个模型试试。';
 }
-
 var pickedVendor = '';
 var draftVendorLocked = false;
+var draftModels = Object.create(null);
 
 function syncApiDraft() {
-    var vendor = apiConfig && apiConfig.key !== '__default__' && VendorRegistry.fromModel(apiConfig.model);
+    var saved = recoveryConfig || apiConfig;
+    var vendor = saved && VendorRegistry.byUrl(saved.url);
     pickedVendor = '';
     draftVendorLocked = false;
-    document.getElementById('vendorRow').style.display = 'none';
-    document.getElementById('modelRow').style.display = 'none';
-    if (vendor) showDraftVendor(vendor.key);
+    draftModels = Object.create(null);
+    document.getElementById('vendorRow').style.display = 'flex';
+    showDraftVendor(vendor ? vendor.key : '');
+    setSetupMessage(recoveryConfig ? '原模型已移出列表。' : '');
 }
 
 window.kkdw_detectModel = function () {
     if (_savingKey) return;
-    var key = _cleanKey(document.getElementById('apiKeyInput').value);
-    if (!key) { syncApiDraft(); return; }
+    setSetupMessage('');
+    syncSetupAction();
     if (draftVendorLocked) return;
-    var vendor = VendorRegistry.fromKey(key) || VendorRegistry.byKey('glm');
-    if (vendor.key !== pickedVendor) showDraftVendor(vendor.key);
+    var key = _cleanKey(document.getElementById('apiKeyInput').value);
+    var vendor = VendorRegistry.fromKey(key);
+    var saved = recoveryConfig || apiConfig;
+    if (vendor) {
+        if (pickedVendor !== vendor.key) showDraftVendor(vendor.key);
+    } else if (!key) {
+        var savedVendor = saved && VendorRegistry.byUrl(saved.url);
+        if (pickedVendor !== (savedVendor ? savedVendor.key : '')) showDraftVendor(savedVendor ? savedVendor.key : '');
+    } else if (pickedVendor && (!saved || key !== saved.key)) {
+        showDraftVendor('');
+    }
 };
 
 window.kkdw_pickVendor = function (vendor) {
     if (!VendorRegistry.byKey(vendor) || _savingKey) return;
     draftVendorLocked = true;
     showDraftVendor(vendor);
+    setSetupMessage('');
 };
-
-function showDraftVendor(vendor) {
-    pickedVendor = vendor;
-    document.getElementById('vendorRow').style.display = 'flex';
-    Dropdown.setLabel('vendorSelWrap', vendor);
-    _showVendor(vendor);
-    Dropdown.close('vendorSelWrap');
-}
 
 window.selOptUI = function (el) { Dropdown.select(el); };
 
-var _allModels=null;
-function _initModels(){
-if(_allModels)return;
-_allModels=[
-
-{v:'glm-5.3',t:'GLM-5.3',d:'glm',g:'旗舰模型',s:'最新旗舰·1M上下文'},
-
-{v:'glm-5.3-flash',t:'GLM-5.3-Flash',d:'glm',g:'旗舰模型',s:'原生多模态·超低价'},
-
-{v:'glm-5.3-flashx',t:'GLM-5.3-FlashX',d:'glm',g:'旗舰模型',s:'200 tokens/s 极速'},
-
-{v:'glm-5.2',t:'GLM-5.2',d:'glm',g:'旗舰模型',s:'上代旗舰·1M上下文'},
-
-{v:'deepseek-flash',t:'DeepSeek-Flash (V4.1)',d:'deepseek',g:'旗舰模型',s:'官方新命名·1M上下文'},
-
-{v:'gpt-4o',t:'GPT-4o',d:'openai',g:'旗舰模型',s:'OpenAI 旗舰多模态'},
-
-{v:'gpt-4.1',t:'GPT-4.1',d:'openai',g:'旗舰模型',s:'OpenAI 旗舰新版'},
-
-{v:'gpt-4.5-preview',t:'GPT-4.5 Preview',d:'openai',g:'旗舰模型',s:'研究预览'},
-
-{v:'qwen3.8-max',t:'QWEN 3.8 Max',d:'qwen',g:'旗舰模型',s:'最新旗舰·复杂推理'},
-
-{v:'glm-5.1',t:'GLM-5.1',d:'glm',g:'旗舰模型',s:'智谱最新旗舰'},
-
-{v:'deepseek-v4-pro',t:'DeepSeek-V4-Pro',d:'deepseek',g:'旗舰模型',s:'最新旗舰推理'},
-
-{v:'qwen3.7-max',t:'QWEN 3.7 Max',d:'qwen',g:'旗舰模型',s:'最新旗舰'},
-
-{v:'qwen3-max',t:'QWEN 3 Max',d:'qwen',g:'旗舰模型',s:'全能旗舰'},
-
-{v:'qwen3-coder-plus',t:'QWEN 3 Coder Plus',d:'qwen',g:'旗舰模型',s:'代码专用'},
-
-{v:'gemini-2.5-pro',t:'Gemini 2.5 Pro',d:'gemini',g:'旗舰模型',s:'Google 最强推理'},
-
-{v:'gemini-2.5-flash',t:'Gemini 2.5 Flash',d:'gemini',g:'旗舰模型',s:'Google 最新旗舰'},
-
-
-{v:'qwen3.7-plus',t:'QWEN 3.7 Plus',d:'qwen',g:'主力模型',s:'性能/速度/成本均衡'},
-
-{v:'qwen3.6-plus',t:'QWEN 3.6 Plus',d:'qwen',g:'主力模型',s:'最新主力'},
-
-{v:'qwen3.5-plus',t:'QWEN 3.5 Plus',d:'qwen',g:'主力模型',s:'性能提升'},
-
-{v:'qwen3-plus',t:'QWEN 3 Plus',d:'qwen',g:'主力模型',s:'基础主力'},
-
-
-{v:'o3',t:'o3',d:'openai',g:'深度思考',s:'OpenAI 最强推理'},
-
-{v:'o4-mini',t:'o4-mini',d:'openai',g:'深度思考',s:'OpenAI 轻量推理'},
-
-{v:'glm-5',t:'GLM-5',d:'glm',g:'深度思考',s:'Agent 全面升级'},
-
-{v:'glm-5-turbo',t:'GLM-5-Turbo',d:'glm',g:'深度思考',s:'Agent 优化版'},
-
-{v:'glm-4.7',t:'GLM-4.7',d:'glm',g:'深度思考',s:'编码/Agent全面提升'},
-
-{v:'glm-4.6',t:'GLM-4.6',d:'glm',g:'深度思考',s:'200K上下文'},
-
-{v:'glm-4.5',t:'GLM-4.5',d:'glm',g:'深度思考',s:'推理/编码/Agent'},
-
-{v:'glm-4-flashx',t:'GLM-4-FlashX',d:'glm',g:'深度思考',s:'30B 轻量推理'},
-
-{v:'glm-4.7-flashx',t:'GLM-4.7-FlashX',d:'glm',g:'深度思考',s:'30B 轻量高效'},
-
-{v:'glm-4.5-air',t:'GLM-4.5-Air',d:'glm',g:'深度思考',s:'轻量推理'},
-
-{v:'glm-4.7-flash',t:'GLM-4.7-Flash',d:'glm',g:'深度思考',s:'免费·轻量推理'},
-
-
-{v:'gpt-4-turbo',t:'GPT-4 Turbo',d:'openai',g:'通用模型',s:'经典旗舰'},
-
-{v:'gpt-4',t:'GPT-4',d:'openai',g:'通用模型',s:'经典'},
-
-{v:'gpt-3.5-turbo',t:'GPT-3.5 Turbo',d:'openai',g:'通用模型',s:'轻量经典'},
-
-{v:'glm-4',t:'GLM-4',d:'glm',g:'通用模型',s:'基础通用'},
-
-{v:'glm-4-plus',t:'GLM-4-Plus',d:'glm',g:'通用模型',s:'性能增强'},
-
-{v:'gemini-1.5-pro',t:'Gemini 1.5 Pro',d:'gemini',g:'通用模型',s:'长上下文'},
-
-{v:'gemini-2.0-flash',t:'Gemini 2.0 Flash',d:'gemini',g:'通用模型',s:'高速响应'},
-
-{v:'gemini-1.5-flash',t:'Gemini 1.5 Flash',d:'gemini',g:'通用模型',s:'轻量高效'},
-
-{v:'meta-llama/llama-4-maverick-17b-128e-instruct',t:'Llama 4 Maverick',d:'groq',g:'通用模型',s:'Meta 开源旗舰'},
-
-{v:'llama-3.3-70b-versatile',t:'Llama 3.3 70B',d:'groq',g:'通用模型',s:'开源大参数量'},
-
-{v:'meta-llama/llama-4-scout-17b-16e-instruct',t:'Llama 4 Scout',d:'groq',g:'通用模型',s:'Meta 最新开源'},
-
-{v:'mixtral-8x7b-32768',t:'Mixtral 8x7B',d:'groq',g:'通用模型',s:'MoE 混合专家'},
-
-
-{v:'qwen3.8-flash',t:'QWEN 3.8 Flash',d:'qwen',g:'轻量极速模型',s:'快速低成本'},
-
-{v:'qwen3.5-flash',t:'QWEN 3.5 Flash',d:'qwen',g:'轻量极速模型',s:'最新轻量'},
-
-{v:'qwen3-flash',t:'QWEN 3 Flash',d:'qwen',g:'轻量极速模型',s:'轻量快速'},
-
-{v:'qwen-turbo',t:'通义千问 Turbo',d:'qwen',g:'轻量极速模型',s:'免费·极速'},
-
-
-{v:'gpt-4o-mini',t:'GPT-4o Mini',d:'openai',g:'轻量模型',s:'轻量'},
-
-{v:'gpt-4.1-mini',t:'GPT-4.1 Mini',d:'openai',g:'轻量模型',s:'轻量新版'},
-
-{v:'gpt-4.1-nano',t:'GPT-4.1 Nano',d:'openai',g:'轻量模型',s:'极致轻量'},
-
-{v:'glm-4-air',t:'GLM-4-Air',d:'glm',g:'轻量模型',s:'轻量快速'},
-
-{v:'gemma2-9b-it',t:'Gemma 2 9B',d:'groq',g:'轻量模型',s:'Google 开源轻量'},
-
-
-{v:'glm-4-long',t:'GLM-4-Long',d:'glm',g:'长上下文模型',s:'128K超长上下文'},
-
-{v:'qwen-long',t:'通义千问 Long',d:'qwen',g:'长上下文模型',s:'超长文本'},
-
-
-{v:'glm-4-flash',t:'GLM-4-Flash',d:'glm',g:'文本生成',s:'免费·通用对话'},
-
-{v:'glm-4-flash-250414',t:'GLM-4-Flash-250414',d:'glm',g:'文本生成',s:'免费·更新版'},
-
-
-];
+function modelsFor(vendor) {
+    var models = modelCatalog[vendor] || [];
+    return models.filter(function (model) { return !retiredModels.has(model.id.toLowerCase()); });
 }
 
-function _showVendor(vendor){
-_initModels();
-var drop=document.getElementById('modelDrop');
-var mrow=document.getElementById('modelRow');
-if(!drop)return;
-drop.innerHTML='';
-var groupDesc={};
-groupDesc['旗舰模型']='智谱最新首推模型';
-groupDesc['深度思考']='复杂推理和工具使用的能力强大';
-groupDesc['文本生成']='支持自然语言理解、内容生成和多轮对话';
-groupDesc['通用模型']='通用对话与基础任务';
-groupDesc['主力模型']='主力模型，性能与成本平衡';
-	groupDesc['轻量极速模型']='轻量极速，高效推理';
-	groupDesc['长上下文模型']='处理长篇文档和超长上下文';
-var gid='';
-for(var i=0;i<_allModels.length;i++){
-if(_allModels[i].d!==vendor)continue;
-if(_allModels[i].g&&_allModels[i].g!==gid){gid=_allModels[i].g;var gh=document.createElement('div');gh.className='font-select-group';gh.textContent=gid;drop.appendChild(gh);if(groupDesc[gid]){gh.textContent=gid+' — '+groupDesc[gid]}}
-var d=document.createElement('div');d.className='custom-select-opt';d.dataset.val=_allModels[i].v;
-var n=document.createElement('div');n.textContent=_allModels[i].t;n.style.fontSize='10px';n.style.fontWeight='500';d.appendChild(n);
-if(_allModels[i].s){var de=document.createElement('div');de.textContent=_allModels[i].s;de.style.fontSize='8px';de.style.opacity='.6';de.style.marginTop='1px';d.appendChild(de)}
-d.onclick=function(){if (!_savingKey) Dropdown.select(this)};
-drop.appendChild(d)}
-if(drop.children.length>0){
-var _label=document.getElementById('modelLabel');
-var _found=null,_first=null;
-for(var fi=0;fi<drop.children.length;fi++){
-var ch=drop.children[fi];
-if(ch.className!=='custom-select-opt')continue;
-if(!_first)_first=ch;
-if(apiConfig && ch.dataset.val===apiConfig.model)_found=ch;
+function findModel(vendor, id) {
+    return modelsFor(vendor).find(function (model) { return model.id === id; });
 }
-var _pick=_found||_first;
-if(_pick){
-_pick.classList.add('selected');
-var _fp=_pick.firstChild;
-if(_label&&_fp)_label.textContent=_fp.textContent;
 
+function renderVendorOptions() {
+    var drop = document.querySelector('#vendorSelWrap .custom-select-drop');
+    VendorRegistry.list.forEach(function (vendor) {
+        var option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'custom-select-opt';
+        option.dataset.val = vendor.key;
+        option.dataset.actClick = 'pickVendor';
+        option.textContent = vendor.name;
+        drop.appendChild(option);
+    });
 }
-mrow.style.display='flex'}
+
+function showDraftVendor(vendorKey) {
+    var previous = document.querySelector('#modelDrop .selected');
+    if (pickedVendor && previous) draftModels[pickedVendor] = previous.dataset.val;
+    pickedVendor = vendorKey;
+    Dropdown.close('modelSelWrap');
+    Dropdown.setLabel('vendorSelWrap', vendorKey);
+    if (!vendorKey) document.getElementById('vendorLabel').textContent = '请选择平台';
+    Dropdown.close('vendorSelWrap');
+
+    var vendor = VendorRegistry.byKey(vendorKey);
+    var drop = document.getElementById('modelDrop');
+    drop.replaceChildren();
+    drop.scrollTop = 0;
+    document.getElementById('modelRow').style.display = vendor ? 'flex' : 'none';
+    if (!vendor) { syncSetupAction(); return; }
+
+    var saved = recoveryConfig || apiConfig;
+    var remembered = draftModels[vendorKey] || (saved && saved.url === vendor.url ? saved.model : '');
+    var selected = findModel(vendorKey, remembered) || findModel(vendorKey, vendor.defaultModel);
+    modelsFor(vendorKey).forEach(function (model) {
+        var option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'custom-select-opt';
+        option.dataset.val = model.id;
+        var title = document.createElement('div');
+        title.className = 'chat-model-title';
+        title.textContent = model.name;
+        option.appendChild(title);
+        if (model.note) {
+            var note = document.createElement('div');
+            note.className = 'chat-model-note';
+            note.textContent = model.note;
+            option.appendChild(note);
+        }
+        option.onclick = function (event) {
+            if (_savingKey) return;
+            Dropdown.select(option);
+            setSetupMessage('');
+            syncSetupAction();
+            if (event.detail === 0) document.querySelector('#modelSelWrap .custom-select-trigger').focus({ preventScroll: true });
+        };
+        drop.appendChild(option);
+        if (selected === model) Dropdown.select(option);
+    });
+    syncSetupAction();
 }
 function _dragScroll(e){var tg=e.target;if(!tg||typeof tg.closest!=='function')return;var t=tg.closest('.custom-select-drop');if(!t||t.id!=='modelDrop')return;var sy=t.scrollTop,cy=e.clientY;function mv(e2){t.scrollTop=sy+(cy-e2.clientY)}function up(e2){document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);var ut=e2&&e2.target;if(t.scrollTop!==sy&&ut&&typeof ut.closest==='function'&&ut.closest('.custom-select-opt')){e2.preventDefault();var op=ut.closest('.custom-select-opt');op.style.pointerEvents='none';setTimeout(function(){op.style.pointerEvents=''},200)}}document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up)}
 document.addEventListener('mousedown',_dragScroll);
-window.kkdw_saveKey = async function () {
-    if (_savingKey || _sending) return;
+function readSetupDraft() {
     var input = document.getElementById('apiKeyInput');
-    var key = _cleanKey(input.value);
-    var selected = document.getElementById('modelDrop').querySelector('.selected');
-    var model = pickedVendor && selected ? selected.dataset.val : '';
-    var url = _modelUrl(model);
+    var option = document.querySelector('#modelDrop .selected');
     var vendor = VendorRegistry.byKey(pickedVendor);
+    var model = vendor && option && findModel(vendor.key, option.dataset.val);
+    var saved = recoveryConfig || apiConfig;
+    var key = _cleanKey(input.value);
+    var canReuseKey = vendor && saved && saved.url === vendor.url;
+    return {
+        key: key,
+        vendor: vendor,
+        model: model,
+        saved: saved,
+        canReuseKey: canReuseKey,
+        shouldVerify: !!(key || (canReuseKey && model && model.id !== saved.model))
+    };
+}
+
+function syncSetupAction() {
+    var button = document.getElementById('apiSaveBtn');
+    button.textContent = _savingKey ? '验证中…' : readSetupDraft().shouldVerify ? '验证连接' : '完成';
+}
+
+function returnToChat(focusTarget) {
+    closeApiSetup();
+    fitChatPanel();
+    var panel = document.getElementById('chatPanel');
+    if (panel.classList.contains('open')) document.getElementById(focusTarget).focus({ preventScroll: true });
+}
+
+function setSaveBusy(busy) {
+    _savingKey = busy;
+    syncSendButton();
+    document.getElementById('apiKeyInput').disabled = busy;
+    document.getElementById('apiSaveBtn').disabled = busy;
+    document.getElementById('chatApiSetup').setAttribute('aria-busy', busy);
+    syncSetupAction();
+}
+
+window.kkdw_saveKey = async function () {
+    if (_savingKey) return;
+    var draft = readSetupDraft();
+    if (!draft.shouldVerify) { returnToChat('chatApiStatusBtn'); return; }
+    if (_sending) { setSetupMessage('等这条消息回复后再切换。'); return; }
+    var key = draft.key;
+    var vendor = draft.vendor;
+    var model = draft.model;
     var current = apiConfig;
+    var saved = draft.saved;
 
-    if (!key) {
-        if (!model || (current && model === current.model)) {
-            if (!current) { appendChatMsg('error', '请填写 API Key'); return; }
-            closeApiSetup();
-            return;
-        }
-        if (!current || current.key === '__default__' || url !== current.url) {
-            appendChatMsg('error', '更换平台时请填写该平台的 API Key');
-            return;
-        }
-        key = current.key;
+    if (key && !/^[!-~]+$/.test(key)) {
+        setSetupMessage('Key 里有空格或特殊字符。请从平台重新复制一遍。', 'error');
+        return;
     }
-    if (!url || !vendor || vendor.url !== url || key === '__default__') {
-        appendChatMsg('error', '请选择可用的模型并填写 API Key');
+    if (key === '__default__') { setSetupMessage('请填写从平台复制的 API Key。', 'error'); return; }
+    if (!vendor || !model) {
+        var menu = document.getElementById(vendor ? 'modelSelWrap' : 'vendorSelWrap');
+        var trigger = menu.querySelector('.custom-select-trigger');
+        if (!menu.classList.contains('open')) trigger.click();
+        trigger.focus({ preventScroll: true });
+        return;
+    }
+    var recognized = VendorRegistry.fromKey(key);
+    if (recognized && recognized !== vendor) {
+        setSetupMessage('这个 Key 看起来来自 ' + recognized.name + '。检查一下选中的平台。', 'error');
+        return;
+    }
+    if (key && !recognized && !draftVendorLocked && (!saved || saved.url !== vendor.url || saved.key !== key)) {
+        setSetupMessage('请确认一下这个 Key 属于哪个平台。', 'error');
+        return;
+    }
+    if (!key) key = saved.key;
+    if (saved && saved.url !== vendor.url && key === saved.key) {
+        setSetupMessage('这是当前平台正在用的 Key。换平台时，请粘贴新平台的 Key。', 'error');
         return;
     }
 
-    if (current && key === _cleanKey(current.key) && url !== current.url) {
-        appendChatMsg('error', '更换平台时请填写该平台的 API Key');
-        return;
-    }
-
-    var candidate = { key: key, url: url, model: model };
-    var timeout = 8000;
-    _savingKey = true;
-    input.disabled = true;
-    var requestId = beginChatRequest('正在验证 API Key');
+    var candidate = { key: key, url: vendor.url, model: model.id };
+    var timeout = 20000;
+    var previousStatus = window.__aiDotState && window.__aiDotState();
+    var previousDetail = document.getElementById('chatLiveState').title;
+    var verification = { controller: new AbortController(), cancelled: false };
+    activeVerification = verification;
+    setSaveBusy(true);
+    setSetupMessage('正在确认 ' + model.name + ' 能不能回话…');
+    Dropdown.close('vendorSelWrap');
+    Dropdown.close('modelSelWrap');
+    var requestId = beginChatRequest('正在验证连接');
     try {
-        await requestChat(candidate, [{ role: 'user', content: 'hi' }], 5, timeout);
-        saveApiConfig(candidate);
-        input.value = '';
-        closeApiSetup();
+        await requestChat(candidate, [{ role: 'user', content: '请只回复 OK。' }], 16, timeout, true, verification.controller);
+        if (verification.cancelled) return;
+        var stored = saveApiConfig(candidate);
+        returnToChat(matchMedia('(pointer: fine)').matches ? 'chatInput' : 'chatApiStatusBtn');
         setChatStatus('ok', '', requestId);
-        appendChatMsg('assistant', 'Key 已保存，可以开始聊天啦');
-        if (window.certLog) window.certLog('接口已连通', 'success');
+        appendChatMsg('assistant', stored
+            ? model.name + ' 已连接。'
+            : model.name + ' 已连上。浏览器没保存 Key，关掉网页后需要再填一次。');
+        if (window.certLog) window.certLog('小助手已连上 ' + model.name, 'success');
     } catch (e) {
+        if (verification.cancelled) return;
         var message = describeChatError(e, candidate, timeout);
-        setChatStatus('bad', message, requestId);
-        appendChatMsg('error', message);
+        var sameConfig = current && current.url === candidate.url && current.model === candidate.model && current.key === key;
+        if (current && !sameConfig && navigator.onLine !== false) {
+            setChatStatus(previousStatus === 'ok' ? 'ok' : 'idle', '仍在使用原来的模型', requestId);
+            message += ' 现在还能用原来的模型聊天。';
+        } else {
+            setChatStatus('bad', message, requestId);
+        }
+        if (document.getElementById('chatApiSetup').style.display === 'none') appendChatMsg('error', message);
+        else setSetupMessage(message, 'error');
     } finally {
-        _savingKey = false;
-        input.disabled = false;
+        activeVerification = null;
+        if (verification.cancelled) setChatStatus(previousStatus || 'idle', previousDetail, requestId);
+        setSaveBusy(false);
     }
 };
 
 function closeApiSetup() {
+    document.getElementById('chatPanel').dataset.view = 'chat';
     document.getElementById('chatApiSetup').style.display = 'none';
     document.getElementById('chatApiStatus').style.display = 'block';
-    var panel = document.getElementById('chatPanel');
-    panel.style.maxHeight = '';
-    panel.style.minHeight = '';
+    document.getElementById('apiKeyInput').value = '';
+    Dropdown.close('vendorSelWrap');
+    Dropdown.close('modelSelWrap');
+    setSetupMessage('');
     _updateApiStatus();
 }
 
-// Voice to text
-var _micRec=null,_micOn=false,_micStopping=false;
-window.kkdw_toggleMic=function(){
-var btn=document.getElementById('micBtn');
-if(!_micRec){
-var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!SR){appendChatMsg('assistant','浏览器不支持语音输入，请换浏览器~');return}
-_micRec=new SR();_micRec.lang='zh-CN';_micRec.interimResults=true;_micRec.continuous=true;
-_micRec.onresult=function(e){if(!_micOn)return;var t='';for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;document.getElementById('chatInput').value=t};
-_micRec.onerror=function(e){if(e.error==='no-speech'||e.error==='aborted')return;_micOn=false;_micRec=null;btn.classList.remove('recording');btn.classList.remove('recording');if(e.error!=='not-allowed')appendChatMsg('assistant','语音识别失败，请重试~')};
-_micRec.onend=function(){if(_micStopping){_micStopping=false;return}if(_micOn){try{_micRec.start()}catch(e){_micOn=false;btn.classList.remove('recording');btn.classList.remove('recording')}}};
-_micRec.start();_micOn=true;btn.classList.add('recording');
-return}
-if(!_micOn){_micRestart();_micOn=true;btn.classList.add('recording');document.getElementById('chatInput').value=''}
-else{_micStopping=true;_micRec.stop();_micOn=false;btn.classList.remove('recording');btn.classList.remove('recording')}
+// 录音会话状态取决于当前识别实例，旧实例晚到的事件不能改写新会话。
+var _micRec = null;
+var micEnding = false;
+var micHasStarted = false;
+
+function stopMic(abort) {
+    var recording = _micRec;
+    if (!recording) return;
+    if (!abort && micEnding) return;
+    micEnding = true;
+    document.getElementById('micBtn').classList.remove('recording');
+    if (abort) _micRec = null;
+    try {
+        if (abort) recording.abort();
+        else recording.stop();
+    } catch (e) {
+        _micRec = null;
+    }
+}
+
+function startMic(clearInput) {
+    var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+        appendChatMsg('assistant', '这个浏览器用不了语音输入。打字也可以，我在这里。');
+        return;
+    }
+    var input = document.getElementById('chatInput');
+    var button = document.getElementById('micBtn');
+    var recording;
+    try {
+        recording = new SpeechRecognition();
+        recording.lang = 'zh-CN';
+        recording.interimResults = true;
+        recording.continuous = true;
+        recording.onresult = function (e) {
+            if (_micRec !== recording) return;
+            var text = '';
+            for (var i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
+            input.value = text;
+        };
+        recording.onerror = function (e) {
+            if (_micRec !== recording || e.error === 'no-speech') return;
+            stopMic(true);
+            if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+                appendChatMsg('error', '我没拿到麦克风权限。可以在浏览器的站点设置里开启。');
+            } else if (e.error !== 'aborted') {
+                appendChatMsg('error', '这句我没听清。可以再说一遍。');
+            }
+        };
+        recording.onend = function () {
+            if (_micRec !== recording) return;
+            var shouldRestart = !micEnding;
+            _micRec = null;
+            button.classList.remove('recording');
+            if (shouldRestart) startMic();
+        };
+        _micRec = recording;
+        micEnding = false;
+        recording.start();
+        button.classList.add('recording');
+        if (clearInput) input.value = '';
+        micHasStarted = true;
+    } catch (e) {
+        _micRec = null;
+        button.classList.remove('recording');
+        appendChatMsg('error', '麦克风没能启动。检查一下权限，或再试一次。');
+    }
+}
+
+window.kkdw_toggleMic = function () {
+    if (_micRec && !micEnding) {
+        stopMic(false);
+    } else {
+        if (_micRec) stopMic(true);
+        startMic(micHasStarted);
+    }
 };
-function _micRestart(){if(_micRec){_micStopping=true;try{_micRec.abort()}catch(e){}setTimeout(function(){_micStopping=false;try{_micRec.start()}catch(e){}},100)}}
 
 // === UNIFIED DRAG: bubble + panel ===
 var dragType='',dsx,dsy,dsl,dst,_dragged=false;
@@ -7520,7 +8327,7 @@ function _clampBubbleInView(){
 window.addEventListener('resize',_clampBubbleInView);
 var pan=document.getElementById('chatPanel');
 
-bub.addEventListener('mousedown',function(e){dragType='bubble';dsx=e.clientX;dsy=e.clientY;var r=bub.getBoundingClientRect();dsl=r.left;dst=r.top;e.preventDefault()});
+bub.addEventListener('mousedown',function(e){if(e.button!==0)return;dragType='bubble';dsx=e.clientX;dsy=e.clientY;var r=bub.getBoundingClientRect();dsl=r.left;dst=r.top;e.preventDefault()});
 bub.addEventListener('touchstart',function(e){if(e.touches.length===1){dragType='bubble';dsx=e.touches[0].clientX;dsy=e.touches[0].clientY;var r=bub.getBoundingClientRect();dsl=r.left;dst=r.top}},{passive:false});
 
 pan.addEventListener('mousedown',function(e){if(1)return;/* 旧拖动已停用：统一走 pointerdown，避免面板背景也能拖 */if(e.target.closest('button')||e.target.closest('input')||e.target.closest('select')||e.target.closest('textarea')||e.target.closest('.custom-select')||e.target.closest('#chatApiStatusBtn')||e.target.closest('.chat-msg')||e.target.closest('.api-desc')||e.target.closest('#vendorRow')||e.target.closest('#modelRow')||e.target.closest('#chatMessages'))return;var _hr=document.getElementById('chatHeader').getBoundingClientRect();if(e.clientY<_hr.top-2||e.clientY>_hr.bottom+1)return;dragType='panel';dsx=e.clientX;dsy=e.clientY;var r=pan.getBoundingClientRect();dsl=r.left;dst=r.top});
@@ -7561,20 +8368,41 @@ function _endChatDrag(e){
   // 按下后快速划动再松手，可能一帧都没跑就 mouseup，_dragged 仍是 false，会把拖拽当成点击。
   var moved=_dragged;
   if(!moved&&e&&typeof e.clientX==='number'){moved=Math.abs(e.clientX-dsx)>4||Math.abs(e.clientY-dsy)>4}
-  if(dragType==='bubble'){ if(!moved) kkdw_toggle(); }
+  if(dragType==='bubble' && !moved && (!e || e.type!=='touchcancel')) kkdw_toggle();
   dragType='';_dragged=false;
 }
 document.addEventListener('mouseup',_endChatDrag);
 document.addEventListener('touchend',_endChatDrag);
 document.addEventListener('touchcancel',_endChatDrag);
 
-// 点击气泡复制
-document.getElementById('chatMessages').addEventListener('click',function(e){
-var msg=e.target.closest('.chat-msg');if(!msg)return;
-var txt=msg.querySelector('span');if(!txt)return;
-var text=txt.textContent;
-if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){showCopyTip()}).catch(function(){try{var ta=document.createElement('textarea');ta.value=text;ta.readOnly=true;ta.style.cssText='position:fixed;left:0;top:0;width:0;height:0;opacity:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);showCopyTip()}catch(e3){}})}else{try{var ta=document.createElement('textarea');ta.value=text;ta.readOnly=true;ta.style.cssText='position:fixed;left:0;top:0;width:0;height:0;opacity:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);showCopyTip()}catch(e2){}}
-})
+// 点击消息复制，只有浏览器确认复制成功时才显示提示。
+document.getElementById('chatMessages').addEventListener('click', async function (e) {
+    var message = e.target.closest('.chat-msg');
+    if (!message || message.id === 'chatGreeting') return;
+    var text = message.querySelector('span');
+    if (!text) return;
+
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text.textContent);
+            showCopyTip();
+            return;
+        }
+    } catch (e) {}
+
+    var scratch = document.createElement('textarea');
+    scratch.value = text.textContent;
+    scratch.readOnly = true;
+    scratch.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0';
+    document.body.appendChild(scratch);
+    try {
+        scratch.select();
+        if (document.execCommand('copy')) showCopyTip();
+    } catch (e) {
+    } finally {
+        scratch.remove();
+    }
+});
 var _tipEl=null;function showCopyTip(){if(!_tipEl){_tipEl=document.createElement('div');_tipEl.className='copy-tip';_tipEl.textContent='✓ 已复制';_tipEl.style.cssText='position:fixed;z-index:99999;padding:6px 13px;border-radius:9px;font-size:11px;font-weight:600;letter-spacing:.01em;pointer-events:none;white-space:nowrap;transition:opacity .2s,transform .2s';document.body.appendChild(_tipEl)}_tipEl.style.display='';var p=document.getElementById('chatPanel');var r=p?p.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2};_tipEl.style.left=(r.left+r.width/2)+'px';_tipEl.style.top=(r.top+r.height/2-20)+'px';_tipEl.style.transform='translate(-50%,-50%) scale(.9)';_tipEl.style.opacity='0';requestAnimationFrame(function(){_tipEl.style.opacity='1';_tipEl.style.transform='translate(-50%,-50%) scale(1)'});clearTimeout(_tipEl._t);_tipEl._t=setTimeout(function(){_tipEl.style.opacity='0';_tipEl.style.transform='translate(-50%,-50%) scale(.85)';setTimeout(function(){_tipEl.style.display='none'},200)},900)}
 
 // 聊天区拖拽滚动 (增量模式)
@@ -7583,10 +8411,53 @@ var _tipEl=null;function showCopyTip(){if(!_tipEl){_tipEl=document.createElement
         // ====================== 聊天面板启动（由页面底部唯一的 boot 调用） ======================
         // 以前这些语句直接躺在脚本顶层：加载即发请求、即改 DOM，先后顺序靠「谁先被解析到」的隐含契约。
         function kkdw_init() {
+    renderVendorOptions();
+    var panel = document.getElementById('chatPanel');
+    if (window.ResizeObserver) new ResizeObserver(fitChatPanel).observe(panel);
+    window.addEventListener('resize', fitChatPanel);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', fitChatPanel);
+    panel.addEventListener('keydown', function (event) {
+        var focusedMenu = event.target.closest('.custom-select');
+        if (focusedMenu && (event.key === 'ArrowDown' || event.key === 'ArrowUp') && !_savingKey) {
+            event.preventDefault();
+            var trigger = focusedMenu.querySelector('.custom-select-trigger');
+            var options = Array.from(focusedMenu.querySelectorAll('.custom-select-opt'));
+            if (!options.length) return;
+            if (!focusedMenu.classList.contains('open')) {
+                trigger.click();
+                (focusedMenu.querySelector('.custom-select-opt.selected') || options[0]).focus();
+            } else {
+                var index = options.indexOf(document.activeElement);
+                var step = event.key === 'ArrowDown' ? 1 : -1;
+                options[(index + step + options.length) % options.length].focus();
+            }
+            return;
+        }
+        if (event.key !== 'Escape') return;
+        var dropdown = panel.querySelector('.custom-select.open');
+        if (dropdown) {
+            Dropdown.close(dropdown.id);
+            dropdown.querySelector('.custom-select-trigger').focus();
+        } else if (panel.dataset.view === 'setup' && !_savingKey) {
+            returnToChat('chatApiStatusBtn');
+        } else {
+            closeChatPanel();
+        }
+    });
+    if (window.MutationObserver) {
+        var observeMenus = new MutationObserver(function (changes) {
+            changes.forEach(function (change) {
+                var menu = change.target;
+                menu.querySelector('.custom-select-trigger').setAttribute('aria-expanded', menu.classList.contains('open'));
+            });
+        });
+        panel.querySelectorAll('.custom-select').forEach(function (menu) {
+            observeMenus.observe(menu, { attributes: true, attributeFilter: ['class'] });
+        });
+    }
     closeApiSetup();
-    _updateDirectTip();
     window.addEventListener('load', function () { setTimeout(probeChatAtStartup, 400); }, { once: true });
-    var g=document.getElementById('chatGreeting');if(g){var gs=g.querySelector('span');if(gs)gs.textContent='琪琪大王我来啦~ 需要帮忙吗？';var gt=g.querySelector('.chat-time');if(gt){gt.dataset.ts=Date.now();gt.style.display='none';gt.textContent=''}};updateTimestamps()
+
     var _tsTimer = setInterval(updateTimestamps,10000);
 // 页面隐藏/卸载时收掉心跳，避免同页反复初始化时堆积多个定时器
 window.addEventListener('pagehide', function () { clearInterval(_tsTimer); });
@@ -7601,8 +8472,8 @@ async function probeChatAtStartup() {
         try {
             var response = await fetch('/api/config', { signal: controller.signal });
             var available = response.ok && await response.json();
-            if (available && available.available && !apiConfig && !chatRequestId) {
-                apiConfig = { key: '__default__', url: '/api/chat', model: available.model || '' };
+            if (available && available.available === true && !apiConfig && !chatRequestId) {
+                apiConfig = { key: '__default__', url: '/api/chat', model: typeof available.model === 'string' ? available.model : '' };
                 _updateApiStatus();
             }
         } catch (e) {
@@ -7610,28 +8481,14 @@ async function probeChatAtStartup() {
         } finally { clearTimeout(timerId); }
         config = apiConfig;
     }
-    if (!config || chatRequestId) return;
-
-    var requestId = beginChatRequest('正在检测 AI 连接');
-    try {
-        await requestChat(config, [{ role: 'user', content: 'ping' }], 1, 8000);
-        setChatStatus('ok', '', requestId);
-    } catch (e) {
-        setChatStatus('bad', describeChatError(e, config, 8000), requestId);
-    }
+    if (config && !chatRequestId) setChatStatus('idle', '模型已选好，发条消息就能试试');
 }
 
 // ====================== 事件委托（聊天面板） ======================
 // 与主界面同一套约定：HTML 只写 data-act-<事件>="动作名"，函数名不进 HTML。
 var CHAT_ACTIONS = {
     stopProp: function (el, e) { e.stopPropagation(); },
-    closePanel: function () {
-        var cp = document.getElementById('chatPanel');
-        if (cp) cp.classList.remove('open');
-        var b = document.getElementById('chatBubble');
-        if (b) b.style.display = 'flex';
-        if (window.certLog) window.certLog('小助手先躲起来啦', 'success');
-    },
+    closePanel: closeChatPanel,
     chatSend: function (el, e) {
         if (e.type === 'keydown') {
             // 中文输入法正在选词时按 Enter 是"上屏"，不是"发送"（isComposing / 229 都是这个信号）
@@ -7643,8 +8500,17 @@ var CHAT_ACTIONS = {
     },
     mic: function () { window.kkdw_toggleMic(); },
     detectModel: function () { window.kkdw_detectModel(); },
-    saveKey: function () { window.kkdw_saveKey(); },
-    pickVendor: function (el) { window.kkdw_pickVendor(el.dataset.val); }
+    saveKey: function (el, event) {
+        if (event.type === 'keydown') {
+            if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
+            event.preventDefault();
+        }
+        window.kkdw_saveKey();
+    },
+    pickVendor: function (el, event) {
+        window.kkdw_pickVendor(el.dataset.val);
+        if (!_savingKey && event.detail === 0) document.querySelector('#vendorSelWrap .custom-select-trigger').focus({ preventScroll: true });
+    }
 };
 function runChatAction(e) {
     var t = e.target;
@@ -7846,6 +8712,12 @@ window.kkdw_init = kkdw_init;
         state = next;
         bubble.setAttribute('data-ai-state', next);
         dot.style.setProperty('--ai-dot', STATES[next].c);
+        var panel = document.getElementById('chatPanel');
+        var indicator = document.getElementById('chatLiveState');
+        indicator.dataset.state = next;
+        indicator.style.setProperty('--chat-state-color', STATES[next].c);
+        indicator.title = detail || STATES[next].t;
+        indicator.lastElementChild.textContent = next === 'idle' && panel.dataset.hasConfig === 'yes' ? '已选模型' : STATES[next].t;
         var label = 'AI 状态：' + STATES[next].t + (detail ? '（' + detail + '）' : '');
         bubble.setAttribute('title', label);
         bubble.setAttribute('aria-label', label);
@@ -7958,6 +8830,7 @@ window.kkdw_init = kkdw_init;
         });
         window.addEventListener('resize', function () {
             if (!panel.classList.contains('open')) return;
+            calcBounds();
             var c = cur(), p = clamp(c.x, c.y);
             panel.style.setProperty('--cp-x', p.x + 'px');
             panel.style.setProperty('--cp-y', p.y + 'px');
@@ -8120,15 +8993,6 @@ window.kkdw_init = kkdw_init;
         b.addEventListener('click', function () { setTimeout(sync, 0); }, true);
     });
     sync();
-})();
-</script>
-
-<script>
-/* 「可直连/需后端」提示：从输入框与平台之间移到整块最底部，避免切断输入—选择的分组 */
-(function () {
-    var setup = document.getElementById('chatApiSetup');
-    var tip = document.getElementById('apiDirectTip');
-    if (setup && tip && setup.lastElementChild !== tip) setup.appendChild(tip);
 })();
 </script>
 
