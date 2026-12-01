@@ -5871,6 +5871,12 @@ input:focus, select:focus, textarea:focus {
             for (var i = 0; i < lines.length; i++) {
                 var line = lines[i];
                 if (!line.trim()) continue;
+                var quoted = /^"((?:[^"]|"")*)"$/.exec(line.trim());
+                if (quoted) {
+                    var literal = quoted[1].replace(/""/g, '"').trim();
+                    if (literal) { names.push(literal); res.lineCounts[i] = 1; }
+                    continue;
+                }
                 var parts = splitLine(line, spaceMode);
                 var produced = 0;
                 for (var p = 0; p < parts.length; p++) {
@@ -5892,94 +5898,111 @@ input:focus, select:focus, textarea:focus {
             return res.finish(NAME_LIMIT);      // 统计重名 → 再按上限截断
         }
 
-        // CSV/TSV → 第一列（名单一般就在第一列）。支持双引号包裹与 "" 转义、逗号/制表符/分号分隔、
-        // 单元格内换行、BOM、CRLF。用它替掉 xlsx 库：表格另存为 CSV 就能离线导入，
-        // CDN 挂了也不至于完全没法用。
-        function parseCsvFirstColumn(text) {
-            var s = String(text == null ? '' : text).replace(/^\uFEFF/, '');
+        // CSV 中的逗号、分号和制表符按选定的分隔符处理，引号内的内容保留在同一个单元格。
+        function parseCsvRows(text, delimiter, rowLimit) {
             var rows = [], row = [], field = '', inQuotes = false;
-            for (var i = 0; i < s.length; i++) {
-                var ch = s.charAt(i);
+            for (var i = 0; i < text.length; i++) {
+                var ch = text.charAt(i);
                 if (inQuotes) {
                     if (ch === '"') {
-                        if (s.charAt(i + 1) === '"') { field += '"'; i++; }
+                        if (text.charAt(i + 1) === '"') { field += '"'; i++; }
                         else inQuotes = false;
                     } else field += ch;
                     continue;
                 }
                 if (ch === '"' && field === '') { inQuotes = true; continue; }
-                if (ch === ',' || ch === '\t' || ch === ';') { row.push(field); field = ''; continue; }
-                if (ch === '\r') continue;
-                if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; continue; }
+                if (ch === delimiter) { row.push(field); field = ''; continue; }
+                if (ch === '\r' || ch === '\n') {
+                    if (ch === '\r' && text.charAt(i + 1) === '\n') i++;
+                    if (field !== '' || row.length) {
+                        row.push(field); rows.push(row);
+                        if (rows.length === rowLimit) return rows;
+                    }
+                    row = []; field = '';
+                    continue;
+                }
                 field += ch;
             }
             if (field !== '' || row.length) { row.push(field); rows.push(row); }
-            var out = [];
-            for (var r = 0; r < rows.length; r++) {
-                var v = String(rows[r][0] == null ? '' : rows[r][0]).trim();
-                if (v) out.push(v);
-            }
-            return out.join('\n');
+            return rows;
         }
 
-        // 表格第一行常常是表头（「姓名」「学生姓名」），直接当名字会生成一张写着"姓名"的奖状。
-        // 只在整行恰好是这些词时丢掉，正常名字不受影响。
+        function csvNameRows(text) {
+            var s = String(text == null ? '' : text).replace(/^\uFEFF/, '');
+            var delimiter = ',', bestScore = -1;
+            [',', '\t', ';'].forEach(function (candidate) {
+                var sample = parseCsvRows(s, candidate, 20);
+                var width = sample.length ? sample[0].length : 0;
+                if (width < 2) return;
+                var matchingRows = sample.filter(function (row) { return row.length === width; }).length;
+                var score = matchingRows + (sample[0].some(isNameHeader) ? 20 : 0);
+                if (score > bestScore) { delimiter = candidate; bestScore = score; }
+            });
+            return parseCsvRows(s, delimiter);
+        }
+
+        function isNameHeader(value) {
+            return /^(姓名|名字|学生姓名|人员姓名|名称|name)$/i.test(String(value == null ? '' : value).trim());
+        }
+
+        // 名单编辑框兼容手工输入的分隔符，也保留表格导入的完整单元格。
+        function serializeNames(names) {
+            return names.map(function (name) {
+                var parsed = parseNames(name).names;
+                if (parsed.length === 1 && parsed[0] === name) return name;
+                return '"' + name.replace(/"/g, '""') + '"';
+            }).join('\n');
+        }
+
         function dropHeaderLine(text) {
             var s = String(text == null ? '' : text);
             var nl = s.indexOf('\n');
             var first = (nl === -1 ? s : s.slice(0, nl)).trim();
-            if (/^(姓名|名字|学生姓名|人员姓名|名称|name)$/i.test(first)) {
+            if (isNameHeader(first)) {
                 return nl === -1 ? '' : s.slice(nl + 1);
             }
             return s;
         }
 
-        // 表格行 → 名字列组成的文本（交给 parseNames 继续处理）。
-        // 不能无脑取第一列：常见表格是「序号 | 姓名 | 班级」，第一列是 1、2、3，
-        // 取第一列会生成一堆写着「1」「2」的奖状。这里按“这列像不像人名”逐列打分：
-        // 纯序号扣分、班级/年级这类机构词扣分、中文人名加分，选分最高的一列。
-        function firstColumnOfRows(rows) {
-            rows = rows || [];
-            var width = 0;
-            for (var i = 0; i < rows.length; i++) width = Math.max(width, (rows[i] || []).length);
-            if (!width) return '';
-            var cols = [];
-            for (var c = 0; c < width; c++) cols.push({ n: 0, name: 0, ord: 0, org: 0 });
-            for (var r = 0; r < rows.length; r++) {
-                var row = rows[r] || [];
-                for (var k = 0; k < row.length; k++) {
-                    var v = row[k] == null ? '' : String(row[k]).trim();
-                    if (!v) continue;
-                    var box = cols[k];
-                    box.n++;
-                    if (NameRules.isOrdinalFragment(v)) box.ord++;
-                    else if (NameRules.isOrgMarker(v)) box.org++;
-                    else if (NameRules.isPersonLike(v)) box.name++;
+        // CSV 和 XLSX 共用姓名列选择，明确的表头优先于内容推断。
+        function parseTableNames(rows, csv) {
+            var header = rows.findIndex(function (row) {
+                return row && row.some(function (cell) { return cell != null && String(cell).trim(); });
+            });
+            var result = new ParsedNames();
+            if (header < 0) return result;
+
+            var column = rows[header].findIndex(isNameHeader);
+            var start = column < 0 ? header : header + 1;
+            // 无表头的 CSV 沿用第一列，第一列全是序号时再推断姓名列。
+            if (column < 0 && csv && rows.some(function (row) {
+                var value = String(row && row[0] != null ? row[0] : '').trim();
+                return value && !/^\d+$/.test(value) && !NameRules.isOrdinalFragment(value);
+            })) column = 0;
+            if (column < 0) {
+                var scores = [];
+                for (var r = start; r < rows.length; r++) {
+                    (rows[r] || []).forEach(function (cell, c) {
+                        var value = String(cell == null ? '' : cell).trim();
+                        if (!value) return;
+                        var score = (/^\d+$/.test(value) || NameRules.isOrdinalFragment(value)) ? -3
+                            : NameRules.isOrgMarker(value) ? -2 : NameRules.isPersonLike(value) ? 2 : 0;
+                        scores[c] = (scores[c] || 0) + score;
+                    });
                 }
+                var best = -Infinity;
+                scores.forEach(function (score, c) {
+                    if (score > best) { column = c; best = score; }
+                });
             }
-            var best = 0, bestScore = -Infinity;
-            for (var b = 0; b < cols.length; b++) {
-                if (!cols[b].n) continue;
-                var score = cols[b].name * 2 - cols[b].ord * 3 - cols[b].org * 2;
-                if (score > bestScore) { bestScore = score; best = b; }
+
+            for (var i = start; i < rows.length; i++) {
+                var cell = (rows[i] || [])[column];
+                var name = String(cell == null ? '' : cell)
+                    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+                if (name) result.names.push(name);
             }
-            var out = [];
-            for (var r2 = 0; r2 < rows.length; r2++) {
-                var row2 = rows[r2] || [];
-                var val = row2[best] == null ? '' : String(row2[best]).trim();
-                if (val) out.push(val);
-            }
-            // 选中的列整列为空（合并单元格 / 奇怪的表头）→ 退回“每行第一个非空单元格”
-            if (!out.length) {
-                for (var r3 = 0; r3 < rows.length; r3++) {
-                    var row3 = rows[r3] || [];
-                    for (var k3 = 0; k3 < row3.length; k3++) {
-                        var v3 = row3[k3] == null ? '' : String(row3[k3]).trim();
-                        if (v3) { out.push(v3); break; }
-                    }
-                }
-            }
-            return out.join('\n');
+            return result.finish(NAME_LIMIT);
         }
         // @testable:end names
 
@@ -6051,9 +6074,9 @@ input:focus, select:focus, textarea:focus {
                     e.target.value = '';
                     return;
                 }
-                var rawText = '';
+                var rawText = '', info;
                 if(ext==='txt') rawText = await file.text();
-                else if(ext==='csv') rawText = parseCsvFirstColumn(await file.text());
+                else if(ext==='csv') info = parseTableNames(csvNameRows(await file.text()), true);
                 else if(ext==='docx'){
                     if(typeof mammoth === 'undefined'){
                         StatusManager.setState('正在加载 DOCX 组件…', 'busy', '导入');
@@ -6080,19 +6103,15 @@ input:focus, select:focus, textarea:focus {
                         }
                     }
                     const wb=XLSX.read(await file.arrayBuffer());
-                    // 不再用 Set 去重：重名由 parseNames 统一统计，Excel 与 txt/docx 保持同一套规则
-                    // 只取每行第一个非空单元格。早先这里是 .flat()，会把「班级」列也铺平成名字，
-                    // 于是导入一张「姓名 / 班级」的表，会多出一堆写着「一班」的奖状。
-                    rawText = firstColumnOfRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }));
+                    info = parseTableNames(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }));
                 }
-                // 与粘贴/手打完全相同的解析规则（换行/逗号/顿号/分号/连续空格/智能单空格）
-                var info = parseNames(dropHeaderLine(rawText));
+                if (!info) info = parseNames(dropHeaderLine(rawText));
                 // 兜底：文件里一个名字都没解析出来时，不要清空用户已经填好的名单
                 if (!info.names.length) {
                     StatusManager.setState('没识别到名字，名单未改动', 'error', '导入');
                     return;
                 }
-                dom.nameText.value = info.names.join('\n');
+                dom.nameText.value = serializeNames(info.names);
                 previewIndex = 0;
                 _cacheRaw = null;
                 updatePreviewNav();
@@ -6400,6 +6419,9 @@ window.addEventListener("blur", endDrag);
                 type: type,
                 quality: parseFloat(renderSettings.quality || '1.0'),
                 ext: ({ png: 'png', webp: 'webp' })[type] || 'jpg',
+                template: template,
+                x: textX,
+                y: textY,
                 font: parts.join(' '),
                 color: dom.fontColorValue,
                 glyphOffset: _glyphCenterOffset * canvasFontSize
@@ -6410,16 +6432,16 @@ window.addEventListener("blur", endDrag);
         function renderCardToBase64(index, name, opt) {
             var tc = document.createElement('canvas');
             // 生成用原图分辨率（与预览画布是否缩放无关）
-            tc.width = (template && template.width) || dom.canvas.width;
-            tc.height = (template && template.height) || dom.canvas.height;
+            tc.width = opt.template.width;
+            tc.height = opt.template.height;
             var ctx = tc.getContext('2d');
-            ctx.drawImage(template, 0, 0);
+            ctx.drawImage(opt.template, 0, 0);
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillStyle = opt.color;
             ctx.font = opt.font;
             // 与预览 renderText 完全同源的渲染参数 → 所见即所得
-            ctx.fillText(name, textX, textY - opt.glyphOffset);
+            ctx.fillText(name, opt.x, opt.y - opt.glyphOffset);
 
             // 兜底：模板过大/浏览器 canvas 超限时 toDataURL 只返回 "data:,"，
             // 以前会静默塞进一张 0 字节的空图，现在直接报错并说明原因
@@ -6638,7 +6660,7 @@ window.addEventListener("blur", endDrag);
             var end = dom.nameText.selectionEnd;
             var before = dom.nameText.value.substring(0, start);
             var after = dom.nameText.value.substring(end);
-            var insert = items.join('\n');
+            var insert = serializeNames(items);
             dom.nameText.value = before + insert + after;
             dom.nameText.selectionStart = dom.nameText.selectionEnd = start + insert.length;
             _cacheRaw = null;
@@ -6973,35 +6995,86 @@ window.addEventListener("blur", endDrag);
 
 
 <script>
-// 聊天面板是独立作用域：状态（apiKey/apiUrl/apiModel/_sending…）与后端探测逻辑不再泄漏成全局。
+// 聊天面板是独立作用域，应用中的配置与草稿分别维护。
 (function () {
 // 厂商表只有一份，在主应用块里的 VendorRegistry（名称 / 地址 / 默认型号 / 型号匹配 / Key 前缀）。
-// 这里只是取个别名，别再往这个文件里抄第二张表。
-var _VENDORS = VendorRegistry.list;
-var _VENDOR_DEFAULT_MODEL = {};
-(function () {
-    _VENDORS.forEach(function (v) { _VENDOR_DEFAULT_MODEL[v.key] = v.defaultModel; });
-})();
-var CHAT_TIMEOUT=30000;   // 聊天请求超时（毫秒）：后端无响应时到点自动中断，避免永远卡在“发送中”
-var DEFAULT_AVAIL=false,DEFAULT_MODEL='';
-var apiKey='',apiUrl='',apiModel='';
-try{apiKey=localStorage.getItem('kkdw_key')||''}catch(e){}
-if(apiKey){try{apiUrl=localStorage.getItem('kkdw_url')||''}catch(e){}try{apiModel=localStorage.getItem('kkdw_model')||''}catch(e){}}_prevKey=apiKey;_prevUrl=apiUrl;_prevModel=apiModel;
-// 启动清理：只在「本地打开」或「后端不可用」时清掉残留的默认配置
-// 清理历史遗留的「假默认」配置：
-// 老版本在 Key 测试失败时会伪造 __default__ + /api/chat 并存进 localStorage，
-// 结果本地打开也显示「(默认)」，请求却打到一个不存在的相对地址，永远连不通。
-function _purgeFakeDefault(){
-  if(apiKey!=='__default__')return;
-  var relUrl=!apiUrl||apiUrl.charAt(0)==='/';
-  if(DEFAULT_AVAIL && !(relUrl && location.protocol==='file:'))return;   // 有后端默认且能用 → 保留
-  apiKey='';apiUrl='';apiModel='';_prevKey='';_prevUrl='';_prevModel='';
-  try{localStorage.removeItem('kkdw_key');localStorage.removeItem('kkdw_url');localStorage.removeItem('kkdw_model')}catch(e){}
-  try{_updateApiStatus()}catch(e){}
+var CHAT_TIMEOUT = 30000;
+var API_CONFIG_KEY = 'kkdw_config_v1';
+var apiConfigNeedsBinding = false;
+var apiConfig = readApiConfig();
+var chatRequestId = 0;
+var _savingKey = false;
+
+function readApiConfig() {
+    try {
+        var raw = localStorage.getItem(API_CONFIG_KEY);
+        var saved = raw ? JSON.parse(raw) : {
+            key: localStorage.getItem('kkdw_key'),
+            url: localStorage.getItem('kkdw_url'),
+            model: localStorage.getItem('kkdw_model')
+        };
+        if (saved && typeof saved.key === 'string' && saved.key && saved.key !== '__default__') {
+            if (saved.url && saved.url === _modelUrl(saved.model)) return saved;
+            apiConfigNeedsBinding = true;
+        }
+    } catch (e) {}
+    return null;
+}
+
+function saveApiConfig(config) {
+    apiConfig = config;
+    apiConfigNeedsBinding = false;
+    try {
+        localStorage.setItem(API_CONFIG_KEY, JSON.stringify(config));
+        ['kkdw_key', 'kkdw_url', 'kkdw_model'].forEach(function (k) { localStorage.removeItem(k); });
+    } catch (e) {}
+}
+
+function beginChatRequest(detail) {
+    chatRequestId++;
+    setChatStatus('busy', detail);
+    return chatRequestId;
+}
+
+function setChatStatus(state, detail, requestId) {
+    if (requestId !== undefined && requestId !== chatRequestId) return;
+    if (window.__aiDotSet) window.__aiDotSet(state, detail);
+}
+
+async function requestChat(config, messages, maxTokens, timeout) {
+    var controller = new AbortController();
+    var timerId = setTimeout(function () { controller.abort(); }, timeout);
+    try {
+        var response = await fetch(config.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _cleanKey(config.key) },
+            body: JSON.stringify({ model: config.model, messages: messages, max_tokens: maxTokens }),
+            signal: controller.signal
+        });
+        if (!response.ok) throw new Error(_httpErrMsg(response.status));
+        var data = await response.json();
+        if (!data) throw new Error('接口返回为空');
+        if (data.error) {
+            var message = String(data.error.message || '未知错误');
+            throw new Error(message.indexOf('Insufficient') >= 0 ? 'API 余额不足，请检查账户' : message);
+        }
+        return data;
+    } finally {
+        clearTimeout(timerId);
+    }
 }
 function formatClock(t){var d=(Date.now()-t)/1e3;if(d<60)return'';if(d<3600)return Math.floor(d/60)+'分钟前';if(d<86400)return Math.floor(d/3600)+'小时前';if(d<604800)return Math.floor(d/86400)+'天前';var n=new Date(t);return(n.getMonth()+1)+'月'+n.getDate()+'日 '+(n.getHours()<10?'0':'')+n.getHours()+':'+(n.getMinutes()<10?'0':'')+n.getMinutes()}
 function updateTimestamps(){var els=document.querySelectorAll('#chatMessages .chat-time');var now=Date.now();els.forEach(function(el){var ts=parseInt(el.dataset.ts,10);if(!ts){el.style.display='none';return}var txt=(now-ts)/1e3<60?'':formatClock(ts);if(el.textContent!==txt||el.style.display==='none'){el.textContent=txt;el.style.display=txt?'':'none'}})}
-var sbBtn=document.getElementById('chatApiStatusBtn');if(sbBtn){sbBtn.onclick=function(){var st=document.getElementById('chatApiStatus');var se=document.getElementById('chatApiSetup');var pp=document.getElementById('chatPanel');if(st)st.style.display='none';if(se){se.style.display='block';document.getElementById('modelRow').style.display='none';document.getElementById('vendorRow').style.display='none';var ai=document.getElementById('apiKeyInput');if(ai){ai.value='';pickedVendor='';_prevKey=apiKey;_prevUrl=apiUrl;_prevModel=apiModel}try{_updateDirectTip()}catch(e){}}if(pp){pp.style.maxHeight='';pp.style.minHeight=''}}}
+var sbBtn = document.getElementById('chatApiStatusBtn');
+if (sbBtn) sbBtn.onclick = function () {
+    document.getElementById('chatApiStatus').style.display = 'none';
+    document.getElementById('chatApiSetup').style.display = 'block';
+    document.getElementById('apiKeyInput').value = '';
+    syncApiDraft();
+    var panel = document.getElementById('chatPanel');
+    panel.style.maxHeight = '';
+    panel.style.minHeight = '';
+};
 function appendChatMsg(r,c){var m=document.getElementById('chatMessages');var w=document.createElement('div');w.className='chat-msg '+r;var s=document.createElement('span');s.textContent=c;w.appendChild(s);var t=document.createElement('div');t.className='chat-time';t.dataset.ts=Date.now();w.appendChild(t);m.appendChild(w);m.scrollTop=m.scrollHeight;var pp=document.getElementById('chatPanel');if(pp&&pp.classList.contains('open')&&!pp.hasAttribute('data-cp-moved'))pp.style.top=Math.max(12,(innerHeight-pp.offsetHeight)/2)+'px';updateTimestamps()}
 
 // Panel toggle
@@ -7036,7 +7109,6 @@ function normalizeChatReply(d) {
     return '';
 }
 
-// 失败气泡：文案 + 时间戳 +（若是默认 Key）回退到上次可用的配置
 function chatFail(bubble, body, text) {
     bubble.className = 'chat-msg error';
     body.textContent = text;
@@ -7044,38 +7116,36 @@ function chatFail(bubble, body, text) {
     tm.className = 'chat-time';
     tm.dataset.ts = Date.now();
     bubble.appendChild(tm);
-    // 聊天失败也要在日志区留痕，否则关掉面板就查不到发生过什么
     if (window.certLog) window.certLog('发送失败，请稍后重试', 'error');
-    // 只有「站点默认接口」失败才回退：用户自己填的 Key 遇到 429/断网这类瞬时错误时，
-    // 回退逻辑会把 localStorage 里的 Key 直接清掉（apiKey 变空、apiUrl 变空），下次还得重填。
-    if (apiKey === '__default__' && typeof _revertDefault === 'function') _revertDefault();
 }
 
-function describeChatError(e) {
+function describeChatError(e, config, timeout) {
     var msg = (e && e.message) || '';
     if ((e && e.name === 'AbortError') || msg.indexOf('AbortError') >= 0) {
-        return '请求超时（' + (CHAT_TIMEOUT / 1000) + ' 秒无响应），请重试或换个模型';
+        return '请求超时（' + (timeout / 1000) + ' 秒），请重试';
     }
     if (msg.indexOf('Failed to fetch') >= 0 || msg.indexOf('NetworkError') >= 0) {
-        if (apiKey === '__default__') {
-            return location.protocol === 'file:'
-                ? '本地打开用不了站点的默认接口，请点下面 ⚙️ 填自己的 Key'
-                : '默认接口 /api/chat 没响应，检查后端或代理';
-        }
-        return '网络异常或此 API 平台不支持浏览器直连，建议切换其他平台或模型使用';
+        return config.key === '__default__'
+            ? '默认接口 /api/chat 没响应，检查后端或代理'
+            : '网络异常或此 API 平台不支持浏览器直连';
     }
-    return msg;
+    return msg || '请求失败，请重试';
 }
 // @testable:end chat
 
 window.kkdw_send = async function () {
     var input = document.getElementById('chatInput');
     var text = input.value.trim();
-    if (!text || _sending) return;
-    if (!apiKey) { appendChatMsg('error', '尚未填写 API Key，请点击下方绑定'); return; }
-    if (!apiUrl) { appendChatMsg('error', '配置不完整（缺少接口地址），请点击下方重新填写'); return; }
+    if (!text || _sending || _savingKey) return;
+    var config = apiConfig;
+    if (!config) {
+        setChatStatus('idle', '未绑定可用的 API Key');
+        appendChatMsg('error', '请点击下方绑定 API Key');
+        return;
+    }
 
     _sending = true;
+    var requestId = beginChatRequest();
     appendChatMsg('user', text);
     input.value = '';
     if (_micOn) _micRestart();
@@ -7089,57 +7159,24 @@ window.kkdw_send = async function () {
     box.appendChild(bubble);
     box.scrollTop = box.scrollHeight;
 
-    var controller = null;
-    var timerId = 0;
     try {
-        controller = new AbortController();
-        timerId = setTimeout(function () { try { controller.abort(); } catch (e) {} }, CHAT_TIMEOUT);
-    } catch (e) {}
-
-    try {
-        var res = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _cleanKey(apiKey) },
-            body: JSON.stringify({
-                model: apiModel,
-                messages: [
-                    { role: 'system', content: '你是奖状生成器内置的ai聊天助手。你默认要称呼用户为「琪琪大王」。你的任务是陪琪琪聊天、根据琪琪的询问回答琪琪的问题，回复简洁自然' },
-                    { role: 'user', content: text }
-                ],
-                max_tokens: 500
-            }),
-            signal: controller ? controller.signal : undefined
-        });
-        clearTimeout(timerId);
-
-        if (!res.ok) {
-            chatFail(bubble, body, _httpErrMsg(res.status));
-            return;
-        }
-
-        var data = await res.json();
-        if (data.error) {
-            var em = data.error.message || '未知错误';
-            if (em.indexOf('Insufficient') >= 0) em = 'API 余额不足，请检查账户';
-            chatFail(bubble, body, em);
-            return;
-        }
+        var data = await requestChat(config, [
+            { role: 'system', content: '你是奖状生成器内置的ai聊天助手。你默认要称呼用户为「琪琪大王」。你的任务是陪琪琪聊天、根据琪琪的询问回答琪琪的问题，回复简洁自然' },
+            { role: 'user', content: text }
+        ], 500, CHAT_TIMEOUT);
 
         var reply = normalizeChatReply(data);
-        if (!reply) {
-            chatFail(bubble, body, '未收到回复，请重试');
-            return;
-        }
-
-        _prevKey = apiKey; _prevUrl = apiUrl; _prevModel = apiModel;
+        if (!reply) throw new Error('未收到回复，请重试');
+        setChatStatus('ok', '', requestId);
         body.textContent = reply;
         var tm = document.createElement('div');
         tm.className = 'chat-time';
         tm.dataset.ts = Date.now();
         bubble.appendChild(tm);
     } catch (e) {
-        clearTimeout(timerId);
-        chatFail(bubble, body, describeChatError(e));
+        var message = describeChatError(e, config, CHAT_TIMEOUT);
+        chatFail(bubble, body, message);
+        setChatStatus('bad', message, requestId);
     } finally {
         _sending = false;
         box.scrollTop = box.scrollHeight;
@@ -7159,82 +7196,64 @@ if(!el)return;
 el.style.display='';
 el.innerHTML='<span class="api-tag">可直连</span>DeepSeek/<wbr>通义千问 <span class="api-tag warn">需后端</span>智谱/<wbr>OpenAI/<wbr>Groq';
 }
-function _updateApiStatus(){
-var statusBtn=document.getElementById('chatApiStatusBtn');
-if(!statusBtn)return;
-if(!apiKey){statusBtn.textContent='⚙️ 点击填写 API Key';return;}
-var mn=apiModel||DEFAULT_MODEL;
-var vn=_vendorName();
-var name,tag;
-if(mn){name=(vn?vn+' | ':'')+mn;tag=apiKey==='__default__'?' (默认)':''}
-else{name='默认 API（厂商、模型未指定）';tag=''}   // 只有默认 API、厂商和模型都没确定
-statusBtn.textContent='⚙️ '+name+tag+' · 更换';
+function _updateApiStatus() {
+    var button = document.getElementById('chatApiStatusBtn');
+    if (!button) return;
+    if (!apiConfig) {
+        button.textContent = apiConfigNeedsBinding ? '⚙️ 配置有误，请重新绑定 API Key' : '⚙️ 点击填写 API Key';
+        return;
+    }
+    var model = apiConfig.model;
+    var vendor = VendorRegistry.fromModel(model);
+    var name = model ? (vendor ? vendor.name + ' | ' : '') + model : '站点默认接口';
+    button.textContent = '⚙️ ' + name + (apiConfig.key === '__default__' ? ' (默认)' : '') + ' · 更换';
 }
-var _prevKey,_prevUrl,_prevModel;
-// Key 清洗：粘贴时常见的全角空格/中文标点/换行会导致鉴权失败，测试与发送必须用同一套规则
-function _cleanKey(k){return String(k==null?'':k).replace(/[^\x00-\x7F]/g,'').trim()}
+
+// 请求和验证使用同一套 Key 清洗与接口映射。
+function _cleanKey(k) { return String(k == null ? '' : k).replace(/[^\x00-\x7F]/g, '').trim(); }
 function _httpErrMsg(s){if(s===401)return'(401) API Key 无效';if(s===402)return'(402) API 余额不足';if(s===403)return'(403) Key 没有权限';if(s===404)return'(404) 模型不可用';if(s===429)return'(429) 请求频繁';if(s===502||s===503)return'(502/503) 服务不可用';return'请求失败 ('+s+')'}
-// 回退：只回退到“上一个真正可用的配置”。
-// 以前 _prevKey 为空时会伪造 __default__ + /api/chat，在没有 /api/config 后端的站点上
-// 会写进 localStorage 变成一个永远连不通的“默认 API”，用户再也发不出消息。
-function _revertDefault(){
-var rk=(typeof _prevKey!=='undefined'&&_prevKey)?_prevKey:(DEFAULT_AVAIL?'__default__':'');
-var ru=(typeof _prevUrl!=='undefined'&&_prevUrl)?_prevUrl:(rk==='__default__'?'/api/chat':'');
-var rm=(typeof _prevModel!=='undefined'&&_prevModel)?_prevModel:DEFAULT_MODEL;
-apiKey=rk;apiUrl=ru;apiModel=rm;
-try{
-  if(rk){localStorage.setItem('kkdw_key',rk);localStorage.setItem('kkdw_url',ru);localStorage.setItem('kkdw_model',rm)}
-  else{localStorage.removeItem('kkdw_key');localStorage.removeItem('kkdw_url');localStorage.removeItem('kkdw_model')}
-}catch(e){}
-document.getElementById('chatApiSetup').style.display='none';document.getElementById('chatApiStatus').style.display='block';
-_updateApiStatus();document.getElementById('chatPanel').style.maxHeight='';document.getElementById('chatPanel').style.minHeight=''}
-// 型号 → 厂商，全部委托 VendorRegistry（唯一真相源）
-function _vendorOf(m){return VendorRegistry.fromModel(m)}
-// 未知型号不要退到智谱接口，否则会拿别人的 Key 去打错的服务；返回空让发送前拦截
-function _modelUrl(m){var v=_vendorOf(m);return v?v.url:''}
-// 选模型即时生效并写入本地（以前只改标签，刷新后回到旧模型）
-function kkdw_pickModel(v){
-if(!v)return;
-apiModel=v;
-if(apiKey!=='__default__'){var u=_modelUrl(apiModel);if(u)apiUrl=u}
-try{localStorage.setItem('kkdw_model',apiModel);if(apiKey)localStorage.setItem('kkdw_url',apiUrl)}catch(e){}
-// 标签与选中态跟着模型走，不再依赖点击时那句 selOptUI
-var _pv=VendorRegistry.fromModel(apiModel);
-if(_pv){try{Dropdown.setLabel('vendorSelWrap',_pv.key)}catch(e){};try{_showVendor(_pv.key)}catch(e){}}
-try{Dropdown.close('modelSelWrap')}catch(e){}
-_updateApiStatus();
-if(window.certLog)window.certLog('模型已切换 · '+apiModel,'success');
+function _modelUrl(model) {
+    var vendor = VendorRegistry.fromModel(model);
+    return vendor ? vendor.url : '';
 }
-function _vendorName(){if(!apiModel)return'';var v=_vendorOf(apiModel);return v?v.name:''}
-function _vendorFromModel(m){var v=_vendorOf(m);return v?v.key:'glm'}
-var pickedVendor='';
-window.kkdw_detectModel=function(){
-var k=document.getElementById('apiKeyInput').value.trim();
-var mrow=document.getElementById('modelRow');
-var vrow=document.getElementById('vendorRow');
-if(!k){mrow.style.display='none';if(vrow)vrow.style.display='none';pickedVendor='';return}
-if(vrow)vrow.style.display='flex';// Key 形状 → 厂商，规则在 VendorRegistry.fromKey（以前这段前缀判断写在这里，改前缀要翻到这）
-var _v=VendorRegistry.fromKey(k)||VendorRegistry.byKey('glm');
-var vendor=_v.key;
-var _prevPick = pickedVendor;
-pickedVendor=vendor;
-Dropdown.setLabel('vendorSelWrap', vendor);
-_showVendor(vendor);
-mrow.style.display='flex';
-// 只在识别结果真的变了时记一笔，不然每敲一个字符就刷一行
-if(_prevPick!==vendor&&k.length>8&&window.certLog){window.certLog('已识别平台 · '+_v.name,'success')}
+
+var pickedVendor = '';
+var draftVendorLocked = false;
+
+function syncApiDraft() {
+    var vendor = apiConfig && apiConfig.key !== '__default__' && VendorRegistry.fromModel(apiConfig.model);
+    pickedVendor = '';
+    draftVendorLocked = false;
+    document.getElementById('vendorRow').style.display = 'none';
+    document.getElementById('modelRow').style.display = 'none';
+    if (vendor) showDraftVendor(vendor.key);
+}
+
+window.kkdw_detectModel = function () {
+    if (_savingKey) return;
+    var key = _cleanKey(document.getElementById('apiKeyInput').value);
+    if (!key) { syncApiDraft(); return; }
+    if (draftVendorLocked) return;
+    var vendor = VendorRegistry.fromKey(key) || VendorRegistry.byKey('glm');
+    if (vendor.key !== pickedVendor) showDraftVendor(vendor.key);
 };
-window.kkdw_pickVendor=function(v){
-if(!v)return;
-pickedVendor=v;
-Dropdown.setLabel('vendorSelWrap', v);
-_showVendor(v);
-Dropdown.close('vendorSelWrap');
-var _vv=VendorRegistry.byKey(v);
-if(window.certLog)window.certLog('已识别平台 · '+((_vv&&_vv.name)||v),'success');
+
+window.kkdw_pickVendor = function (vendor) {
+    if (!VendorRegistry.byKey(vendor) || _savingKey) return;
+    draftVendorLocked = true;
+    showDraftVendor(vendor);
 };
-// 兼容旧调用：模型选项原本是「selOptUI(this) 再 pickModel」两步，现在只留 Dropdown.select
-window.selOptUI=function(el){Dropdown.select(el)};
+
+function showDraftVendor(vendor) {
+    pickedVendor = vendor;
+    document.getElementById('vendorRow').style.display = 'flex';
+    Dropdown.setLabel('vendorSelWrap', vendor);
+    _showVendor(vendor);
+    Dropdown.close('vendorSelWrap');
+}
+
+window.selOptUI = function (el) { Dropdown.select(el); };
+
 var _allModels=null;
 function _initModels(){
 if(_allModels)return;
@@ -7384,7 +7403,7 @@ if(_allModels[i].g&&_allModels[i].g!==gid){gid=_allModels[i].g;var gh=document.c
 var d=document.createElement('div');d.className='custom-select-opt';d.dataset.val=_allModels[i].v;
 var n=document.createElement('div');n.textContent=_allModels[i].t;n.style.fontSize='10px';n.style.fontWeight='500';d.appendChild(n);
 if(_allModels[i].s){var de=document.createElement('div');de.textContent=_allModels[i].s;de.style.fontSize='8px';de.style.opacity='.6';de.style.marginTop='1px';d.appendChild(de)}
-d.onclick=function(){kkdw_pickModel(this.dataset.val)};
+d.onclick=function(){if (!_savingKey) Dropdown.select(this)};
 drop.appendChild(d)}
 if(drop.children.length>0){
 var _label=document.getElementById('modelLabel');
@@ -7393,53 +7412,81 @@ for(var fi=0;fi<drop.children.length;fi++){
 var ch=drop.children[fi];
 if(ch.className!=='custom-select-opt')continue;
 if(!_first)_first=ch;
-if(ch.dataset.val===apiModel)_found=ch;
+if(apiConfig && ch.dataset.val===apiConfig.model)_found=ch;
 }
 var _pick=_found||_first;
 if(_pick){
 _pick.classList.add('selected');
 var _fp=_pick.firstChild;
 if(_label&&_fp)_label.textContent=_fp.textContent;
-// 当前型号不属于这家厂商（换了厂商 / 刚按 Key 猜出厂商）：型号跟着切到这家第一个。
-// 以前只改标签不改 apiModel，界面写着「DeepSeek-Flash」、实际仍拿智谱型号去请求。
-if(!_found&&_pick.dataset.val&&_pick.dataset.val!==apiModel){
-apiModel=_pick.dataset.val;
-if(apiKey!=='__default__'){var _u2=_modelUrl(apiModel);if(_u2)apiUrl=_u2}
-try{localStorage.setItem('kkdw_model',apiModel)}catch(e){}
-try{_updateApiStatus()}catch(e){}
-}
+
 }
 mrow.style.display='flex'}
 }
 function _dragScroll(e){var tg=e.target;if(!tg||typeof tg.closest!=='function')return;var t=tg.closest('.custom-select-drop');if(!t||t.id!=='modelDrop')return;var sy=t.scrollTop,cy=e.clientY;function mv(e2){t.scrollTop=sy+(cy-e2.clientY)}function up(e2){document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);var ut=e2&&e2.target;if(t.scrollTop!==sy&&ut&&typeof ut.closest==='function'&&ut.closest('.custom-select-opt')){e2.preventDefault();var op=ut.closest('.custom-select-opt');op.style.pointerEvents='none';setTimeout(function(){op.style.pointerEvents=''},200)}}document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up)}
 document.addEventListener('mousedown',_dragScroll);
-window.kkdw_saveKey=async function(){
-	var k=_cleanKey(document.getElementById('apiKeyInput').value);
-	if(!k){
-		if(!apiKey){if(DEFAULT_AVAIL){apiKey='__default__';apiUrl='/api/chat';apiModel=DEFAULT_MODEL;try{localStorage.setItem('kkdw_key',apiKey);localStorage.setItem('kkdw_url',apiUrl);localStorage.setItem('kkdw_model',apiModel)}catch(e){}}}
-		// 只改模型不改 Key 也要生效：把下拉里选的型号真正保存下来（以前算完就丢了）
-		var _sel=document.getElementById('modelDrop').querySelector('.selected');
-		var _tm=(_sel&&_sel.dataset.val)||apiModel||DEFAULT_MODEL;
-		var _tu=_modelUrl(_tm);
-		if(apiKey){
-			// 走后端默认时：接口地址必须保持 /api/chat，不能被"按模型猜出来的平台地址"覆盖
-			// （否则会用 Bearer __default__ 去打平台接口，必然失败）
-			if(apiKey==='__default__'){if(_tm)apiModel=_tm;apiUrl='/api/chat'}
-			else{apiModel=_tm;apiUrl=_tu}
-			_prevKey=apiKey;_prevUrl=apiUrl;_prevModel=apiModel;
-			try{localStorage.setItem('kkdw_key',apiKey);localStorage.setItem('kkdw_url',apiUrl);localStorage.setItem('kkdw_model',apiModel)}catch(e){}
-		}
-		document.getElementById('chatApiSetup').style.display='none';document.getElementById('chatApiStatus').style.display='block';_updateApiStatus();if(window.certLog)window.certLog('模型已切换 · '+(_tm||'默认'),'success');return}
-	var selOpt=document.getElementById('modelDrop').querySelector('.selected');var tm=(selOpt&&selOpt.dataset.val)||DEFAULT_MODEL;
-	var tu=_modelUrl(tm);
-	if(!tu){appendChatMsg('assistant','这个型号暂不支持浏览器直连，换一个试试~');return}
-	try{
-		document.getElementById('chatApiSetup').style.display='none';document.getElementById('chatApiStatus').style.display='block';
-		document.getElementById('chatPanel').style.maxHeight='';document.getElementById('chatPanel').style.minHeight='';
-		var _ac=new AbortController();var _tid=setTimeout(function(){_ac.abort()},8000);appendChatMsg('assistant','测试 Key 中…');var r=await fetch(tu,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k},body:JSON.stringify({model:tm,messages:[{role:'user',content:'hi'}],max_tokens:5}),signal:_ac.signal});clearTimeout(_tid);
-		if(r.ok){apiKey=k;if(k==='__default__'){apiUrl='/api/chat'}else{apiUrl=tu};apiModel=tm;try{localStorage.setItem('kkdw_key',k);localStorage.setItem('kkdw_url',apiUrl);localStorage.setItem('kkdw_model',tm)}catch(e){}_prevKey=apiKey;_prevUrl=apiUrl;_prevModel=apiModel;document.getElementById('apiKeyInput').value='';_updateApiStatus();try{_updateDirectTip()}catch(e){}appendChatMsg('assistant','Key 已保存~ 可以开始聊天啦');if(window.certLog)window.certLog('接口已连通','success')}
-		else{var em=_httpErrMsg(r.status);var _didRevert=false;if(apiKey==='__default__'&&typeof _revertDefault==='function'){_revertDefault();_didRevert=true}appendChatMsg('assistant',em+(_didRevert?'，已回退':''))}
-	}catch(e){document.getElementById('chatApiSetup').style.display='none';document.getElementById('chatApiStatus').style.display='block';document.getElementById('chatPanel').style.maxHeight='';document.getElementById('chatPanel').style.minHeight='';var em='网络异常';var _emsg=String((e&&e.message)||'');var _ename=String((e&&e.name)||'');if(_emsg.indexOf('Failed to fetch')>=0||_emsg.indexOf('NetworkError')>=0){if(k==='__default__')em='网络连接失败，检查网络或后端服务';else em='(CORS) 所选平台不支持浏览器直连'}else if(_ename.indexOf('Abort')>=0||_emsg.indexOf('AbortError')>=0)em='(408) 请求超时';var _didRevert2=false;if(apiKey==='__default__'&&typeof _revertDefault==='function'){_revertDefault();_didRevert2=true}appendChatMsg('assistant',em+(_didRevert2?'，已回退':''))}
+window.kkdw_saveKey = async function () {
+    if (_savingKey || _sending) return;
+    var input = document.getElementById('apiKeyInput');
+    var key = _cleanKey(input.value);
+    var selected = document.getElementById('modelDrop').querySelector('.selected');
+    var model = pickedVendor && selected ? selected.dataset.val : '';
+    var url = _modelUrl(model);
+    var vendor = VendorRegistry.byKey(pickedVendor);
+    var current = apiConfig;
+
+    if (!key) {
+        if (!model || (current && model === current.model)) {
+            if (!current) { appendChatMsg('error', '请填写 API Key'); return; }
+            closeApiSetup();
+            return;
+        }
+        if (!current || current.key === '__default__' || url !== current.url) {
+            appendChatMsg('error', '更换平台时请填写该平台的 API Key');
+            return;
+        }
+        key = current.key;
+    }
+    if (!url || !vendor || vendor.url !== url || key === '__default__') {
+        appendChatMsg('error', '请选择可用的模型并填写 API Key');
+        return;
+    }
+
+    if (current && key === _cleanKey(current.key) && url !== current.url) {
+        appendChatMsg('error', '更换平台时请填写该平台的 API Key');
+        return;
+    }
+
+    var candidate = { key: key, url: url, model: model };
+    var timeout = 8000;
+    _savingKey = true;
+    input.disabled = true;
+    var requestId = beginChatRequest('正在验证 API Key');
+    try {
+        await requestChat(candidate, [{ role: 'user', content: 'hi' }], 5, timeout);
+        saveApiConfig(candidate);
+        input.value = '';
+        closeApiSetup();
+        setChatStatus('ok', '', requestId);
+        appendChatMsg('assistant', 'Key 已保存，可以开始聊天啦');
+        if (window.certLog) window.certLog('接口已连通', 'success');
+    } catch (e) {
+        var message = describeChatError(e, candidate, timeout);
+        setChatStatus('bad', message, requestId);
+        appendChatMsg('error', message);
+    } finally {
+        _savingKey = false;
+        input.disabled = false;
+    }
+};
+
+function closeApiSetup() {
+    document.getElementById('chatApiSetup').style.display = 'none';
+    document.getElementById('chatApiStatus').style.display = 'block';
+    var panel = document.getElementById('chatPanel');
+    panel.style.maxHeight = '';
+    panel.style.minHeight = '';
+    _updateApiStatus();
 }
 
 // Voice to text
@@ -7536,43 +7583,43 @@ var _tipEl=null;function showCopyTip(){if(!_tipEl){_tipEl=document.createElement
         // ====================== 聊天面板启动（由页面底部唯一的 boot 调用） ======================
         // 以前这些语句直接躺在脚本顶层：加载即发请求、即改 DOM，先后顺序靠「谁先被解析到」的隐含契约。
         function kkdw_init() {
-    if(location.protocol==='file:' && apiKey==='__default__'){
-      apiKey='';apiUrl='';apiModel='';_prevKey='';_prevUrl='';_prevModel='';
-      try{localStorage.removeItem('kkdw_key');localStorage.removeItem('kkdw_url');localStorage.removeItem('kkdw_model')}catch(e){}
-    }
-    if(location.protocol!=='file:'){
-    fetch('/api/config').then(function(r){return r.json()}).then(function(d){
-      if(!d.available){_purgeFakeDefault();return}
-      DEFAULT_AVAIL=true;
-      // 先认出本地保存的 Key 属于哪个平台：优先看模型名，其次看接口地址
-      var _vk='';
-      if(apiModel){var _v=_vendorOf(apiModel);if(_v)_vk=_v.key}
-      if(!_vk&&apiUrl){for(var _i=0;_i<_VENDORS.length;_i++){if(apiUrl.indexOf(_VENDORS[_i].url.split('/')[2])>=0){_vk=_VENDORS[_i].key;break}}}
-      // 模型名：后端给了就用后端的；没给就按"已知平台"取该平台的默认模型；平台也认不出就留空
-      DEFAULT_MODEL=d.model||_VENDOR_DEFAULT_MODEL[_vk]||'';
-      // 可浏览器直连的平台（DeepSeek / 通义千问）→ 沿用本地配置
-      // 其余情况（智谱/OpenAI/Groq 这类需后端的、或根本没配置）→ 用站点后端默认
-      var _canDirect=(_vk==='deepseek'||_vk==='qwen');
-      if(apiKey&&apiKey!=='__default__'&&_canDirect){_updateApiStatus();return}
-      apiKey='__default__';apiUrl='/api/chat';apiModel=DEFAULT_MODEL;_prevKey=apiKey;_prevUrl=apiUrl;_prevModel=apiModel;
-      try{localStorage.setItem('kkdw_key',apiKey);localStorage.setItem('kkdw_url',apiUrl);localStorage.setItem('kkdw_model',apiModel)}catch(e){}
-      _updateApiStatus();
-      var _ml=document.getElementById('modelLabel');if(_ml)_ml.textContent=DEFAULT_MODEL||'站点默认接口';
-    }).catch(function(){_purgeFakeDefault()})
-    }else{
-    _purgeFakeDefault();   // file:// 打开时不可能有站点默认接口，残留的默认一律清掉
-    }
-    // 走后端默认时，前端不提供平台/模型切换（模型由后端决定，切换只会发出后端不认识的型号）
-    if(apiKey&&apiKey!=='__default__'){try{_showVendor(_vendorFromModel(apiModel))}catch(e){}}
-    var s=document.getElementById('chatApiSetup');var st=document.getElementById('chatApiStatus');
-    if(apiKey){if(s)s.style.display='none';if(st){st.style.display='block';_updateApiStatus()}}
-    else{if(s)s.style.display='none';if(st){st.style.display='block';var statusBtn=document.getElementById('chatApiStatusBtn');if(statusBtn)statusBtn.textContent='⚙️ 点击填写 API Key'}}
-    try{_updateDirectTip()}catch(e){}
+    closeApiSetup();
+    _updateDirectTip();
+    window.addEventListener('load', function () { setTimeout(probeChatAtStartup, 400); }, { once: true });
     var g=document.getElementById('chatGreeting');if(g){var gs=g.querySelector('span');if(gs)gs.textContent='琪琪大王我来啦~ 需要帮忙吗？';var gt=g.querySelector('.chat-time');if(gt){gt.dataset.ts=Date.now();gt.style.display='none';gt.textContent=''}};updateTimestamps()
     var _tsTimer = setInterval(updateTimestamps,10000);
 // 页面隐藏/卸载时收掉心跳，避免同页反复初始化时堆积多个定时器
 window.addEventListener('pagehide', function () { clearInterval(_tsTimer); });
         }
+
+async function probeChatAtStartup() {
+    if (chatRequestId) return;
+    var config = apiConfig;
+    if (!config && location.protocol !== 'file:') {
+        var controller = new AbortController();
+        var timerId = setTimeout(function () { controller.abort(); }, 8000);
+        try {
+            var response = await fetch('/api/config', { signal: controller.signal });
+            var available = response.ok && await response.json();
+            if (available && available.available && !apiConfig && !chatRequestId) {
+                apiConfig = { key: '__default__', url: '/api/chat', model: available.model || '' };
+                _updateApiStatus();
+            }
+        } catch (e) {
+            // 无默认服务时保留手动绑定入口。
+        } finally { clearTimeout(timerId); }
+        config = apiConfig;
+    }
+    if (!config || chatRequestId) return;
+
+    var requestId = beginChatRequest('正在检测 AI 连接');
+    try {
+        await requestChat(config, [{ role: 'user', content: 'ping' }], 1, 8000);
+        setChatStatus('ok', '', requestId);
+    } catch (e) {
+        setChatStatus('bad', describeChatError(e, config, 8000), requestId);
+    }
+}
 
 // ====================== 事件委托（聊天面板） ======================
 // 与主界面同一套约定：HTML 只写 data-act-<事件>="动作名"，函数名不进 HTML。
@@ -7778,7 +7825,7 @@ window.kkdw_init = kkdw_init;
 
 <script>
 /* AI 连接状态指示灯：请求成功=绿，失败=红，请求中=琥珀，没配 Key=灰
-   数据来源＝聊天区里真实出现的气泡，不额外发探测请求（省 token、避开 CORS） */
+   由请求的开始和结果驱动。 */
 (function () {
     var bubble = document.getElementById('chatBubble');
     if (!bubble) return;
@@ -7793,15 +7840,6 @@ window.kkdw_init = kkdw_init;
     };
     var state = 'idle';
 
-    function hasKey() {
-        try {
-            if (localStorage.getItem('kkdw_key')) return true;
-            var raw = localStorage.getItem('certgen_settings_v8') || localStorage.getItem('certgen_settings_v7') || '';
-            return /"(apiKey|key|chatKey)"\s*:\s*"[^"]+/.test(raw);
-        } catch (e) {}
-        return false;
-    }
-
     function set(next, detail) {
         if (!STATES[next]) return;
         var changed = state !== next;
@@ -7811,7 +7849,6 @@ window.kkdw_init = kkdw_init;
         var label = 'AI 状态：' + STATES[next].t + (detail ? '（' + detail + '）' : '');
         bubble.setAttribute('title', label);
         bubble.setAttribute('aria-label', label);
-        if (next !== 'busy') clearTimeout(_busyTimer);
         if (changed && dot.animate) {
             try {
                 dot.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }],
@@ -7823,81 +7860,19 @@ window.kkdw_init = kkdw_init;
     window.__aiDotSet = set;
     window.__aiDotState = function () { return state; };
 
-    function classify(node) {
-        var cls = ' ' + (node.className || '') + ' ';
-        var text = (node.textContent || '').replace(/\s+/g, ' ').trim();
-        if (/ user /.test(cls)) return hasKey() ? ['busy', ''] : ['idle', '未填写 API Key'];
-        if (/ error /.test(cls) || /^(错误|失败|请求失败|网络错误|HTTP\s*\d{3})/i.test(text)) {
-            /* 没填 Key 时出现「未配置」之类的报错，是预期行为，别判成红灯 */
-            if (!hasKey()) return ['idle', '未填写 API Key'];
-            return ['bad', text.slice(0, 36)];
-        }
-        if (/测试\s*Key|正在测试|测试中/.test(text)) return ['busy', '测试中'];
-        if (/Key\s*可用|Key\s*有效|已连接|连接成功|验证通过|成功了/.test(text)) return ['ok', ''];
-        if (state === 'busy') return ['ok', ''];
-        return null;
-    }
-
-    var box = document.getElementById('chatMessages');
-    if (box && window.MutationObserver) {
-        new MutationObserver(function (muts) {
-            for (var i = 0; i < muts.length; i++) {
-                var added = muts[i].addedNodes;
-                for (var j = 0; j < added.length; j++) {
-                    var n = added[j];
-                    if (!n || n.nodeType !== 1) continue;
-                    var r = classify(n);
-                    if (r) set(r[0], r[1]);
-                }
-            }
-        }).observe(box, { childList: true });
-    }
-
-    /* 没填 Key 时点发送：不要亮成「正在请求」，保持灰色并说明原因。
-       真发了请求才亮琥珀，并挂 20s 看门狗，避免永远卡在琥珀。 */
-    var _busyTimer = 0;
-    function armBusyWatchdog() {
-        clearTimeout(_busyTimer);
-        _busyTimer = setTimeout(function () {
-            if (state === 'busy') set('bad', '请求超时，请检查网络或 API Key');
-        }, 20000);
-    }
-    if (typeof window.kkdw_send === 'function') {
-        var origSend = window.kkdw_send;
-        window.kkdw_send = function () {
-            if (!hasKey()) { set('idle', '未填写 API Key'); return origSend.apply(this, arguments); }
-            set('busy'); armBusyWatchdog();
-            return origSend.apply(this, arguments);
-        };
-    }
-    /* 点「确定」保存 Key：如果没有填也没有可用的默认后端，就别判成失败（红），回到灰色 */
-    document.addEventListener('click', function (e) {
-        var t = e.target;
-        if (t && t.closest && t.closest('.api-key-btn')) {
-            setTimeout(function () { if (!hasKey()) set('idle', '未填写 API Key'); }, 400);
-        }
-        if (t && t.closest && t.closest('#chatInputRow button')) {
-            var b = t.closest('#chatInputRow button');
-            if (/send|发送/i.test((b.getAttribute('onclick') || '') + (b.getAttribute('data-act-click') || '') + (b.getAttribute('aria-label') || ''))) {
-                if (hasKey()) { set('busy'); armBusyWatchdog(); } else { set('idle', '未填写 API Key'); }
-            }
-        }
-    }, true);
-
-    window.addEventListener('online', function () { set('idle', '网络已恢复，等待下一次请求'); });
+    window.addEventListener('online', function () { if (state !== 'busy') set('idle', '网络已恢复，等待下一次请求'); });
     window.addEventListener('offline', function () { set('bad', '网络已断开'); });
-
-    try { if (hasKey()) set('idle', '等待首次请求'); else set('idle', '未填写 API Key'); } catch (e) { set('idle', '未填写 API Key'); }
+    set('idle');
 })();
 </script>
 
 <script>
-/* 聊天窗拖动 + 启动自检 AI 连接状态 */
+/* 聊天窗拖动 */
 (function () {
     var panel = document.getElementById('chatPanel');
     var header = document.getElementById('chatHeader');
 
-    /* ---------- 1. 拖动（标题栏） ---------- */
+    /* ---------- 拖动（标题栏） ---------- */
     if (panel && header) {
         var sx = 0, sy = 0, ox = 0, oy = 0, dragging = false;
         function cur() {
@@ -7989,58 +7964,6 @@ window.kkdw_init = kkdw_init;
         });
     }
 
-    /* ---------- 2. 启动自检：确认 AI 是否可用，驱动右下角状态灯 ---------- */
-    function read(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
-    function clean(k) { return String(k == null ? '' : k).replace(/[^\x00-\x7F]/g, '').trim(); }
-
-    function startProbe() {
-        var setDot = window.__aiDotSet;
-        if (!setDot) return;
-        var key = read('kkdw_key'), url = read('kkdw_url'), model = read('kkdw_model');
-        var settled = false;
-        function done(state, msg) { if (settled) return; settled = true; setDot(state, msg); }
-
-        /* 没有本地 Key：给后端模式留机会，否则判定「未配置」 */
-        if (!key && !url) {
-            setDot('busy', '正在检测 AI 连接…');
-            fetch('/api/config', { cache: 'no-store' })
-                .then(function (r) { return r.ok ? r.json() : null; })
-                .then(function (c) {
-                    if (c && (c.ready || c.configured || c.model)) { url = '/api/chat'; model = model || c.model || ''; fire(); }
-                    else done('idle', '未填写 API Key');
-                })
-                .catch(function () { done('idle', '未填写 API Key'); });
-            return;
-        }
-
-        setDot('busy', '正在检测 AI 连接…');
-        fire();
-
-        function fire() {
-            var ctl = new AbortController();
-            var to = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 8000);
-            fetch(url || '/api/chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + clean(key) },
-                body: JSON.stringify({
-                    model: model,
-                    messages: [{ role: 'user', content: 'ping' }],
-                    max_tokens: 1
-                }),
-                signal: ctl.signal
-            }).then(function (r) {
-                clearTimeout(to);
-                if (r.ok) done('ok', 'AI 连接正常');
-                else done('bad', 'AI 连接失败 (' + r.status + ')');
-            }).catch(function () {
-                clearTimeout(to);
-                done('bad', 'AI 连接失败');
-            });
-        }
-    }
-
-    if (document.readyState === 'complete') setTimeout(startProbe, 400);
-    else window.addEventListener('load', function () { setTimeout(startProbe, 400); });
 })();
 </script>
 
