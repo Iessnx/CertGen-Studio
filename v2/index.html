@@ -71,15 +71,20 @@
                 },
                 apply: function (color, mode) {
                     document.documentElement.setAttribute('data-theme', ThemeCodec.toAttr(color, mode));
+                },
+                initial: function () {
+                    return ThemeCodec.fromHash(location.hash) || ThemeCodec.readSaved() || {
+                        color: 'base',
+                        mode: window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                            ? 'dark' : 'light'
+                    };
                 }
             };
             // @testable:end theme
             window.ThemeCodec = ThemeCodec;
 
-            var t = ThemeCodec.fromHash(location.hash) || ThemeCodec.readSaved() || { color: 'base', mode: 'light' };
+            var t = ThemeCodec.initial();
             ThemeCodec.apply(t.color, t.mode);
-            // 没有 hash 时写回一个，下次打开就能恢复
-            if (!/theme=/.test(location.hash || '')) ThemeCodec.writeHash(t.color, t.mode);
         })();
     </script>
     <style>
@@ -849,20 +854,24 @@
         [data-theme*="dark"] .preview-header { background: color-mix(in srgb, black 20%, transparent); }
 
         .canvas-wrapper {
+            --preview-grid: color-mix(in srgb, var(--text-primary) 3%, transparent);
             flex: 1;
             display: flex;
             align-items: center;
             justify-content: center;
             position: relative;
             background-image: 
-                linear-gradient(45deg, color-mix(in srgb, var(--text-primary) 3%, transparent) 25%, transparent 25%), 
-                linear-gradient(-45deg, color-mix(in srgb, var(--text-primary) 3%, transparent) 25%, transparent 25%), 
-                linear-gradient(45deg, transparent 75%, color-mix(in srgb, var(--text-primary) 3%, transparent) 75%), 
-                linear-gradient(-45deg, transparent 75%, color-mix(in srgb, var(--text-primary) 3%, transparent) 75%);
+                linear-gradient(45deg, var(--preview-grid) 25%, transparent 25%),
+                linear-gradient(-45deg, var(--preview-grid) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, var(--preview-grid) 75%),
+                linear-gradient(-45deg, transparent 75%, var(--preview-grid) 75%);
             background-size: 20px 20px;
             background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
             overflow: hidden;
             padding: 20px;
+        }
+        @media (max-width: 600px) {
+            .canvas-wrapper { --preview-grid: color-mix(in srgb, var(--text-primary) 2%, transparent); }
         }
 
         #canvas {
@@ -1169,18 +1178,9 @@
 [data-theme="dark-purple"] #chatBubble { background: linear-gradient(135deg, var(--accent), var(--accent-hover)); box-shadow: 0 4px 24px color-mix(in srgb, var(--accent) 34%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent), inset 0 1px 0 rgba(255,255,255,.28); }
 [data-theme="dark-purple"] #chatBubble:hover { box-shadow: 0 8px 32px color-mix(in srgb, var(--accent) 42%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent); }
 
-/* ---------- 动态光晕背景装饰层 ---------- */
+/* ---------- 背景纹理层 ---------- */
 .bg-decor { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .app-container { position: relative; z-index: 1; }
-.bg-orb { position: absolute; border-radius: 50%; filter: blur(90px); will-change: transform; }
-[data-theme^="light"] .bg-orb { opacity: .5; }
-[data-theme^="dark"] .bg-orb { opacity: .3; }
-.bg-orb-1 { width: 46vw; height: 46vw; left: -12vw; top: -14vw; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 40%, transparent) 0%, transparent 65%); animation: orbFloat1 26s ease-in-out infinite alternate; }
-.bg-orb-2 { width: 38vw; height: 38vw; right: -10vw; top: 22vh; background: radial-gradient(circle, color-mix(in srgb, var(--success) 32%, transparent) 0%, transparent 65%); animation: orbFloat2 32s ease-in-out infinite alternate; }
-.bg-orb-3 { width: 30vw; height: 30vw; left: 24vw; bottom: -12vw; background: radial-gradient(circle, color-mix(in srgb, var(--warning) 24%, transparent) 0%, transparent 65%); animation: orbFloat3 38s ease-in-out infinite alternate; }
-@keyframes orbFloat1 { from { transform: translate(0, 0) scale(1); } to { transform: translate(6vw, 4vh) scale(1.12); } }
-@keyframes orbFloat2 { from { transform: translate(0, 0) scale(1.05); } to { transform: translate(-5vw, 6vh) scale(.95); } }
-@keyframes orbFloat3 { from { transform: translate(0, 0) scale(.95); } to { transform: translate(4vw, -5vh) scale(1.08); } }
 .bg-grid {
     position: absolute; inset: 0;
     background-image:
@@ -1281,9 +1281,6 @@ input:focus, select:focus, textarea:focus {
 
 /* ---------- 移动端微调 ---------- */
 @media (max-width: 600px) {
-    .bg-orb-1 { width: 70vw; height: 70vw; }
-    .bg-orb-2 { width: 60vw; height: 60vw; }
-    .bg-orb-3 { width: 50vw; height: 50vw; }
     .theme-btn { width: 24px; height: 24px; }
     .theme-mode-btn { width: 34px; height: 34px; font-size: 14px; }
 }
@@ -1374,7 +1371,7 @@ input:focus, select:focus, textarea:focus {
             --ag-glass-hi: rgba(255, 255, 255, .88);
             --ag-glass-mid: rgba(255, 255, 255, .70);
             --ag-edge: rgba(255, 255, 255, .92);
-            --ag-noise: .20;
+            --ag-noise: .13;
             --radius-lg: 20px;
             --radius-md: 12px;
             --radius-sm: 8px;
@@ -1400,32 +1397,37 @@ input:focus, select:focus, textarea:focus {
             --text-muted: #8391a9;
         }
 
-        /* ---------- 背景：极光场 ---------- */
-        html { background: var(--bg-primary); }
+        /* 背景与卡片在同一主题内取色，缩放时使用同色的页面底板。 */
+        :root {
+            --backdrop-base: color-mix(in oklab, var(--bg-primary) 93%, var(--accent));
+            --backdrop-ink: color-mix(in oklab, var(--accent) 28%, transparent);
+            --backdrop-mid: color-mix(in oklab, var(--accent) 13%, var(--bg-primary));
+            --backdrop-lift: color-mix(in oklab, var(--bg-surface-solid) 52%, var(--backdrop-base));
+            --backdrop-secondary: color-mix(in oklab, var(--accent) 14%, transparent);
+            --backdrop-secondary-y: 45%;
+        }
+        html[data-theme^="dark"] {
+            --backdrop-base: var(--bg-primary);
+            --backdrop-mid: color-mix(in oklab, var(--accent) 4%, var(--bg-primary));
+            --backdrop-lift: color-mix(in oklab, var(--bg-surface-solid) 43%, var(--bg-primary));
+            --backdrop-secondary: color-mix(in oklab, color-mix(in oklab, var(--accent) 76%, #7850d0) 18%, transparent);
+            --backdrop-secondary-y: 8%;
+            --ag-noise: .18;
+        }
+        html { background: var(--backdrop-base); }
         body {
-            background-color: var(--bg-primary);
+            background-color: var(--backdrop-base);
             background-image:
-                radial-gradient(92% 78% at 4% -10%, rgb(from var(--accent) r g b / .46) 0%, transparent 56%),
-                radial-gradient(78% 64% at 100% -2%, rgb(from color-mix(in oklab, var(--accent) 52%, #8b5cf6) r g b / .40) 0%, transparent 58%),
-                radial-gradient(88% 76% at 52% 116%, rgb(from color-mix(in oklab, var(--accent) 52%, #22d3ee) r g b / .32) 0%, transparent 58%),
-                linear-gradient(180deg, #e9eefb 0%, #d3ddf1 54%, #e0e8f7 100%);
+                radial-gradient(ellipse 80% min(68svh, 620px) at 4% 0, var(--backdrop-ink), transparent),
+                radial-gradient(ellipse 68% min(62svh, 540px) at 99% var(--backdrop-secondary-y), var(--backdrop-secondary), transparent),
+                radial-gradient(ellipse 78% min(48svh, 480px) at 36% 100%, var(--backdrop-lift), transparent),
+                linear-gradient(156deg, var(--backdrop-lift), var(--backdrop-mid) 54%, var(--backdrop-base));
             background-attachment: fixed;
         }
-        [data-theme^="dark"] body {
-            background-image:
-                radial-gradient(92% 78% at 4% -10%, rgb(from var(--accent) r g b / .34) 0%, transparent 58%),
-                radial-gradient(78% 64% at 100% -2%, rgb(from color-mix(in oklab, var(--accent) 52%, #6d28d9) r g b / .40) 0%, transparent 60%),
-                radial-gradient(88% 76% at 52% 116%, rgb(from color-mix(in oklab, var(--accent) 52%, #0891b2) r g b / .28) 0%, transparent 58%),
-                linear-gradient(180deg, #0a101e 0%, #070b14 48%, #0a0f1b 100%);
+        @media (max-width: 600px), (hover: none) {
+            body { background-attachment: scroll; }
+            html[data-theme^="dark"] { --backdrop-secondary-y: 42%; }
         }
-
-        /* 光晕球：作为玻璃背后的色彩源，缓慢漂移 */
-        .bg-orb { filter: blur(96px); mix-blend-mode: normal; }
-        [data-theme^="light"] .bg-orb { opacity: .72; }
-        [data-theme^="dark"] .bg-orb { opacity: .42; }
-        .bg-orb-1 { background: radial-gradient(circle, color-mix(in oklab, var(--accent) 62%, transparent) 0%, transparent 66%); }
-        .bg-orb-2 { background: radial-gradient(circle, color-mix(in oklab, color-mix(in oklab, var(--accent) 50%, #8b5cf6) 54%, transparent) 0%, transparent 66%); }
-        .bg-orb-3 { background: radial-gradient(circle, color-mix(in oklab, color-mix(in oklab, var(--accent) 50%, #22d3ee) 44%, transparent) 0%, transparent 66%); }
         .bg-grid {
             background-image:
                 linear-gradient(color-mix(in srgb, var(--text-primary) 4%, transparent) 1px, transparent 1px),
@@ -1440,6 +1442,9 @@ input:focus, select:focus, textarea:focus {
             opacity: var(--ag-noise); mix-blend-mode: soft-light;
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
             background-size: 160px 160px;
+        }
+        @media (max-width: 600px), (hover: none) {
+            .bg-decor::after { mix-blend-mode: normal; opacity: .038; }
         }
 
         /* ---------- 玻璃卡片 ---------- */
@@ -4040,7 +4045,7 @@ input:focus, select:focus, textarea:focus {
             --chat-ink: color-mix(in srgb, var(--accent) 58%, var(--text-primary));
             isolation: isolate;
             width: min(420px, calc(100vw - 28px)) !important;
-            max-width: calc(100vw - 28px) !important;
+            max-width: min(calc(100vw - 28px), calc(var(--chat-visual-width, 100vw) - 16px)) !important;
             height: auto !important;
             max-height: calc(var(--chat-viewport, 100dvh) - 18px) !important;
             transition-property: opacity, transform;
@@ -4513,7 +4518,7 @@ input:focus, select:focus, textarea:focus {
         @media (max-width: 600px), (hover: none) and (max-width: 900px) {
             #chatPanel.chat-studio {
                 width: min(330px, calc(100vw - 36px)) !important;
-                max-width: calc(100vw - 36px) !important;
+                max-width: min(calc(100vw - 36px), calc(var(--chat-visual-width, 100vw) - 16px)) !important;
             }
             #chatPanel.chat-studio #chatHeader {
                 height: 56px !important;
@@ -4565,32 +4570,39 @@ input:focus, select:focus, textarea:focus {
         }
         /* 主页的玻璃底色与连接设置的输入材质。 */
         .app-container {
-            --home-surface: color-mix(in srgb, var(--bg-surface-solid) 81%, transparent);
-            --home-tint: 15%;
-            --home-edge: color-mix(in srgb, white 68%, var(--border-color));
-            --home-light: rgba(255, 255, 255, .68);
-            --home-field: color-mix(in srgb, var(--text-primary) 6%, transparent);
+            --home-surface: color-mix(in srgb, var(--bg-surface-solid) 76%, transparent);
+            --home-tint: 16%;
+            --home-sheen: #fff9;
+            --home-edge: color-mix(in srgb, var(--accent) 23%, var(--bg-surface-solid));
+            --home-light: #fffd;
+            --home-field: color-mix(in srgb, var(--accent) 8%, color-mix(in srgb, var(--text-primary) 4%, transparent));
             --home-field-hover: color-mix(in srgb, var(--accent) 12%, var(--home-field));
 
-            --home-card-shadow: 0 14px 32px -23px #18213a5c, 0 3px 10px -7px #18213a33;
+            --home-card-shadow: 0 14px 30px -21px color-mix(in srgb, var(--accent) 48%, #18213a44),
+                0 3px 9px -6px #18213a30;
         }
         html[data-theme^="dark"] .app-container {
             --home-surface: color-mix(in srgb, var(--bg-surface-solid) 88%, transparent);
             --home-tint: 21%;
-            --home-edge: color-mix(in srgb, var(--accent) 15%, #fff2);
-            --home-light: rgba(255, 255, 255, .11);
+            --home-sheen: #ffffff0c;
+            --home-edge: color-mix(in srgb, var(--accent) 19%, #fff2);
+            --home-light: #ffffff22;
+            --home-field: color-mix(in srgb, var(--text-primary) 6%, transparent);
 
             --home-card-shadow: 0 18px 40px -24px #000b, 0 3px 10px -7px #0008;
         }
         .app-container :is(.control-panel > .glass-card, .workspace > .preview-container) {
             background:
-                radial-gradient(100% 90% at 0% 0%, color-mix(in srgb, var(--accent) var(--home-tint), transparent), transparent 75%),
+                radial-gradient(110% 100% at 0% 0%, color-mix(in srgb, var(--accent) var(--home-tint), transparent), transparent 76%),
+                linear-gradient(160deg, var(--home-sheen), transparent 54%),
                 var(--home-surface) !important;
             border-color: var(--home-edge) !important;
             box-shadow: inset 0 1px 0 var(--home-light), var(--home-card-shadow) !important;
         }
-        .app-container .control-panel > .glass-card:hover {
-            border-color: color-mix(in srgb, var(--accent) 25%, var(--home-edge)) !important;
+        @media (hover: hover) and (pointer: fine) {
+            .app-container .control-panel > .glass-card:hover {
+                border-color: color-mix(in srgb, var(--accent) 25%, var(--home-edge)) !important;
+            }
         }
         .app-container .control-panel .card-title {
             letter-spacing: -.01em;
@@ -4893,18 +4905,6 @@ input:focus, select:focus, textarea:focus {
         .log-entry-meta { display: inline-block; margin-inline-end: 3px; white-space: nowrap; }
         .status-pro-log .log-timestamp { margin: 0; font-size: 11px; font-variant-numeric: tabular-nums; }
 
-        /* 背景光晕保持静态，让缩放和滚动把绘制预算留给预览。 */
-        .bg-orb {
-            filter: none;
-            animation: none;
-            will-change: auto;
-        }
-        .bg-orb-1 {
-            background: radial-gradient(circle, color-mix(in srgb, var(--accent) 40%, transparent), transparent 71%);
-        }
-        .bg-orb-2, .bg-orb-3 {
-            background: radial-gradient(circle, color-mix(in srgb, var(--accent) 23%, transparent), transparent 72%);
-        }
         #chatMessages .chat-msg { will-change: auto; }
         .app-container .control-panel :is(.btn, .tool-btn):focus-visible,
         #chatPanel.chat-studio button:focus-visible {
@@ -4915,7 +4915,6 @@ input:focus, select:focus, textarea:focus {
             border-color: color-mix(in srgb, var(--accent) 32%, var(--home-edge)) !important;
         }
         /* 桌面与手机共用玻璃材质、静态高光与交互反馈。 */
-        .app-container { --home-surface: color-mix(in srgb, var(--bg-surface-solid) 88%, transparent); }
         .app-container :is(.control-panel > .glass-card, .workspace > .preview-container, .preview-header) {
             -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
@@ -5380,13 +5379,14 @@ input:focus, select:focus, textarea:focus {
                 to { transform: scaleY(1); opacity: 1; }
             }
         }
-        /* 字样工具用键面的主题色与内阴影区分开启状态。 */
+        /* 用键帽的上沿与底缘表现凸起，按下后收起底缘并显示主题色。 */
         .app-container .control-panel :is(#btnBold, #btnItalic) {
-            --key-top: color-mix(in srgb, #fff 88%, var(--accent));
-            --key-base: color-mix(in srgb, var(--accent) 9%, var(--bg-surface-solid));
+            --key-top: color-mix(in srgb, #fff 94%, var(--accent));
+            --key-base: color-mix(in srgb, var(--accent) 11%, var(--bg-surface-solid));
             --key-edge: color-mix(in srgb, var(--accent) 22%, var(--bg-surface-solid));
-            --key-rim: #ffffffa8;
-            --key-foot: color-mix(in srgb, var(--accent) 14%, var(--bg-surface-solid));
+            --key-rim: #ffffffe0;
+            --key-foot: color-mix(in srgb, var(--accent) 25%, var(--bg-surface-solid));
+            --key-lift: #172a5038;
             --key-selected-ink: color-mix(in srgb, var(--accent) 56%, var(--text-primary));
             --key-selected-top: color-mix(in srgb, var(--accent) 20%, var(--bg-surface-solid));
             --key-selected-base: color-mix(in srgb, var(--accent) 27%, var(--bg-surface-solid));
@@ -5396,20 +5396,23 @@ input:focus, select:focus, textarea:focus {
             background: linear-gradient(155deg, var(--key-top), var(--key-base)) !important;
             color: var(--text-primary) !important;
             border: 1px solid var(--key-edge) !important;
-            box-shadow: inset 0 1px 0 var(--key-rim), inset 0 -1px 0 var(--key-foot),
-                0 2px 4px -3px var(--key-recess) !important;
+            box-shadow: inset 0 1px 0 var(--key-rim), inset 0 -2px 0 var(--key-foot),
+                0 3px 4px -2px var(--key-lift) !important;
             text-shadow: none !important;
             filter: none;
             transition: box-shadow 150ms ease-out, border-color 150ms ease-out !important;
         }
         html[data-theme^="dark"] .app-container .control-panel :is(#btnBold, #btnItalic) {
-            --key-top: color-mix(in srgb, var(--text-primary) 10%, var(--bg-surface-solid));
+            --key-top: color-mix(in srgb, var(--text-primary) 15%, var(--bg-surface-solid));
             --key-base: color-mix(in srgb, var(--accent) 8%, var(--bg-surface-solid));
             --key-edge: color-mix(in srgb, var(--text-primary) 16%, var(--bg-surface-solid));
-            --key-rim: #ffffff24;
-            --key-foot: #080b1670;
+            --key-rim: #ffffff40;
+            --key-foot: #080b1690;
+            --key-lift: #080a17b0;
             --key-selected-ink: color-mix(in srgb, var(--accent) 43%, white);
             --key-selected-top: color-mix(in srgb, var(--accent) 33%, var(--bg-surface-solid));
+            --key-selected-base: color-mix(in srgb, var(--accent) 23%, var(--bg-surface-solid));
+            --key-selected-edge: color-mix(in srgb, var(--accent) 66%, var(--key-edge));
             --key-recess: #080a17a0;
         }
         @media (hover: hover) {
@@ -5421,7 +5424,8 @@ input:focus, select:focus, textarea:focus {
             background: linear-gradient(160deg, var(--key-selected-top), var(--key-selected-base)) !important;
             color: var(--key-selected-ink) !important;
             border-color: var(--key-selected-edge) !important;
-            box-shadow: inset 0 1px 2px var(--key-recess) !important;
+            box-shadow: inset 0 2px 4px var(--key-recess),
+                inset 0 0 0 1px color-mix(in srgb, var(--key-selected-edge) 25%, transparent) !important;
         }
         .app-container .control-panel :is(#btnBold, #btnItalic) > :is(b, i) {
             display: block;
@@ -5440,6 +5444,15 @@ input:focus, select:focus, textarea:focus {
             }
             #vendorSelWrap .custom-select-drop {
                 max-height: min(240px, 37dvh, var(--dropdown-room, 240px)) !important;
+            }
+        }
+        [data-manual-touch-scroll] {
+            touch-action: pinch-zoom !important;
+        }
+        @media (pointer: coarse) {
+            #chatPanel.chat-studio #chatInputRow #chatInput,
+            #chatPanel.chat-studio #chatApiSetup #apiKeyInput {
+                font-size: 16px !important;
             }
         }
         /* 导出设置与动作按钮共用两列，标签长度不参与分配列宽。 */
@@ -5466,6 +5479,7 @@ input:focus, select:focus, textarea:focus {
             --glass-light: color-mix(in srgb, var(--accent) 34%, transparent);
             --glass-reflection: color-mix(in srgb, var(--accent) 22%, transparent);
             --glass-glint: color-mix(in srgb, var(--accent) 76%, transparent);
+            --glass-ambient: .36;
             position: absolute;
             inset: 0;
             z-index: -1;
@@ -5477,11 +5491,16 @@ input:focus, select:focus, textarea:focus {
             --glass-light: color-mix(in srgb, var(--accent) 49%, transparent);
             --glass-reflection: color-mix(in srgb, var(--accent) 33%, transparent);
             --glass-glint: color-mix(in srgb, var(--accent) 51%, white);
+            --glass-ambient: .27;
+        }
+        @media (hover: none) {
+            .card-light { --glass-ambient: .47; }
+            html[data-theme^="dark"] .card-light { --glass-ambient: .39; }
         }
         .card-light > span,
         .card-light::after {
             position: absolute;
-            opacity: .24;
+            opacity: var(--glass-ambient);
             transition: transform 700ms cubic-bezier(.22,.7,.25,1), opacity 580ms ease-out;
         }
         .card-light > span:first-child {
@@ -5542,11 +5561,8 @@ input:focus, select:focus, textarea:focus {
         <symbol id="studio-icon-next" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
     </defs>
 </svg>
-<!-- 动态光晕背景装饰层 -->
+<!-- 背景纹理层 -->
 <div class="bg-decor" aria-hidden="true">
-    <div class="bg-orb bg-orb-1"></div>
-    <div class="bg-orb bg-orb-2"></div>
-    <div class="bg-orb bg-orb-3"></div>
     <div class="bg-grid"></div>
 </div>
 <div id="chatBubble" title="小帮手"><span class="bubble-aura" aria-hidden="true"></span><span class="bubble-orbit" aria-hidden="true"></span><span class="bub-ico"><svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-chat"/></svg></span><span class="bub-dot"></span></div>
@@ -6453,7 +6469,7 @@ input:focus, select:focus, textarea:focus {
 
         // 主题的三件事（算属性值 / 存盘 / 恢复）都交给 head 里的 ThemeCodec，
         // 这里只剩「改界面」：属性、按钮图标、按钮激活态。
-        function setTheme(color, mode) {
+        function setTheme(color, mode, persist = true) {
             currentTheme = { color: color, mode: mode };
             ThemeCodec.apply(color, mode);
 
@@ -6470,14 +6486,13 @@ input:focus, select:focus, textarea:focus {
                 }
             });
 
-            ThemeCodec.save(color, mode);   // hash + localStorage + cookie，由 codec 统一写
+            if (persist) ThemeCodec.save(color, mode);
         }
 
-        // 恢复上次的主题（hash → localStorage → cookie → 默认浅色）
+        // 没有手动设置时，每次打开都使用浏览器偏好的明暗模式。
         function loadSavedTheme() {
-            var t = ThemeCodec.fromHash(location.hash) || ThemeCodec.readSaved();
-            if (t) { setTheme(t.color, t.mode); return; }
-            setTheme('base', 'light');
+            var t = ThemeCodec.initial();
+            setTheme(t.color, t.mode, false);
         }
         // ====================== 键盘控制逻辑 ======================
         const keysPressed = {};
@@ -7175,8 +7190,8 @@ input:focus, select:focus, textarea:focus {
         }
 
         function logPreviewSelection(names) {
-            StatusManager.log('预览第 ' + (previewIndex + 1) + ' 张，共 ' + names.length +
-                ' 张 · 「' + names[previewIndex] + '」', 'success');
+            StatusManager.log('预览第 ' + (previewIndex + 1) + ' 张 · 「' +
+                names[previewIndex] + '」 · 共 ' + names.length + ' 张', 'success');
         }
 
         function previewStep(delta) {
@@ -8462,25 +8477,38 @@ function syncTimestampTimer() {
         timestampTimer = setInterval(updateTimestamps, 10000);
     }
 }
+var chatPanelFrame = 0;
+var chatPanelPosition = null;
+function scheduleChatPanelFit() {
+    if (chatPanelFrame) return;
+    chatPanelFrame = requestAnimationFrame(function () {
+        chatPanelFrame = 0;
+        fitChatPanel();
+    });
+}
+
 function fitChatPanel() {
     var panel = document.getElementById('chatPanel');
     if (!panel.classList.contains('open') || panel.classList.contains('dragging')) return;
     var viewport = window.visualViewport;
-    var useVisual = viewport && viewport.scale <= 1.02;
-    var topEdge = useVisual ? viewport.offsetTop : 0;
-    var height = useVisual ? viewport.height : innerHeight;
-    panel.style.setProperty('--chat-viewport', height + 'px');
+    var topEdge = viewport ? viewport.offsetTop : 0;
+    var leftEdge = viewport ? viewport.offsetLeft : 0;
+    var height = viewport ? viewport.height : innerHeight;
+    var width = viewport ? viewport.width : innerWidth;
+    if (height <= 0 || width <= 0) return;
+    panel.style.setProperty('--chat-viewport', Math.floor(height) + 'px');
+    panel.style.setProperty('--chat-visual-width', Math.floor(width) + 'px');
     panel.toggleAttribute('data-short', height < 335);
     var offsetX = parseFloat(panel.style.getPropertyValue('--cp-x')) || 0;
     var offsetY = parseFloat(panel.style.getPropertyValue('--cp-y')) || 0;
     var minTop = topEdge + 8;
     var maxTop = Math.max(minTop, topEdge + height - panel.offsetHeight - 8);
-    var maxLeft = Math.max(8, innerWidth - panel.offsetWidth - 8);
-    var moved = panel.hasAttribute('data-cp-moved');
-    var top = moved ? (parseFloat(panel.style.top) || 0) + offsetY : topEdge + (height - panel.offsetHeight) / 2;
-    var left = moved ? (parseFloat(panel.style.left) || 0) + offsetX : (innerWidth - panel.offsetWidth) / 2;
+    var minLeft = leftEdge + 8;
+    var maxLeft = Math.max(minLeft, leftEdge + width - panel.offsetWidth - 8);
+    var top = chatPanelPosition?.top ?? topEdge + (height - panel.offsetHeight) / 2;
+    var left = chatPanelPosition?.left ?? leftEdge + (width - panel.offsetWidth) / 2;
     panel.style.setProperty('top', Math.min(maxTop, Math.max(minTop, top)) - offsetY + 'px', 'important');
-    panel.style.setProperty('left', Math.min(maxLeft, Math.max(8, left)) - offsetX + 'px', 'important');
+    panel.style.setProperty('left', Math.min(maxLeft, Math.max(minLeft, left)) - offsetX + 'px', 'important');
 }
 
 function setSetupMessage(text, kind) {
@@ -8511,6 +8539,7 @@ function closeChatPanel() {
         activeVerification.controller.abort();
     }
     var panel = document.getElementById('chatPanel');
+    if (panel.contains(document.activeElement)) document.activeElement.blur();
     panel.classList.remove('open');
     syncTimestampTimer();
     stopMic(true);
@@ -8527,7 +8556,7 @@ window.kkdw_toggle = function () {
     panel.style.setProperty('bottom', 'auto', 'important');
     panel.style.setProperty('--cp-x', '0px');
     panel.style.setProperty('--cp-y', '0px');
-    panel.removeAttribute('data-cp-moved');
+    chatPanelPosition = null;
     panel.classList.add('open');
     syncTimestampTimer();
     fitChatPanel();
@@ -8631,7 +8660,7 @@ window.kkdw_send = async function () {
     var question = appendChatMsg('user', text);
     input.value = '';
     if (_micRec) {
-        var resumeMic = !micEnding;
+        var resumeMic = !micEnding && _micRec.continuous;
         stopMic(true);
         if (resumeMic) startMic();
     }
@@ -8951,7 +8980,7 @@ function closeApiSetup() {
 // 录音会话状态取决于当前识别实例，旧实例晚到的事件不能改写新会话。
 var _micRec = null;
 var micEnding = false;
-var micHasStarted = false;
+var micTimer = 0;
 
 function setMicVisual(state) {
     const row = document.getElementById('chatInputRow');
@@ -8974,70 +9003,94 @@ function stopMic(abort) {
     var recording = _micRec;
     if (!recording) return;
     if (!abort && micEnding) return;
+    clearTimeout(micTimer);
     micEnding = true;
     setMicVisual('');
     if (abort) _micRec = null;
     try {
         if (abort) recording.abort();
-        else recording.stop();
+        else {
+            recording.stop();
+            if (_micRec === recording) micTimer = setTimeout(function () { stopMic(true); }, 2500);
+        }
     } catch (e) {
         _micRec = null;
     }
 }
 
-function startMic(clearInput) {
+function startMic() {
     var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-        appendChatMsg('assistant', '这个浏览器用不了语音输入。打字也可以，我在这里。');
+        appendChatMsg('error', '当前浏览器不支持网页语音输入。可以用手机键盘上的听写功能。');
         return;
     }
     var input = document.getElementById('chatInput');
+    // 主动收起软键盘，避免键盘听写与网页同时占用麦克风。
+    if (document.activeElement === input) input.blur();
+    var draft = input.value;
+    var prefix = draft && !/\s$/.test(draft) ? draft + ' ' : draft;
     var recording;
-    var started = false;
+    var hasResult = false;
     try {
         recording = new SpeechRecognition();
         recording.lang = 'zh-CN';
         recording.interimResults = true;
-        recording.continuous = true;
+        recording.continuous = !matchMedia('(pointer: coarse)').matches;
         function activate() {
-            if (_micRec !== recording || micEnding || started) return;
-            started = true;
-            if (clearInput) input.value = '';
+            if (_micRec !== recording || micEnding) return;
             setMicVisual('listening');
         }
         recording.onstart = activate;
+        recording.onaudiostart = activate;
         recording.onresult = function (e) {
             if (_micRec !== recording) return;
-            activate();
             var text = '';
             for (var i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
-            input.value = text;
+            if (!text.trim()) return;
+            hasResult = true;
+            if (!micEnding) {
+                clearTimeout(micTimer);
+                activate();
+            }
+            input.value = prefix + text;
             // 不主动聚焦，避免手机在听写时弹出键盘。
-            input.setSelectionRange(text.length, text.length);
-            input.scrollLeft = input.scrollWidth;
+            input.setSelectionRange(input.value.length, input.value.length);
+            requestAnimationFrame(function () { input.scrollLeft = input.scrollWidth; });
         };
         recording.onerror = function (e) {
-            if (_micRec !== recording || e.error === 'no-speech') return;
+            if (_micRec !== recording) return;
+            var stopped = micEnding;
             stopMic(true);
-            if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-                appendChatMsg('error', '我没拿到麦克风权限。可以在浏览器的站点设置里开启。');
-            } else if (e.error !== 'aborted') {
-                appendChatMsg('error', '这句我没听清。可以再说一遍。');
-            }
+            if (stopped || e.error === 'aborted' || (e.error === 'no-speech' && hasResult)) return;
+            var messages = {
+                'not-allowed': '麦克风权限未开启。可以在浏览器的站点设置里允许使用麦克风。',
+                'service-not-allowed': '浏览器的语音识别服务不可用。可以试试手机键盘上的听写功能。',
+                'audio-capture': '无法读取麦克风。请检查麦克风是否可用，或是否被其他应用占用。',
+                'no-speech': '没听到声音。可以靠近麦克风再试一次。',
+                network: '语音识别服务连接失败。请检查网络，或改用手机键盘听写。'
+            };
+            appendChatMsg('error', messages[e.error] || '语音识别中断。可以再试一次。');
         };
         recording.onend = function () {
             if (_micRec !== recording) return;
-            var shouldRestart = !micEnding && started;
+            clearTimeout(micTimer);
             _micRec = null;
             setMicVisual('');
-            if (shouldRestart) startMic();
+            if (!micEnding && !hasResult) {
+                appendChatMsg('error', '语音识别结束，没有收到文字。可以重试，或用手机键盘听写。');
+            }
         };
         _micRec = recording;
         micEnding = false;
         setMicVisual('starting');
+        micTimer = setTimeout(function () {
+            if (_micRec !== recording) return;
+            stopMic(true);
+            appendChatMsg('error', '语音识别没有返回文字。请检查麦克风权限，或改用手机键盘听写。');
+        }, 16000);
         recording.start();
-        micHasStarted = true;
     } catch (e) {
+        clearTimeout(micTimer);
         _micRec = null;
         setMicVisual('');
         appendChatMsg('error', '麦克风没能启动。检查一下权限，或再试一次。');
@@ -9049,7 +9102,7 @@ window.kkdw_toggleMic = function () {
         stopMic(false);
     } else {
         if (_micRec) stopMic(true);
-        startMic(micHasStarted);
+        startMic();
     }
 };
 
@@ -9154,9 +9207,13 @@ var _tipEl=null;function showCopyTip(){if(!_tipEl){_tipEl=document.createElement
         function kkdw_init() {
     renderVendorOptions();
     var panel = document.getElementById('chatPanel');
-    if (window.ResizeObserver) new ResizeObserver(fitChatPanel).observe(panel);
-    window.addEventListener('resize', fitChatPanel);
-    if (window.visualViewport) window.visualViewport.addEventListener('resize', fitChatPanel);
+    if (window.ResizeObserver) new ResizeObserver(scheduleChatPanelFit).observe(panel);
+    window.addEventListener('resize', scheduleChatPanelFit);
+    window.visualViewport?.addEventListener('resize', scheduleChatPanelFit);
+    window.visualViewport?.addEventListener('scroll', scheduleChatPanelFit, { passive: true });
+    panel.addEventListener('focusin', scheduleChatPanelFit);
+    panel.addEventListener('focusout', scheduleChatPanelFit);
+    document.getElementById('chatInput').addEventListener('input', function () { stopMic(true); });
     panel.addEventListener('keydown', function (event) {
         var focusedMenu = event.target.closest('.custom-select');
         if (focusedMenu && (event.key === 'ArrowDown' || event.key === 'ArrowUp') && !_savingKey) {
@@ -9249,7 +9306,6 @@ async function probeChatAtStartup() {
         await requestChat(config, [{ role: 'user', content: 'Reply OK.' }], 16, checkTimeout, 'startup', controller);
         if (requestId !== chatRequestId) return;
         setChatStatus('ok', '启动检查通过，聊天可用', requestId);
-        if (window.certLog) window.certLog('小助手启动检测通过。', 'success');
     } catch (error) {
         if (requestId !== chatRequestId) return;
         const message = phase === 'chat'
@@ -9259,7 +9315,9 @@ async function probeChatAtStartup() {
                     : error instanceof TypeError ? '站点的聊天配置暂时无法读取。'
                         : error.message;
         setChatStatus('bad', message, requestId);
-        if (window.certLog) window.certLog('小助手启动检测失败。' + message, 'error');
+        if (window.certLog) {
+            window.certLog('小助手启动检测失败 · ' + String(message || '未知错误').replace(/[。！？.!?]+$/, ''), 'error');
+        }
     } finally {
         if (startupProbe === controller) startupProbe = null;
     }
@@ -9307,6 +9365,105 @@ function runChatAction(e) {
 // kkdw_send / kkdw_saveKey / kkdw_toggleMic / kkdw_detectModel / kkdw_pickVendor /
 // selOptUI / kkdw_toggle 仍然挂在 window 上（事件委托的动作表要调用它们，外部也可能用）。
 // 这里只补一个启动入口。
+/* 聊天窗拖动 */
+(function () {
+    var panel = document.getElementById('chatPanel');
+    var header = document.getElementById('chatHeader');
+
+    /* ---------- 拖动（标题栏） ---------- */
+    if (panel && header) {
+        var sx = 0, sy = 0, ox = 0, oy = 0, dragging = false;
+        function cur() {
+            return {
+                x: parseFloat(panel.style.getPropertyValue('--cp-x')) || 0,
+                y: parseFloat(panel.style.getPropertyValue('--cp-y')) || 0
+            };
+        }
+        /* 用布局位置（left/top）+ offsetWidth 算边界，
+           不要用 getBoundingClientRect：它会受 transform（含正在播放的开场动画）影响，
+           拿它当基准会让窗口在拖动的一瞬间跳一段距离，看起来像"乱跑"。 */
+        function basePos() {
+            var cs = getComputedStyle(panel);
+            return {
+                left: parseFloat(cs.left) || 0,
+                top: parseFloat(cs.top) || 0
+            };
+        }
+        var _bd = null;   /* 拖拽开始时缓存边界，避免每次都 getComputedStyle / offsetWidth causing 抖动 */
+        function calcBounds() {
+            var b = basePos();
+            var w = panel.offsetWidth, h = panel.offsetHeight;
+            var viewport = window.visualViewport;
+            var left = viewport?.offsetLeft ?? 0, top = viewport?.offsetTop ?? 0;
+            var minX = left + 8 - b.left, maxX = left + (viewport?.width ?? innerWidth) - w - 8 - b.left;
+            var minY = top + 8 - b.top, maxY = top + (viewport?.height ?? innerHeight) - h - 8 - b.top;
+            if (maxX < minX) maxX = minX;
+            if (maxY < minY) maxY = minY;
+            _bd = { minX: minX, maxX: maxX, minY: minY, maxY: maxY };
+            return _bd;
+        }
+        function clamp(nx, ny) {
+            var b = _bd || calcBounds();
+            return {
+                x: Math.min(Math.max(nx, b.minX), b.maxX),
+                y: Math.min(Math.max(ny, b.minY), b.maxY)
+            };
+        }
+        var _lastX = 0, _lastY = 0;
+        panel.addEventListener('pointerdown', function (e) {
+            if (e.target.closest && e.target.closest('button, input, textarea, select, a')) return;
+      var _hr = header.getBoundingClientRect();
+      if (e.clientX < _hr.left - 2 || e.clientX > _hr.right + 2 || e.clientY < _hr.top - 2 || e.clientY > _hr.bottom + 2) return; /* 只有标题栏胶囊本身能拖，面板背景一律不拖 */
+            dragging = true;
+            var c = cur();
+            ox = c.x; oy = c.y;
+            sx = e.clientX; sy = e.clientY;
+            calcBounds(); _lastX = ox; _lastY = oy;
+            panel.classList.add('dragging');
+            document.body.style.setProperty('user-select', 'none', 'important');
+            document.documentElement.classList.add('panel-drag');
+            document.documentElement.style.setProperty('cursor', 'grabbing', 'important');
+            document.body.style.setProperty('cursor', 'grabbing', 'important');
+            try { panel.setPointerCapture(e.pointerId); } catch (err) {}
+            e.preventDefault();
+        });
+        panel.addEventListener('pointermove', function (e) {
+            if (!dragging) return;
+            var nx = ox + (e.clientX - sx), ny = oy + (e.clientY - sy);
+            if (Math.abs(nx - _lastX) < 0.5 && Math.abs(ny - _lastY) < 0.5) return;
+            _lastX = nx; _lastY = ny;
+            var p = clamp(nx, ny);
+            panel.style.setProperty('--cp-x', p.x + 'px');
+            panel.style.setProperty('--cp-y', p.y + 'px');
+        });
+        function endDrag() {
+            if (!dragging) return;
+            dragging = false;
+            panel.classList.remove('dragging');
+            document.documentElement.classList.remove('panel-drag');
+            document.body.style.removeProperty('user-select');
+            document.documentElement.style.removeProperty('cursor');
+            document.body.style.removeProperty('cursor');
+            var c = cur();
+            if (Math.abs(c.x - ox) > 0.5 || Math.abs(c.y - oy) > 0.5) {
+                var b = basePos();
+                chatPanelPosition = { left: b.left + c.x, top: b.top + c.y };
+            }
+            scheduleChatPanelFit();
+        }
+        panel.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointerup', endDrag);
+        panel.addEventListener('pointercancel', endDrag);
+        header.addEventListener('dblclick', function (e) {
+            if (e.target.closest && e.target.closest('button')) return;
+            panel.style.setProperty('--cp-x', '0px');
+            panel.style.setProperty('--cp-y', '0px');
+            chatPanelPosition = null;
+            scheduleChatPanelFit();
+        });
+    }
+
+})();
 window.kkdw_init = kkdw_init;
 })();
 </script>
@@ -9496,11 +9653,12 @@ window.kkdw_init = kkdw_init;
     viewport?.addEventListener('resize', refreshOpenMenus);
     viewport?.addEventListener('scroll', refreshOpenMenus, { passive: true });
 
-    // iOS 的浮层可能把单指滑动交给页面。在列表内部接管纵向手势，点选和捏合仍按浏览器默认处理。
+    // iOS 浮层内的单指滑动由列表接管，手指滑到边缘时也不传给页面。
     const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if (!isIOS) return;
     document.querySelectorAll(limitedMenus).forEach(drop => {
+        drop.setAttribute('data-manual-touch-scroll', '');
         let gesture = null;
         drop.addEventListener('touchstart', (event) => {
             const point = event.touches[0];
@@ -9509,12 +9667,12 @@ window.kkdw_init = kkdw_init;
                 : null;
         }, { passive: true });
         drop.addEventListener('touchmove', (event) => {
-            if (!gesture || event.touches.length !== 1 || !event.cancelable) return;
+            if (!gesture || event.touches.length !== 1) return;
             const point = event.touches[0];
             const dy = point.clientY - gesture.y;
             if (!gesture.scrolling && (Math.abs(dy) < 4 || Math.abs(dy) < Math.abs(point.clientX - gesture.x))) return;
             gesture.scrolling = true;
-            event.preventDefault();
+            if (event.cancelable) event.preventDefault();
             drop.scrollTop = gesture.scroll - dy;
         }, { passive: false });
         const reset = () => { gesture = null; };
@@ -9610,108 +9768,6 @@ window.kkdw_init = kkdw_init;
 </script>
 
 <script>
-/* 聊天窗拖动 */
-(function () {
-    var panel = document.getElementById('chatPanel');
-    var header = document.getElementById('chatHeader');
-
-    /* ---------- 拖动（标题栏） ---------- */
-    if (panel && header) {
-        var sx = 0, sy = 0, ox = 0, oy = 0, dragging = false;
-        function cur() {
-            var cs = getComputedStyle(panel);
-            return {
-                x: parseFloat(panel.style.getPropertyValue('--cp-x')) || 0,
-                y: parseFloat(panel.style.getPropertyValue('--cp-y')) || 0
-            };
-        }
-        /* 用布局位置（left/top）+ offsetWidth 算边界，
-           不要用 getBoundingClientRect：它会受 transform（含正在播放的开场动画）影响，
-           拿它当基准会让窗口在拖动的一瞬间跳一段距离，看起来像"乱跑"。 */
-        function basePos() {
-            var cs = getComputedStyle(panel);
-            return {
-                left: parseFloat(cs.left) || 0,
-                top: parseFloat(cs.top) || 0
-            };
-        }
-        var _bd = null;   /* 拖拽开始时缓存边界，避免每次都 getComputedStyle / offsetWidth causing 抖动 */
-        function calcBounds() {
-            var b = basePos();
-            var w = panel.offsetWidth, h = panel.offsetHeight;
-            var minX = 8 - b.left, maxX = window.innerWidth - w - 8 - b.left;
-            var minY = 8 - b.top,  maxY = window.innerHeight - h - 8 - b.top;
-            if (maxX < minX) maxX = minX;
-            if (maxY < minY) maxY = minY;
-            _bd = { minX: minX, maxX: maxX, minY: minY, maxY: maxY };
-            return _bd;
-        }
-        function clamp(nx, ny) {
-            var b = _bd || calcBounds();
-            return {
-                x: Math.min(Math.max(nx, b.minX), b.maxX),
-                y: Math.min(Math.max(ny, b.minY), b.maxY)
-            };
-        }
-        var _lastX = 0, _lastY = 0;
-        panel.addEventListener('pointerdown', function (e) {
-            if (e.target.closest && e.target.closest('button, input, textarea, select, a')) return;
-      var _hr = header.getBoundingClientRect();
-      if (e.clientX < _hr.left - 2 || e.clientX > _hr.right + 2 || e.clientY < _hr.top - 2 || e.clientY > _hr.bottom + 2) return; /* 只有标题栏胶囊本身能拖，面板背景一律不拖 */
-            dragging = true;
-            var c = cur();
-            ox = c.x; oy = c.y;
-            sx = e.clientX; sy = e.clientY;
-            calcBounds(); _lastX = ox; _lastY = oy;
-            panel.classList.add('dragging');
-            document.body.style.setProperty('user-select', 'none', 'important');
-            document.documentElement.classList.add('panel-drag');
-            document.documentElement.style.setProperty('cursor', 'grabbing', 'important');
-            document.body.style.setProperty('cursor', 'grabbing', 'important');
-            try { panel.setPointerCapture(e.pointerId); } catch (err) {}
-            e.preventDefault();
-        });
-        panel.addEventListener('pointermove', function (e) {
-            if (!dragging) return;
-            var nx = ox + (e.clientX - sx), ny = oy + (e.clientY - sy);
-            if (Math.abs(nx - _lastX) < 0.5 && Math.abs(ny - _lastY) < 0.5) return;
-            _lastX = nx; _lastY = ny;
-            var p = clamp(nx, ny);
-            panel.style.setProperty('--cp-x', p.x + 'px');
-            panel.style.setProperty('--cp-y', p.y + 'px');
-        });
-        function endDrag() {
-            if (!dragging) return;
-            dragging = false;
-            panel.classList.remove('dragging');
-            document.documentElement.classList.remove('panel-drag');
-            document.body.style.removeProperty('user-select');
-            document.documentElement.style.removeProperty('cursor');
-            document.body.style.removeProperty('cursor');
-            var c = cur();
-            if (Math.abs(c.x) > 0.5 || Math.abs(c.y) > 0.5) panel.setAttribute('data-cp-moved', '1');
-        }
-        panel.addEventListener('pointerup', endDrag);
-        window.addEventListener('pointerup', endDrag);
-        panel.addEventListener('pointercancel', endDrag);
-        header.addEventListener('dblclick', function (e) {
-            if (e.target.closest && e.target.closest('button')) return;
-            panel.style.setProperty('--cp-x', '0px');
-            panel.style.setProperty('--cp-y', '0px');
-        });
-        window.addEventListener('resize', function () {
-            if (!panel.classList.contains('open')) return;
-            calcBounds();
-            var c = cur(), p = clamp(c.x, c.y);
-            panel.style.setProperty('--cp-x', p.x + 'px');
-            panel.style.setProperty('--cp-y', p.y + 'px');
-        });
-    }
-
-})();
-</script>
-
-<script>
 /* 等手机缩放稳定后再补画预览，不触发其它窗口 resize 处理。 */
 (function () {
     var vv = window.visualViewport;
@@ -9722,6 +9778,7 @@ window.kkdw_init = kkdw_init;
     if (!vv) return;
 
     var bottomPinned = false, bottomFrame = 0;
+    var chatPanel = document.getElementById('chatPanel');
     var previousViewportHeight = 0, previousViewportTop = 0;
 
     function isNearPageBottom(scroller) {
@@ -9741,7 +9798,7 @@ window.kkdw_init = kkdw_init;
         var layoutHeight = Math.max(window.innerHeight, root.clientHeight);
         var covered = Math.max(0, layoutHeight - vv.height - vv.offsetTop);
         var editing = document.activeElement?.matches('textarea, input, [contenteditable="true"]');
-        if (editing && covered > Math.max(115, layoutHeight * .24)) {
+        if (chatPanel.classList.contains('open') || (editing && covered > Math.max(115, layoutHeight * .24))) {
             // 键盘占用的高度交给浏览器，避免编辑时把页面滚到日志区。
             bottomPinned = false;
             cancelAnimationFrame(bottomFrame);
@@ -9764,7 +9821,8 @@ window.kkdw_init = kkdw_init;
             cancelAnimationFrame(bottomFrame);
             bottomFrame = requestAnimationFrame(function () {
                 bottomFrame = 0;
-                if (!bottomPinned || paused || Math.abs(vv.scale - 1) > 0.02) return;
+                if (!bottomPinned || paused || chatPanel.classList.contains('open') ||
+                    Math.abs(vv.scale - 1) > 0.02) return;
                 window.scrollTo({ top: scroller.scrollHeight, behavior: 'instant' });
             });
         }
