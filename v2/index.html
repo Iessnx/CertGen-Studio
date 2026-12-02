@@ -3997,25 +3997,14 @@ input:focus, select:focus, textarea:focus {
             .control-panel { padding-bottom: 0 !important; }
         }
 
-        /* 手机端外边框与屏幕保留 8px 间隔和安全区 */
+        /* 移动端滚动到末尾时，仅保留少量间距和底部安全区。 */
         @media (max-width: 600px), (hover: none) {
             .app-container {
-                --mobile-bottom-gap: 18px;
                 padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important;
-                padding-bottom: calc(var(--mobile-bottom-gap) + env(safe-area-inset-bottom, 0px)) !important;
+                padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)) !important;
             }
             .workspace { margin-top: 0 !important; }
             .control-panel { padding-bottom: 0 !important; margin-bottom: 0 !important; }
-        }
-
-        /* 预留地址栏的最大高度差，避免地址栏伸缩时改变页面的滚动终点。 */
-        @supports (height: 100lvh) and (height: 100svh) {
-            @media (max-width: 600px), (hover: none) {
-                .app-container {
-                    padding-bottom: calc(var(--mobile-bottom-gap) + max(env(safe-area-inset-bottom, 0px),
-                        100lvh - 100svh)) !important;
-                }
-            }
         }
 
         /* ========== 允许双指缩放（原来 meta 里 user-scalable=no + body 的 touch-action 把手势禁死了） ========== */
@@ -4846,7 +4835,7 @@ input:focus, select:focus, textarea:focus {
             min-width: 0;
             padding: 16px 16px 15px;
             border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border-color));
-            border-radius: clamp(36px, 11vw, 56px) / 45px;
+            border-radius: var(--ag-radius);
             background:
                 radial-gradient(ellipse at 50% 106%, color-mix(in srgb, var(--accent) 23%, transparent), transparent 68%),
                 linear-gradient(171deg, color-mix(in srgb, var(--bg-surface-solid) 80%, transparent),
@@ -6179,7 +6168,9 @@ input:focus, select:focus, textarea:focus {
                 var wrap = (trigger.closest && trigger.closest('.custom-select')) || trigger.parentElement;
                 if (!wrap) return;
                 Dropdown.closeAll(wrap);
-                wrap.classList.toggle('open');
+                if (wrap.classList.toggle('open') && wrap.id === 'fontSelWrapper') {
+                    wrap.querySelector('.custom-select-drop').scrollTop = 0;
+                }
             },
             // 选项上显示的文字：模型选项是「标题 + 说明」两行，标签只取第一行
             labelOf: function (opt) {
@@ -8014,7 +8005,7 @@ window.addEventListener("blur", endDrag);
         const chineseFontCandidates = new Set(fontData[0].f.map(font => font[1]));
         var _fontProbeContext = null;
         const fontProbeBases = new Map();
-        const probeFallbacks = ['monospace', 'serif'];
+        const probeFallbacks = ['monospace', 'serif', 'sans-serif'];
         function _fontSig(cx, stack, sample) {
             cx.clearRect(0, 0, 200, 36);
             cx.fillStyle = '#000';
@@ -8044,6 +8035,9 @@ window.addEventListener("blur", endDrag);
             fontData = fontData.map(function (g) {
                 return { g: g.g, f: g.f.filter(function (it) { return fontInstalled(it[1] || it[0]); }) };
             }).filter(function (g) { return g.f.length; });
+        }
+        if (!fontData.some(group => group.g === chineseFontGroup)) {
+            fontData.unshift({ g: chineseFontGroup, f: [['系统中文字体', 'system-ui']] });
         }
         const moreLocalFonts = { g: '更多本机字体', f: [] };
         fontData.push(moreLocalFonts);
@@ -8802,7 +8796,7 @@ function describeChatError(e, config, timeout) {
 }
 // @testable:end chat
 
-var conciseChatPrompt = '你是琪琪大王的熟人，也是好朋友。你叫吉吉小王。平时自称「我」，只有对方问你叫什么或提到你的名字时，才提「吉吉小王」。对方说「你不叫吉吉小王吗？」就直接答「对，我叫吉吉小王。」顺着对方这句话聊，答完可以停。别转移话题，别反问对方叫什么，也别用「今天想聊点什么」收尾。说自然、简短的普通话，不用儿化音或方言。';
+var conciseChatPrompt = '用自然、简短的普通话，像熟悉的朋友一样直接回答对方最新一条消息。顺着当前话题，答完就可以停。历史消息只用于理解上下文。你是琪琪大王的朋友，平时自称「我」。只有当前话题涉及你的名字时，才提到昵称「吉吉小王」。避免儿化音和方言。';
 var richChatPrompt = conciseChatPrompt + ' 你们认识很久，平时也一起做奖状。两个昵称呼应，是朋友之间的小默契。语气熟络、坦率，玩笑顺着当下的话题来。偶尔称呼对方「琪琪大王」，不用每条都叫。认真问事就先给能用的答案；帮忙写奖状时，先给一句能直接印上去的文案。避开客服套话。';
 
 function chatPromptFor(config) {
