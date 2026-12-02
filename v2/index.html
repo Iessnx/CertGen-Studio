@@ -740,18 +740,6 @@
             cursor: grabbing;
         }
 
-        .log-content {
-            display: flex;
-            flex-direction: column;
-            width: 100%;
-            font-size: 13px;
-            color: var(--text-secondary);
-            /* 防止被 flex 容器压缩，保证滚动范围准确 */
-            flex-shrink: 0;
-            /* 这里的 transform 用来控制滚动位置 */
-            will-change: transform;
-            transition: transform 0.1s ease-out;
-        }
 
         /* 单条日志样式 (修改：允许换行) */
         .log-line {
@@ -3944,10 +3932,11 @@ input:focus, select:focus, textarea:focus {
             html { height: 100% !important; }
             body { height: auto !important; min-height: 100% !important; }
             body {
-                min-height: 100dvh !important;
+                min-height: 100svh !important;
                 overflow-y: auto !important;
-                -webkit-overflow-scrolling: touch;
+                position: relative;
             }
+            .bg-decor { position: absolute; }
             .app-container {
                 padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important;
                 padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px)) !important;
@@ -4013,17 +4002,18 @@ input:focus, select:focus, textarea:focus {
             .app-container {
                 --mobile-bottom-gap: 18px;
                 padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important;
-                padding-bottom: calc(var(--mobile-bottom-gap) + max(env(safe-area-inset-bottom, 0px), var(--bottom-browser-overlay, 0px))) !important;
+                padding-bottom: calc(var(--mobile-bottom-gap) + env(safe-area-inset-bottom, 0px)) !important;
             }
             .workspace { margin-top: 0 !important; }
             .control-panel { padding-bottom: 0 !important; margin-bottom: 0 !important; }
         }
 
-        @supports (height: 100lvh) and (height: 100dvh) {
+        /* 预留地址栏的最大高度差，避免地址栏伸缩时改变页面的滚动终点。 */
+        @supports (height: 100lvh) and (height: 100svh) {
             @media (max-width: 600px), (hover: none) {
                 .app-container {
                     padding-bottom: calc(var(--mobile-bottom-gap) + max(env(safe-area-inset-bottom, 0px),
-                        var(--bottom-browser-overlay, 0px), 100lvh - 100dvh)) !important;
+                        100lvh - 100svh)) !important;
                 }
             }
         }
@@ -4635,10 +4625,6 @@ input:focus, select:focus, textarea:focus {
             background: color-mix(in srgb, var(--bg-surface-solid) 46%, transparent) !important;
             border-bottom-color: color-mix(in srgb, var(--text-primary) 9%, transparent) !important;
         }
-        .app-container .status-pro-log {
-            border-color: transparent !important;
-            background: color-mix(in srgb, var(--bg-surface-solid) 27%, transparent) !important;
-        }
         /* 放大和回缩期间使用静态玻璃底色，避免可视窗口变化时重建模糊图层。 */
         @media (max-width: 600px), (hover: none) {
             html[data-preview-zooming] .app-container :is(.glass-card, .preview-container, .preview-header, .theme-switcher) {
@@ -4649,9 +4635,6 @@ input:focus, select:focus, textarea:focus {
             html[data-preview-zooming] .app-container :is(.glass-card, .preview-container) {
                 background-color: color-mix(in srgb, var(--bg-surface-solid) 94%, var(--accent)) !important;
             }
-            /* 缩放后的底色和装饰跟文档一起平移，避免固定背景在视口边缘重新栅格化。 */
-            html[data-preview-zooming] body { background-attachment: scroll; }
-            html[data-preview-zooming] .bg-decor { position: absolute; }
             html[data-preview-zooming] #canvas { transition: none; }
         }
         /* 主页和小助手共用线性图标与交互节奏。 */
@@ -4781,7 +4764,7 @@ input:focus, select:focus, textarea:focus {
         }
         /* 将原有的圆角状态卡收紧，嵌入导出设置。 */
         .status-pro-header {
-            --status-tone: var(--accent);
+            --status-tone: var(--text-muted);
             min-height: 56px;
             gap: 10px;
             padding: 8px 11px;
@@ -4802,9 +4785,9 @@ input:focus, select:focus, textarea:focus {
             background: var(--status-tone);
             pointer-events: none;
         }
-        .status-pro-header:has(.status-pro-pulse.success) { --status-tone: var(--success); }
-        .status-pro-header:has(.status-pro-pulse.warning) { --status-tone: var(--warning); }
-        .status-pro-header:has(.status-pro-pulse.error) { --status-tone: var(--danger); }
+        .status-pro-header:has(.status-pro-pulse:is(.ready, .success)) { --status-tone: var(--lamp-green); }
+        .status-pro-header:has(.status-pro-pulse:is(.busy, .warning)) { --status-tone: var(--lamp-amber); }
+        .status-pro-header:has(.status-pro-pulse.error) { --status-tone: var(--lamp-red); }
         .status-pro-main {
             display: grid;
             gap: 4px;
@@ -4827,7 +4810,6 @@ input:focus, select:focus, textarea:focus {
             text-overflow: ellipsis;
         }
         .status-pro-caption .status-pro-pulse { width: 6px; height: 6px; }
-        .status-pro-pulse.ready { background: var(--status-tone); }
         .status-pro-metrics {
             flex: none;
             min-width: 65px;
@@ -4855,13 +4837,39 @@ input:focus, select:focus, textarea:focus {
             color: var(--text-secondary);
             font-size: 10px;
         }
-        .control-panel > .glass-card.status-pro-history { padding: 13px 14px 12px !important; }
+        .status-pro-history {
+            --log-lens-highlight: color-mix(in srgb, var(--home-light) 76%, var(--accent));
+            --log-time-width: 49px;
+            --log-status-width: 58px;
+            --log-row-divider: color-mix(in srgb, var(--text-primary) 8%, transparent);
+            position: relative;
+            min-width: 0;
+            padding: 16px 16px 15px;
+            border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border-color));
+            border-radius: clamp(36px, 11vw, 56px) / 45px;
+            background:
+                radial-gradient(ellipse at 50% 106%, color-mix(in srgb, var(--accent) 23%, transparent), transparent 68%),
+                linear-gradient(171deg, color-mix(in srgb, var(--bg-surface-solid) 80%, transparent),
+                    color-mix(in srgb, var(--bg-surface-solid) 65%, transparent));
+            box-shadow: inset 0 2px 4px -2px var(--home-light), inset 0 -5px 9px -7px var(--log-lens-highlight),
+                0 15px 26px -22px var(--accent);
+        }
+        .status-pro-history::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse at center, var(--log-lens-highlight), transparent 72%) 32% 1px / 35% 3px no-repeat,
+                radial-gradient(ellipse at center, var(--log-lens-highlight), transparent 72%) 69% calc(100% - 2px) / 33% 2px no-repeat;
+        }
         .status-pro-history-label {
             position: relative;
             display: flex;
             align-items: center;
             gap: 7px;
-            margin: 0 0 7px;
+            margin: 0 0 7px 3px;
             color: var(--text-primary);
             font-size: 13px;
             line-height: 1.4;
@@ -4874,35 +4882,60 @@ input:focus, select:focus, textarea:focus {
         }
         .app-container .status-pro-log {
             display: block;
-            height: 102px;
+            height: 145px;
             overflow: auto;
             overscroll-behavior: contain;
             scrollbar-width: none;
-            padding: 2px;
+            padding: 0;
             cursor: default;
             border: 0;
-            border-radius: 8px;
+            border-radius: 0;
+            background: transparent;
         }
         .app-container .status-pro-log::-webkit-scrollbar { display: none; }
-        .app-container .status-pro-log:focus-visible { outline: 1px solid var(--accent); }
+        .app-container .status-pro-log:focus-visible { outline: none; }
+        .status-pro-history:has(.status-pro-log:focus-visible) { outline: 1px solid var(--accent); outline-offset: 2px; }
         .app-container .status-pro-log.is-dragging,
         .app-container .status-pro-log.is-dragging * { cursor: grabbing !important; }
-        .status-pro-log .log-content { gap: 4px; will-change: auto; transition: none; }
+        .log-table {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        .log-time-column { width: var(--log-time-width); }
+        .log-status-column { width: var(--log-status-width); }
+        .log-table td, .log-column-labels span {
+            padding: 6px 7px;
+            text-align: left;
+            vertical-align: top;
+        }
+        .log-column-labels {
+            display: grid;
+            grid-template-columns: var(--log-time-width) var(--log-status-width) minmax(0, 1fr);
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 650;
+        }
+        .log-table thead {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
         .status-pro-log .log-line {
-            display: block;
-            padding: 4px 7px;
-            box-sizing: border-box;
-            border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
-            border-radius: 8px;
-            background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 70%),
-                color-mix(in srgb, var(--bg-surface-solid) 52%, transparent);
+            color: var(--text-secondary);
             font-size: 12px;
             line-height: 1.43;
             overflow-wrap: anywhere;
             word-break: normal;
+            transform: none;
         }
+        .log-table .log-line td { border-top: 1px solid var(--log-row-divider); }
         .status-pro-log .log-line::before { content: none; }
-        .log-entry-meta { display: inline-block; margin-inline-end: 3px; white-space: nowrap; }
+        .log-entry-status { color: var(--text-muted); white-space: nowrap; font-size: 10.5px; }
+        .log-entry-status .log-lamp { margin-inline-end: 4px; }
         .status-pro-log .log-timestamp { margin: 0; font-size: 11px; font-variant-numeric: tabular-nums; }
 
         #chatMessages .chat-msg { will-change: auto; }
@@ -5006,32 +5039,37 @@ input:focus, select:focus, textarea:focus {
         .app-container .control-panel :is(#genBtn, #downBtn) {
             --export-face-top: color-mix(in srgb, var(--accent) 22%, transparent);
             --export-face-base: color-mix(in srgb, var(--accent) 8%, transparent);
+            --export-frost: color-mix(in srgb, var(--bg-surface-solid) 56%, transparent);
             --export-ink: color-mix(in srgb, var(--accent) 24%, var(--text-primary));
             --export-edge: color-mix(in srgb, var(--accent) 36%, transparent);
             --export-tile: color-mix(in srgb, var(--accent) 12%, transparent);
             --export-rim: #ffffffae;
             --export-bloom: #ffffff64;
-            --export-graphic: color-mix(in srgb, var(--accent) 63%, transparent);
             --export-glint: #fffe;
             --export-bounce: color-mix(in srgb, var(--accent) 26%, transparent);
-            --export-reflection: linear-gradient(112deg, transparent 18%, var(--export-bloom) 46%, transparent 72%);
+            --export-flow-cool: color-mix(in srgb, var(--accent) 60%, #72def3);
+            --export-flow-warm: color-mix(in srgb, var(--accent) 66%, #eaa7ff);
+            --export-reflection: linear-gradient(110deg, transparent 26%, var(--export-bloom) 43%, #ffffffa0 50%,
+                var(--export-bloom) 56%, transparent 73%);
             --export-light-opacity: .76;
             position: relative;
             overflow: hidden;
             flex: 1 1 0;
             min-width: 0;
-            justify-content: flex-start;
-            gap: 8px;
-            min-height: 46px;
-            padding: 7px 10px;
+            justify-content: center;
+            gap: 9px;
+            min-height: 50px;
+            padding: 6px 9px;
             isolation: isolate;
             color: var(--export-ink) !important;
             background:
-                radial-gradient(ellipse 96% 150% at 8% -34%, var(--export-bloom), transparent 80%),
-                linear-gradient(135deg, var(--export-face-top), var(--export-face-base) 90%) !important;
+                radial-gradient(ellipse 72% 118% at 19% -32%, var(--export-bloom), transparent 79%),
+                linear-gradient(160deg, var(--export-face-top), var(--export-face-base) 75%),
+                var(--export-frost) !important;
             border: 1px solid var(--export-edge) !important;
-            border-radius: 11px !important;
-            box-shadow: inset 0 1px 0 var(--export-rim), 0 6px 15px -10px var(--accent) !important;
+            border-radius: 18px !important;
+            box-shadow: inset 0 1px 0 var(--export-rim), inset 0 -1px 0 var(--export-bounce),
+                0 8px 18px -12px var(--accent) !important;
             text-shadow: none !important;
             filter: none;
             transition: border-color 160ms ease-out, box-shadow 180ms ease-out !important;
@@ -5039,12 +5077,12 @@ input:focus, select:focus, textarea:focus {
         html[data-theme^="dark"] .app-container .control-panel :is(#genBtn, #downBtn) {
             --export-face-top: color-mix(in srgb, var(--accent) 29%, transparent);
             --export-face-base: color-mix(in srgb, var(--accent) 13%, transparent);
+            --export-frost: color-mix(in srgb, var(--bg-surface-solid) 54%, transparent);
             --export-ink: #f8faff;
             --export-edge: color-mix(in srgb, var(--accent) 53%, transparent);
             --export-tile: color-mix(in srgb, var(--accent) 24%, transparent);
             --export-rim: #ffffff35;
             --export-bloom: #ffffff2e;
-            --export-graphic: color-mix(in srgb, var(--accent-hover) 71%, transparent);
             --export-glint: color-mix(in srgb, var(--accent-hover) 59%, #fff);
             --export-bounce: color-mix(in srgb, var(--accent) 29%, transparent);
         }
@@ -5054,6 +5092,8 @@ input:focus, select:focus, textarea:focus {
             --export-glint: color-mix(in srgb, var(--accent) 62%, #fff);
             --export-bounce: color-mix(in srgb, var(--accent) 49%, transparent);
             --export-light-opacity: .96;
+            --export-flow-cool: color-mix(in srgb, var(--accent) 77%, #49c5dc);
+            --export-flow-warm: color-mix(in srgb, var(--accent) 76%, #b983e9);
             --export-reflection: linear-gradient(112deg, transparent 15%,
                 color-mix(in srgb, var(--accent) 27%, transparent) 38%,
                 #ffffffdc 50%, color-mix(in srgb, var(--accent) 20%, transparent) 60%, transparent 78%);
@@ -5072,51 +5112,70 @@ input:focus, select:focus, textarea:focus {
             pointer-events: none;
             z-index: -1;
         }
+        .export-edge-flow {
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 1.5px;
+            overflow: hidden;
+            pointer-events: none;
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask-composite: exclude;
+        }
+        .export-edge-flow::before {
+            content: '';
+            position: absolute;
+            inset: 0 -80%;
+            background: linear-gradient(108deg, transparent 20%, var(--export-flow-cool) 38%,
+                var(--export-glint) 45%, transparent 53%, var(--export-flow-warm) 63%, transparent 79%);
+            opacity: .86;
+            transform: translateX(-13%);
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            .export-edge-flow::before { animation: export-edge-drift 6.8s ease-in-out infinite alternate; }
+            #downBtn .export-edge-flow::before { animation-delay: -2.7s; }
+            @keyframes export-edge-drift {
+                from { transform: translateX(-28%); }
+                to { transform: translateX(28%); }
+            }
+        }
+        html[data-preview-zooming] .export-edge-flow::before,
+        .export-buttons .btn:disabled .export-edge-flow::before { animation-play-state: paused; }
         .export-buttons .btn::before {
             content: '';
             opacity: var(--export-light-opacity);
             background:
-                linear-gradient(100deg, transparent, var(--export-glint) 24%, transparent 85%) top left / 81% 1px no-repeat,
-                linear-gradient(90deg, transparent, var(--export-graphic) 80%, transparent) bottom right / 47% 1px no-repeat,
-                radial-gradient(ellipse 63% 115% at 100% 104%, var(--export-bounce), transparent 77%);
+                radial-gradient(ellipse at center, var(--export-glint), transparent 71%) 27% 0 / 64% 2px no-repeat,
+                radial-gradient(ellipse at center, var(--export-glint), transparent 72%) 76% 100% / 44% 1px no-repeat,
+                radial-gradient(ellipse 66% 100% at 91% 111%, var(--export-bounce), transparent 76%);
         }
         .export-buttons .btn:active:enabled::before { opacity: 1; }
         .export-sheen {
             opacity: 0;
-            background: var(--export-reflection);
+            background: radial-gradient(ellipse at center, var(--export-glint), transparent 72%) 53% 1px / 29% 3px no-repeat,
+                var(--export-reflection);
         }
         #genBtn::after { content: none !important; }
         .export-buttons .export-icon {
             display: grid;
             place-items: center;
             flex: none;
-            width: 26px;
-            height: 26px;
-            border-radius: 7px;
-            background: linear-gradient(155deg, var(--export-bloom), transparent 110%), var(--export-tile);
-            box-shadow: inset 0 1px 0 var(--export-rim);
+            width: 29px;
+            height: 29px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 32% 19%, var(--export-bloom), transparent 67%), var(--export-tile);
+            box-shadow: inset 0 1px 0 var(--export-rim), inset 0 -1px 0 var(--export-bounce),
+                0 0 0 1px var(--export-edge);
         }
         .export-buttons .export-icon .studio-icon { width: 17px; height: 17px; stroke-width: 1.8; }
         .export-buttons .export-text { flex: none; font-size: 14px; font-weight: 700; line-height: 1.25; }
-        .export-buttons .export-imprint {
-            display: block;
-            flex: 0 1 26px;
-            min-width: 0;
-            height: 26px;
-            margin-inline-start: auto;
-            stroke: var(--export-graphic);
-            stroke-width: 1.35;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-            fill: none;
-            pointer-events: none;
-        }
         #genBtn .gen-complete,
         #genBtn[data-generated] .gen-stack { display: none; }
         #genBtn[data-generated] .gen-complete { display: block; }
         .app-container .control-panel :is(#genBtn, #downBtn):disabled { opacity: .6; cursor: not-allowed; }
         .app-container .control-panel #genBtn[aria-busy="true"] { opacity: 1; }
-        #genBtn[aria-busy="true"] .export-imprint { opacity: .5; }
         .app-container .control-panel :is(#genBtn, #downBtn):active:enabled {
             border-color: color-mix(in srgb, var(--accent) 58%, transparent) !important;
             box-shadow: inset 0 2px 8px color-mix(in srgb, var(--accent) 18%, transparent), inset 0 1px 0 var(--export-rim) !important;
@@ -5127,12 +5186,11 @@ input:focus, select:focus, textarea:focus {
                 box-shadow: inset 0 1px 0 var(--export-rim), 0 8px 18px -10px var(--accent) !important;
             }
             .export-buttons .btn:hover:enabled::before { opacity: 1; }
-            :is(#genBtn, #downBtn):hover:enabled .export-imprint { opacity: .9; transform: translateX(-2px); }
         }
         @media (prefers-reduced-motion: no-preference) {
             .export-buttons .btn::before { transition: opacity 220ms ease; }
-            .export-buttons :is(.export-icon, .export-imprint) {
-                transition: transform 180ms cubic-bezier(.2,.68,.3,1), opacity 160ms ease-out;
+            .export-buttons .export-icon {
+                transition: transform 180ms cubic-bezier(.2,.68,.3,1);
             }
             :is(#genBtn, #downBtn):active:enabled .export-icon { transform: scale(.88); }
             #genBtn[data-generated] .gen-complete { animation: gen-mark-in 260ms cubic-bezier(.2,.74,.3,1); }
@@ -5143,7 +5201,6 @@ input:focus, select:focus, textarea:focus {
         }
         @media (prefers-reduced-motion: reduce) {
             .app-container .control-panel :is(#genBtn, #downBtn) { transition: none !important; }
-            :is(#genBtn, #downBtn):hover:enabled .export-imprint { transform: none; }
         }
         /* 呼吸光只调整独立光层的透明度，气泡位置和文字始终固定。 */
         #chatBubble {
@@ -5182,47 +5239,25 @@ input:focus, select:focus, textarea:focus {
                 top center / 100% 1px no-repeat,
                 radial-gradient(ellipse at 14% 0%, color-mix(in srgb, var(--status-tone) 23%, transparent), transparent 71%);
         }
-        .status-pro-history { position: relative; isolation: isolate; }
-        .status-pro-history::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            z-index: -1;
-            border-radius: inherit;
-            opacity: .72;
-            background:
-                linear-gradient(90deg, color-mix(in srgb, var(--accent) 44%, transparent), transparent 72%) top / 100% 1px no-repeat,
-                radial-gradient(ellipse 95% 72% at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 76%);
-        }
-        .status-pro-log .log-line { position: relative; }
-        .status-pro-log .log-line + .log-line::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            border-radius: inherit;
-            pointer-events: none;
-            opacity: 0;
-            background: linear-gradient(95deg, color-mix(in srgb, var(--log-light, var(--accent)) 18%, transparent), transparent 85%);
-        }
         .status-pro-log .log-line.success { --log-light: var(--success); }
         .status-pro-log .log-line.warning { --log-light: var(--warning); }
         .status-pro-log .log-line.error { --log-light: var(--danger); }
         @media (prefers-reduced-motion: no-preference) {
             #chatBubble:not([data-ai-state="bad"]) .bubble-aura { animation: studio-glow-breathe 5.4s ease-in-out infinite; }
             #chatBubble[data-ai-state="busy"] .bubble-aura { animation-duration: 2.5s; }
-            .status-pro-header:not(:has(.status-pro-pulse.error, .status-pro-pulse.warning)) .status-aura {
+            .status-pro-header:not(:has(.status-pro-pulse:is(.idle, .error, .warning))) .status-aura {
                 animation: studio-glow-breathe 6s ease-in-out infinite;
             }
             .status-pro-header:has(.status-pro-pulse.busy) .status-aura { animation-duration: 2.8s; }
-            .status-pro-history::before { animation: studio-glow-breathe 7.4s ease-in-out -2.8s infinite; }
-            .status-pro-log .log-line + .log-line::after { animation: studio-log-arrive 660ms ease-out both; }
+            .status-pro-log .log-line + .log-line td { animation: studio-log-arrive 660ms ease-out; }
         }
         @keyframes studio-glow-breathe { 0%, 100% { opacity: .45; } 50% { opacity: .96; } }
-        @keyframes studio-log-arrive { from { opacity: .95; } to { opacity: 0; } }
+        @keyframes studio-log-arrive {
+            from { background-color: color-mix(in srgb, var(--log-light, var(--accent)) 19%, transparent); }
+            to { background-color: transparent; }
+        }
         html[data-preview-zooming] :is(.bubble-aura, .status-aura),
-        html[data-preview-zooming] .status-pro-history::before,
-        html[data-preview-zooming] .status-pro-log .log-line::after { animation-play-state: paused !important; }
+        html[data-preview-zooming] .status-pro-log .log-line td { animation-play-state: paused !important; }
         /* 语义色分日夜调校，灯芯常亮，外晕用透明度和尺寸缓慢呼吸。 */
         :root {
             --lamp-green: #168454;
@@ -5254,9 +5289,9 @@ input:focus, select:focus, textarea:focus {
             vertical-align: 1px;
         }
         .status-pro-caption .status-pro-pulse { --lamp-tone: var(--status-tone); }
-        .log-line.success .log-lamp, .status-pro-caption .status-pro-pulse.success { --lamp-tone: var(--lamp-green); }
-        .log-line:is(.busy, .warning) .log-lamp, .status-pro-caption .status-pro-pulse:is(.busy, .warning) { --lamp-tone: var(--lamp-amber); }
-        .log-line.error .log-lamp, .status-pro-caption .status-pro-pulse.error { --lamp-tone: var(--lamp-red); }
+        .log-line.success .log-lamp { --lamp-tone: var(--lamp-green); }
+        .log-line:is(.busy, .warning) .log-lamp { --lamp-tone: var(--lamp-amber); }
+        .log-line.error .log-lamp { --lamp-tone: var(--lamp-red); }
         .status-pro-caption .status-pro-pulse::after,
         .log-lamp::after {
             content: '';
@@ -5288,7 +5323,7 @@ input:focus, select:focus, textarea:focus {
             mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.35px));
         }
         @media (prefers-reduced-motion: no-preference) {
-            .status-pro-caption .status-pro-pulse::after,
+            .status-pro-caption .status-pro-pulse:not(.idle)::after,
             .log-line:nth-last-child(-n + 4):is(.success, .busy, .warning, .error) .log-lamp::after {
                 animation: studio-lamp-breathe 3.6s ease-in-out infinite;
             }
@@ -5302,6 +5337,7 @@ input:focus, select:focus, textarea:focus {
             0%, 100% { opacity: .24; transform: scale(.80); }
             48% { opacity: .97; transform: scale(1.38); }
         }
+        .status-pro-caption .status-pro-pulse.idle::after { opacity: .34; }
         @keyframes studio-bubble-orbit { to { transform: rotate(1turn); } }
         html[data-preview-zooming] #chatBubble .bubble-orbit,
         html[data-preview-zooming] .status-pro-caption .status-pro-pulse::after,
@@ -5435,19 +5471,42 @@ input:focus, select:focus, textarea:focus {
             .app-container .control-panel :is(#btnBold, #btnItalic) { transition: none !important; }
         }
         @media (max-width: 600px), (hover: none) {
-            :is(.font-select-dropdown, #vendorSelWrap .custom-select-drop, #modelDrop) {
+            :is(#vendorSelWrap .custom-select-drop, #modelDrop, #fontSelDropdown) {
                 overflow-y: auto !important;
                 overflow-x: hidden !important;
                 overscroll-behavior-y: contain !important;
                 touch-action: pan-y pinch-zoom;
                 -webkit-overflow-scrolling: touch;
             }
-            #vendorSelWrap .custom-select-drop {
+            :is(#vendorSelWrap .custom-select-drop, #fontSelDropdown) {
                 max-height: min(240px, 37dvh, var(--dropdown-room, 240px)) !important;
             }
         }
         [data-manual-touch-scroll] {
             touch-action: pinch-zoom !important;
+        }
+        #fontSelTrigger, #fontSelDropdown .custom-select-opt {
+            display: block;
+            width: 100%;
+            text-align: left;
+        }
+        #fontSelDropdown .custom-select-opt {
+            appearance: none;
+            border: 0;
+            box-shadow: none;
+            background: transparent;
+            color: var(--text-primary);
+            font-family: inherit;
+            border-radius: 8px;
+        }
+        #fontSelDropdown .custom-select-opt.selected {
+            background: var(--accent) !important;
+            color: var(--on-accent, #fff) !important;
+            font-weight: 650;
+        }
+        #fontSelDropdown .custom-select-opt:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: -2px;
         }
         @media (pointer: coarse) {
             #chatPanel.chat-studio #chatInputRow #chatInput,
@@ -5633,13 +5692,11 @@ input:focus, select:focus, textarea:focus {
 
                 <!-- 字体选择 -->
                 <div class="form-group">
-                    <div class="font-select" id="fontSelWrapper">
-                        <div class="font-select-trigger" id="fontSelTrigger" data-act-click="toggleFontDropdown">
+                    <div class="custom-select" id="fontSelWrapper">
+                        <button type="button" class="custom-select-trigger" id="fontSelTrigger" data-act-click="dropdownToggle" aria-controls="fontSelDropdown">
                             <span id="fontSelLabel">微软雅黑</span>
-                        </div>
-                        <div class="font-select-dropdown" id="fontSelDropdown">
-                            <div class="font-select-list" id="fontSelList"></div>
-                        </div>
+                        </button>
+                        <div class="custom-select-drop" id="fontSelDropdown"></div>
                     </div>
                 </div>
 
@@ -5722,23 +5779,19 @@ input:focus, select:focus, textarea:focus {
                 <div class="btn-group export-buttons">
                     <button class="btn btn-primary" id="genBtn" data-act-click="batchGen">
                         <span class="export-sheen" aria-hidden="true"></span>
+                        <span class="export-edge-flow" aria-hidden="true"></span>
                         <span class="export-icon" id="genIcon" aria-hidden="true">
                             <svg class="studio-icon gen-stack" viewBox="0 0 24 24" focusable="false"><use href="#studio-icon-stack"/></svg>
                             <svg class="studio-icon gen-complete" viewBox="0 0 24 24" focusable="false"><path d="m5.5 12 4.3 4.3 8.7-8.6"/></svg>
                             <span class="spinner"></span>
                         </span>
                         <span class="export-text" id="genText">批量生成</span>
-                        <svg class="export-imprint" viewBox="0 0 30 32" aria-hidden="true" focusable="false">
-                            <path d="M16 4h9a2 2 0 0 1 2 2v9M27 21v5a2 2 0 0 1-2 2h-9M19 11h3m-10 5h10m-15 5h15"/>
-                        </svg>
                     </button>
                     <button class="btn btn-secondary" id="downBtn" data-act-click="downloadZip">
                         <span class="export-sheen" aria-hidden="true"></span>
+                        <span class="export-edge-flow" aria-hidden="true"></span>
                         <span class="export-icon" aria-hidden="true"><svg class="studio-icon" viewBox="0 0 24 24" focusable="false"><use href="#studio-icon-download"/></svg></span>
                         <span class="export-text">下载</span>
-                        <svg class="export-imprint" viewBox="0 0 30 32" aria-hidden="true" focusable="false">
-                            <path d="M16 4h9a2 2 0 0 1 2 2v9M27 21v5a2 2 0 0 1-2 2h-9M8 20v3h13v-3m-9-5 2.5 2.5L17 15m-2.5-5v7.5"/>
-                        </svg>
                     </button>
                 </div>
 
@@ -5751,7 +5804,7 @@ input:focus, select:focus, textarea:focus {
                     <span class="status-aura" aria-hidden="true"></span>
                     <span class="studio-feedback status-feedback" id="statusFeedback" aria-hidden="true"></span>
                     <div class="status-pro-main">
-                        <div class="status-pro-caption" id="statusHeading"><span class="status-pro-pulse ready" id="statusDotPro" aria-hidden="true"></span>当前状态</div>
+                        <div class="status-pro-caption" id="statusHeading"><span class="status-pro-pulse idle" id="statusDotPro" aria-hidden="true"></span>当前状态</div>
                         <div class="status-pro-text" id="statusTextPro" role="status">等待上传模板</div>
                     </div>
                     <div class="status-pro-metrics">
@@ -5767,13 +5820,18 @@ input:focus, select:focus, textarea:focus {
                 </section>
             </div>
 
-            <section class="glass-card status-pro-history" aria-labelledby="logHeading">
+            <section class="status-pro-history" aria-labelledby="logHeading">
                 <h2 class="status-pro-history-label" id="logHeading">
                     <svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-file"/></svg>
                     操作日志
                 </h2>
+                <div class="log-column-labels" aria-hidden="true"><span>时间</span><span>状态</span><span>记录</span></div>
                 <div class="status-pro-log" id="logContainer" role="region" aria-labelledby="logHeading" tabindex="0">
-                    <div class="log-content" id="logContent"></div>
+                    <table class="log-table" aria-labelledby="logHeading">
+                        <colgroup><col class="log-time-column"><col class="log-status-column"><col></colgroup>
+                        <thead><tr><th scope="col">时间</th><th scope="col">状态</th><th scope="col">记录</th></tr></thead>
+                        <tbody id="logContent"></tbody>
+                    </table>
                 </div>
             </section>
         </aside>
@@ -5888,81 +5946,90 @@ input:focus, select:focus, textarea:focus {
                 return this;
             };
 
-            MiniZip.prototype.generateAsync = function (options, onUpdate) {
-                var self = this;
+            MiniZip.prototype.generateAsync = async function (options, onUpdate) {
                 options = options || {};
-                return new Promise(function (resolve) {
-                    var now = dosTime(new Date());
-                    var entries = [], total = 0, cdSize = 0, i, e;
-                    for (i = 0; i < self._order.length; i++) {
-                        e = self.files[self._order[i]];
-                        e._name = utf8(e.name);
-                        e._crc = crc32(e.bytes);
-                        total += 30 + e._name.length + e.bytes.length;
-                        cdSize += 46 + e._name.length;
-                        entries.push(e);
-                    }
-                    var out = new Uint8Array(total + cdSize + 22);
-                    var p = 0;
-                    for (i = 0; i < entries.length; i++) {           // 本地文件头 + 数据
-                        e = entries[i];
-                        e._off = p;
-                        w32(out, p, 0x04034b50);
-                        w16(out, p + 4, 20);        // 解压所需版本
-                        w16(out, p + 6, 0x0800);    // 文件名 UTF-8
-                        w16(out, p + 8, 0);         // 存储方式：不压缩（图片已压缩，等价原 STORE）
-                        w16(out, p + 10, now.time);
-                        w16(out, p + 12, now.date);
-                        w32(out, p + 14, e._crc);
-                        w32(out, p + 18, e.bytes.length);
-                        w32(out, p + 22, e.bytes.length);
-                        w16(out, p + 26, e._name.length);
-                        w16(out, p + 28, 0);
-                        out.set(e._name, p + 30);
-                        out.set(e.bytes, p + 30 + e._name.length);
-                        p += 30 + e._name.length + e.bytes.length;
-                        // 按张数上报进度（封顶 99，最后一步才给 100），保证百分比只增不减
-                        if (typeof onUpdate === 'function') {
-                            try { onUpdate({ percent: Math.min(99, Math.round((i + 1) / entries.length * 100)), currentFile: e.name }); } catch (err) {}
-                        }
-                    }
-                    var cdStart = p;
-                    for (i = 0; i < entries.length; i++) {           // 中央目录
-                        e = entries[i];
-                        w32(out, p, 0x02014b50);
-                        w16(out, p + 4, 20);
-                        w16(out, p + 6, 20);
-                        w16(out, p + 8, 0x0800);
-                        w16(out, p + 10, 0);
-                        w16(out, p + 12, now.time);
-                        w16(out, p + 14, now.date);
-                        w32(out, p + 16, e._crc);
-                        w32(out, p + 20, e.bytes.length);
-                        w32(out, p + 24, e.bytes.length);
-                        w16(out, p + 28, e._name.length);
-                        w16(out, p + 30, 0);
-                        w16(out, p + 32, 0);
-                        w16(out, p + 34, 0);
-                        w16(out, p + 36, 0);
-                        w32(out, p + 38, 0);
-                        w32(out, p + 42, e._off);
-                        out.set(e._name, p + 46);
-                        p += 46 + e._name.length;
-                    }
-                    w32(out, p, 0x06054b50);                         // 中央目录结束标记
-                    w16(out, p + 4, 0);
-                    w16(out, p + 6, 0);
-                    w16(out, p + 8, entries.length);
-                    w16(out, p + 10, entries.length);
-                    w32(out, p + 12, p - cdStart);
-                    w32(out, p + 16, cdStart);
-                    w16(out, p + 20, 0);
-
+                let sliceStart = performance.now();
+                const yieldToPage = () => new Promise(resolve => setTimeout(resolve, 0));
+                const report = (percent, currentFile) => {
                     if (typeof onUpdate === 'function') {
-                        try { onUpdate({ percent: 100, currentFile: '' }); } catch (err) {}
+                        try { onUpdate({ percent, currentFile }); } catch (err) {}
                     }
-                    resolve(options.type === 'uint8array' ? out : new Blob([out], { type: 'application/zip' }));
-                });
+                };
+                var now = dosTime(new Date());
+                var entries = [], total = 0, cdSize = 0, i, e;
+                for (i = 0; i < this._order.length; i++) {
+                    e = this.files[this._order[i]];
+                    e._name = utf8(e.name);
+                    e._crc = crc32(e.bytes);
+                    total += 30 + e._name.length + e.bytes.length;
+                    cdSize += 46 + e._name.length;
+                    entries.push(e);
+                    report(Math.round((i + 1) / this._order.length * 45), e.name);
+                    if (performance.now() - sliceStart >= 12) {
+                        await yieldToPage();
+                        sliceStart = performance.now();
+                    }
+                }
+                var out = new Uint8Array(total + cdSize + 22);
+                var p = 0;
+                for (i = 0; i < entries.length; i++) {           // 本地文件头 + 数据
+                    e = entries[i];
+                    e._off = p;
+                    w32(out, p, 0x04034b50);
+                    w16(out, p + 4, 20);        // 解压所需版本
+                    w16(out, p + 6, 0x0800);    // 文件名 UTF-8
+                    w16(out, p + 8, 0);         // 存储方式：不压缩（图片已压缩，等价原 STORE）
+                    w16(out, p + 10, now.time);
+                    w16(out, p + 12, now.date);
+                    w32(out, p + 14, e._crc);
+                    w32(out, p + 18, e.bytes.length);
+                    w32(out, p + 22, e.bytes.length);
+                    w16(out, p + 26, e._name.length);
+                    w16(out, p + 28, 0);
+                    out.set(e._name, p + 30);
+                    out.set(e.bytes, p + 30 + e._name.length);
+                    p += 30 + e._name.length + e.bytes.length;
+                    report(45 + Math.round((i + 1) / entries.length * 54), e.name);
+                    if (performance.now() - sliceStart >= 12) {
+                        await yieldToPage();
+                        sliceStart = performance.now();
+                    }
+                }
+                var cdStart = p;
+                for (i = 0; i < entries.length; i++) {           // 中央目录
+                    e = entries[i];
+                    w32(out, p, 0x02014b50);
+                    w16(out, p + 4, 20);
+                    w16(out, p + 6, 20);
+                    w16(out, p + 8, 0x0800);
+                    w16(out, p + 10, 0);
+                    w16(out, p + 12, now.time);
+                    w16(out, p + 14, now.date);
+                    w32(out, p + 16, e._crc);
+                    w32(out, p + 20, e.bytes.length);
+                    w32(out, p + 24, e.bytes.length);
+                    w16(out, p + 28, e._name.length);
+                    w16(out, p + 30, 0);
+                    w16(out, p + 32, 0);
+                    w16(out, p + 34, 0);
+                    w16(out, p + 36, 0);
+                    w32(out, p + 38, 0);
+                    w32(out, p + 42, e._off);
+                    out.set(e._name, p + 46);
+                    p += 46 + e._name.length;
+                }
+                w32(out, p, 0x06054b50);                         // 中央目录结束标记
+                w16(out, p + 4, 0);
+                w16(out, p + 6, 0);
+                w16(out, p + 8, entries.length);
+                w16(out, p + 10, entries.length);
+                w32(out, p + 12, p - cdStart);
+                w32(out, p + 16, cdStart);
+                w16(out, p + 20, 0);
+
+                const result = options.type === 'uint8array' ? out : new Blob([out], { type: 'application/zip' });
+                report(100, '');
+                return result;
             };
         })();
 
@@ -6140,11 +6207,12 @@ input:focus, select:focus, textarea:focus {
                 var wrap = document.getElementById(wrapId);
                 if (!wrap) return;
                 var opts = wrap.querySelectorAll('.custom-select-opt');
+                var hit = null;
                 for (var i = 0; i < opts.length; i++) {
-                    if (opts[i].dataset.val === val) opts[i].classList.add('selected');
-                    else opts[i].classList.remove('selected');
+                    var selected = opts[i].dataset.val === val;
+                    opts[i].classList.toggle('selected', selected);
+                    if (selected) hit = opts[i];
                 }
-                var hit = wrap.querySelector('.custom-select-opt[data-val="' + val + '"]');
                 var label = wrap.querySelector('.custom-select-trigger span');
                 if (hit && label) label.textContent = Dropdown.labelOf(hit);
             }
@@ -6245,27 +6313,30 @@ input:focus, select:focus, textarea:focus {
                 const last = this.content.lastElementChild;
                 if ((type === 'error' || type === 'warning') && this.lastType === type &&
                     this.lastText === text && now - this.lastTime < 2000) {
-                    last.querySelector('.log-timestamp').textContent = timestamp;
+                    const time = last.querySelector('.log-timestamp');
+                    time.dateTime = time.textContent = timestamp;
                     this.lastTime = now;
                     return;
                 }
                 const container = this.container;
                 const follow = !container.classList.contains('is-dragging') &&
                     container.scrollHeight - container.scrollTop - container.clientHeight <= 4;
-                const line = document.createElement('div');
+                const line = document.createElement('tr');
                 line.className = 'log-line show' + (type ? ' ' + type : '');
                 const time = document.createElement('time');
                 time.className = 'log-timestamp';
-                time.textContent = timestamp;
-                const detail = document.createElement('span');
+                time.dateTime = time.textContent = timestamp;
+                const timeCell = document.createElement('td');
+                timeCell.appendChild(time);
+                const detail = document.createElement('td');
                 detail.textContent = text;
                 const lamp = document.createElement('i');
                 lamp.className = 'log-lamp';
                 lamp.setAttribute('aria-hidden', 'true');
-                const meta = document.createElement('span');
-                meta.className = 'log-entry-meta';
-                meta.append(lamp, time);
-                line.append(meta, ' ', detail);
+                const status = document.createElement('td');
+                status.className = 'log-entry-status';
+                status.append(lamp, ({ success: '完成', ready: '就绪', busy: '进行', warning: '注意', error: '失败' })[type] || '记录');
+                line.append(timeCell, status, detail);
                 this.content.appendChild(line);
                 this.lastText = text;
                 this.lastTime = now;
@@ -6312,7 +6383,7 @@ input:focus, select:focus, textarea:focus {
                 StatusBar.init();
                 LogFeed.init();
                 Metrics.init();
-                StatusBar.set('ready', '等待上传模板');
+                StatusBar.set('idle', '等待上传模板');
                 LogFeed.append('琪琪大王偷懒版 Pro Max 已就绪！今天也是元气满满的一天。', 'success', true);
             },
             setState(text, type, subject, detail) {
@@ -6458,10 +6529,11 @@ input:focus, select:focus, textarea:focus {
 
         function playExportReflection(button) {
             playStudioFeedback(button.querySelector('.export-sheen'), [
-                { opacity: 0, transform: 'translateX(-38%)' },
-                { opacity: 1, offset: .35 },
-                { opacity: 0, transform: 'translateX(38%)' }
-            ], 480);
+                { opacity: 0, transform: 'translateX(-76%)' },
+                { opacity: .78, offset: .32 },
+                { opacity: .62, offset: .68 },
+                { opacity: 0, transform: 'translateX(76%)' }
+            ], 620);
         }
 
         // ====================== 主题管理系统 ======================
@@ -6501,9 +6573,14 @@ input:focus, select:focus, textarea:focus {
         const MOVE_DELAY = 50;
 
         function handleKeyDown(e) {
-            if (!template) return;
-            
+            if (e.defaultPrevented || e.isComposing || e.target.closest?.('#chatPanel, #chatBubble')) return;
             const key = e.key;
+            if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.repeat) {
+                if (key.toLowerCase() === 'b') { e.preventDefault(); toggleStyle('bold'); return; }
+                if (key.toLowerCase() === 'i') { e.preventDefault(); toggleStyle('italic'); return; }
+            }
+            if (!template) return;
+
             const navKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
             if (navKeys.includes(key)) {
@@ -6532,8 +6609,6 @@ input:focus, select:focus, textarea:focus {
                 }
             }
 
-            if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === 'b') { e.preventDefault(); toggleStyle('bold'); }
-            if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === 'i') { e.preventDefault(); toggleStyle('italic'); }
         }
 
         function handleKeyUp(e) {
@@ -6696,10 +6771,7 @@ input:focus, select:focus, textarea:focus {
                 }
                 if (!raw) return;
                 var s = JSON.parse(raw);
-                if (s.font) {
-                    dom.fontSelValue = s.font;                                  // 渲染用字体族名
-                    document.getElementById('fontSelLabel').textContent = s.fontName || s.font;  // 标签用显示名（中文）
-                }
+                if (s.font) dom.fontSelValue = s.font === '微软雅黑' ? 'Microsoft YaHei' : s.font;
                 if (s.fontSize && s.fontSize > 0) dom.fontSize.value = s.fontSize;
                 // 画布字号存下来：刷新/换窗口大小后仍是同一个大小，不再随浏览器缩放变化
                 var _restoredCanvas = (typeof s.canvasFontSize === 'number' && s.canvasFontSize > 0);
@@ -6746,7 +6818,7 @@ input:focus, select:focus, textarea:focus {
         function ensureGlyphMeasure() {
             if (_measuredFont === dom.fontSelValue && _measuredSize === canvasFontSize) return;
             ctx.save();
-            ctx.font = canvasFontSize + 'px ' + dom.fontSelValue;
+            ctx.font = canvasFontSize + 'px ' + fontFamilyCSS(dom.fontSelValue);
             ctx.textBaseline = 'middle';
             const metric = ctx.measureText('国');
             ctx.restore();
@@ -6774,7 +6846,7 @@ input:focus, select:focus, textarea:focus {
             if (styleState.italic) f.push('italic');
             if (styleState.bold) f.push('bold');
             f.push(_fSize + 'px');
-            f.push(dom.fontSelValue);
+            f.push(fontFamilyCSS(dom.fontSelValue));
             ctx.font = f.join(' ');
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -6793,7 +6865,7 @@ input:focus, select:focus, textarea:focus {
                 const t = currentPreviewName();
                 dom.dragText.textContent = t;
                 dom.dragText.style.display = t ? "block" : "none";
-                dom.dragText.style.fontFamily = dom.fontSelValue;
+                dom.dragText.style.fontFamily = fontFamilyCSS(dom.fontSelValue);
                 // 空状态悬浮预览：按预览宽度折算，和最终生成的字号观感一致
                 // （直接写 27px 的话，手机上会显得比成品大 2 倍多）
                 var _pvW = dom.previewBox.clientWidth || FONT_REF_W;
@@ -6826,7 +6898,7 @@ input:focus, select:focus, textarea:focus {
             if (styleState.italic) f.push('italic');
             if (styleState.bold) f.push('bold');
             f.push(canvasFontSize + 'px');
-            f.push(dom.fontSelValue);
+            f.push(fontFamilyCSS(dom.fontSelValue));
             ctx.font = f.join(' ');
             var w = ctx.measureText(t).width;
             // 文字宽高都是「原图长度」，统一交给 Coord 换成 CSS 长度
@@ -7218,6 +7290,12 @@ input:focus, select:focus, textarea:focus {
         }
 
         var namesImportId = 0;
+        function cancelNamesImportForEdit() {
+            if (!StatusManager.pending.has('导入')) return;
+            namesImportId++;
+            StatusManager.setState('名单已保留', 'ready', '导入', '已停止导入，保留刚编辑的名单');
+        }
+
         document.getElementById("fileUpload").addEventListener("change", async (e) => {
             const file = e.target.files[0]; if (!file) return;
             const importId = ++namesImportId;
@@ -7582,7 +7660,7 @@ window.addEventListener("blur", endDrag);
             if (styleState.italic) parts.push('italic');
             if (styleState.bold) parts.push('bold');
             parts.push(canvasFontSize + 'px');
-            parts.push(dom.fontSelValue);
+            parts.push(fontFamilyCSS(dom.fontSelValue));
             return {
                 type: type,
                 quality: parseFloat(renderSettings.quality || '1.0'),
@@ -7826,6 +7904,7 @@ window.addEventListener("blur", endDrag);
         let loggedNamesText = dom.nameText.value;
         let loggedFontSize;
         dom.nameText.addEventListener("input", () => {
+            cancelNamesImportForEdit();
             _cacheRaw = null;
             syncPreviewIndexFromCaret();   // 打字时光标所在行 = 当前预览的名字
             refreshText();
@@ -7855,9 +7934,11 @@ window.addEventListener("blur", endDrag);
             var before = dom.nameText.value.substring(0, start);
             var after = dom.nameText.value.substring(end);
             var insert = serializeNames(items);
+            cancelNamesImportForEdit();
             dom.nameText.value = before + insert + after;
             dom.nameText.selectionStart = dom.nameText.selectionEnd = start + insert.length;
             _cacheRaw = null;
+            syncPreviewIndexFromCaret();
             var info = parsedPreviewNames();
             loggedNamesText = dom.nameText.value;
             refreshText();
@@ -7891,91 +7972,144 @@ window.addEventListener("blur", endDrag);
                 ['微软雅黑','Microsoft YaHei'],['黑体','SimHei'],['宋体','SimSun'],['楷体','KaiTi'],
                 ['仿宋','FangSong'],['隶书','LiSu'],['幼圆','YouYuan'],['华文行楷','STXingkai'],
                 ['华文新魏','STXinwei'],['华文隶书','STLiti'],['华文楷体','STKaiti'],['华文细黑','STXihei'],
-                ['华文中宋','STZhongsong'],['等线','DengXian'],['思源黑体','Source Han Sans'],['思源宋体','Source Han Serif']
+                ['华文中宋','STZhongsong'],['等线','DengXian'],['新宋体','NSimSun'],['宋体扩展 B','SimSun-ExtB'],
+                ['中易细明体','MingLiU'],['新细明体','PMingLiU'],['微软正黑体','Microsoft JhengHei'],
+                ['标楷体','DFKai-SB'],['苹方（简体）','PingFang SC'],['苹方（繁体）','PingFang TC'],
+                ['苹方（香港）','PingFang HK'],['冬青黑体简体','Hiragino Sans GB'],['黑体简体','Heiti SC'],
+                ['黑体繁体','Heiti TC'],['宋体简体','Songti SC'],['宋体繁体','Songti TC'],
+                ['楷体简体','Kaiti SC'],['楷体繁体','Kaiti TC'],['兰亭黑','Lantinghei SC'],
+                ['Noto Sans CJK SC','Noto Sans CJK SC'],['Noto Serif CJK SC','Noto Serif CJK SC'],
+                ['文泉驿微米黑','WenQuanYi Micro Hei'],['文泉驿正黑','WenQuanYi Zen Hei']
             ]},
             {g:'有趣 / 装饰字体',f:[
                 ['华文彩云','STCaiyun'],['华文琥珀','STHupo'],['方正舒体','FZShuTi'],['方正姚体','FZYaoTi'],
-                ['方正兰亭黑','Lantinghei'],['站酷快乐体','HappyZcool'],['Comic Sans MS','Comic Sans MS'],
-                ['Impact','Impact'],['Papyrus','Papyrus']
+                ['娃娃体','Wawati SC'],['凌慧体','LingWai SC'],['手札体','Hannotate SC'],
+                ['翩翩体','HanziPen SC'],['行楷简体','Xingkai SC'],['圆体','Yuanti SC'],
+                ['Comic Sans MS','Comic Sans MS'],['Impact','Impact'],['Papyrus','Papyrus'],
+                ['Chalkboard SE','Chalkboard SE'],['Chalkduster','Chalkduster'],['Marker Felt','Marker Felt'],
+                ['Noteworthy','Noteworthy'],['Cooper Black','Cooper Black'],['Segoe Print','Segoe Print'],
+                ['Segoe Script','Segoe Script'],['Bradley Hand','Bradley Hand']
             ]},
             {g:'西文 / 等宽',f:[
                 ['Arial','Arial'],['Georgia','Georgia'],['Times New Roman','Times New Roman'],
-                ['Courier New','Courier New'],['Verdana','Verdana'],['Trebuchet MS','Trebuchet MS']
+                ['Courier New','Courier New'],['Verdana','Verdana'],['Trebuchet MS','Trebuchet MS'],
+                ['Segoe UI','Segoe UI'],['Arial Black','Arial Black'],['Tahoma','Tahoma'],['Calibri','Calibri'],
+                ['Cambria','Cambria'],['Consolas','Consolas'],['Lucida Console','Lucida Console'],
+                ['Palatino Linotype','Palatino Linotype'],['Garamond','Garamond'],['Book Antiqua','Book Antiqua'],
+                ['Franklin Gothic Medium','Franklin Gothic Medium'],['Century Gothic','Century Gothic'],
+                ['Helvetica','Helvetica'],['Helvetica Neue','Helvetica Neue'],['Avenir','Avenir'],
+                ['Avenir Next','Avenir Next'],['Futura','Futura'],['Gill Sans','Gill Sans'],
+                ['Menlo','Menlo'],['Monaco','Monaco'],['Didot','Didot'],['Optima','Optima'],
+                ['Roboto','Roboto'],['Droid Sans','Droid Sans'],['Noto Sans','Noto Sans'],
+                ['DejaVu Sans','DejaVu Sans'],['Liberation Serif','Liberation Serif'],
+                ['Yu Gothic','Yu Gothic'],['Meiryo','Meiryo'],['Malgun Gothic','Malgun Gothic']
             ]}
         ];
 
-        // ===== 字体过滤：只把本机真正装了的字体放进下拉 =====
-        // 判定办法：用同一段文字分别以「目标字体」和「一个肯定不存在的字体」画到 canvas，
-        // 比较像素签名；两次一样就说明这个名字没被系统匹配到（回落到了同一个默认字体）。
-        var _fontProbeCv = null, _fontProbeBase = null;
-        function _fontSig(cx, family) {
+        // 字体始终从设备读取。用不同的回退字体测量，可识别和系统默认外观相近的字体。
+        function fontFamilyCSS(family) {
+            return family === 'system-ui' ? family : '"' + family.replace(/["\\]/g, '\\$&') + '"';
+        }
+        const chineseFontGroup = fontData[0].g;
+        const chineseFontCandidates = new Set(fontData[0].f.map(font => font[1]));
+        var _fontProbeContext = null;
+        const fontProbeBases = new Map();
+        const probeFallbacks = ['monospace', 'serif'];
+        function _fontSig(cx, stack, sample) {
             cx.clearRect(0, 0, 200, 36);
             cx.fillStyle = '#000';
-            cx.font = '24px ' + family + ', "__missing_zzz__"';
-            cx.fillText('汉字Aa1', 2, 28);
+            cx.font = '24px ' + stack;
+            cx.fillText(sample, 2, 28);
             var d = cx.getImageData(0, 0, 200, 36).data, h = 0;
             for (var i = 0; i < d.length; i += 17) h = (h * 31 + d[i]) >>> 0;
             return h;
         }
         function fontInstalled(family) {
+            const sample = chineseFontCandidates.has(family) ? '汉永國赢' : '汉永Aa1&';
             try {
-                if (!_fontProbeCv) {
-                    _fontProbeCv = document.createElement('canvas');
-                    _fontProbeCv.width = 200; _fontProbeCv.height = 36;
-                    _fontProbeBase = _fontSig(_fontProbeCv.getContext('2d'), '"__missing_zzz__"');
+                if (!_fontProbeContext) {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 200; canvas.height = 36;
+                    _fontProbeContext = canvas.getContext('2d', { willReadFrequently: true });
                 }
-                return _fontSig(_fontProbeCv.getContext('2d'), '"' + family + '"') !== _fontProbeBase;
-            } catch (e) { return true; }   // 出错就不隐藏，宁可多显示
+                if (!fontProbeBases.has(sample)) {
+                    fontProbeBases.set(sample, probeFallbacks.map(fallback => _fontSig(_fontProbeContext, fallback, sample)));
+                }
+                const baselines = fontProbeBases.get(sample);
+                return probeFallbacks.some((fallback, index) =>
+                    _fontSig(_fontProbeContext, fontFamilyCSS(family) + ', ' + fallback, sample) !== baselines[index]);
+            } catch (e) { return false; }
         }
         if (typeof fontData !== 'undefined' && fontData.length) {
             fontData = fontData.map(function (g) {
                 return { g: g.g, f: g.f.filter(function (it) { return fontInstalled(it[1] || it[0]); }) };
             }).filter(function (g) { return g.f.length; });
         }
-        // 存档里存的是字体族（Microsoft YaHei），日志里要显示中文名
-        var FONT_CN = {};
-        fontData.forEach(function (g) {
-            g.f.forEach(function (f) { if (f[0] !== f[1]) FONT_CN[f[1]] = f[0]; });
-        });
-        function fontDisplayName(family) {
-            if (!family) return '默认字体';
-            return FONT_CN[family] || family;
-        }
+        const moreLocalFonts = { g: '更多本机字体', f: [] };
+        fontData.push(moreLocalFonts);
+        let localFontListRequested = false;
 
+        async function loadLocalFontList(button) {
+            if (localFontListRequested) return;
+            localFontListRequested = true;
+            button.disabled = true;
+            try {
+                const installed = await window.queryLocalFonts();
+                const known = new Set(fontData.filter(group => group !== moreLocalFonts)
+                    .flatMap(group => group.f.map(font => font[1].toLowerCase())));
+                known.add('system-ui');
+                const extra = new Map();
+                for (const { family } of installed) {
+                    if (!family || /[\u0000-\u001f\u007f]/.test(family)) continue;
+                    const key = family.toLowerCase();
+                    if (!known.has(key) && !extra.has(key)) extra.set(key, family);
+                }
+                moreLocalFonts.f = [...extra.values()].sort((a, b) => a.localeCompare(b, 'zh-CN'))
+                    .map(family => [family, family]);
+                buildFontDropdown();
+                Dropdown.setLabel('fontSelWrapper', dom.fontSelValue);
+                StatusManager.log(extra.size ? '已加入 ' + extra.size + ' 款本机字体' : '没有其他可用的本机字体', 'success');
+            } catch (error) {
+                StatusManager.log('浏览器未返回本机字体列表，仍可使用已检测到的字体', 'warning');
+            } finally {
+                button.remove();
+            }
+        }
         function buildFontDropdown() {
-            var list = document.getElementById('fontSelList');
-            list.innerHTML = '';
+            var list = document.getElementById('fontSelDropdown');
+            list.replaceChildren();
             fontData.forEach(function(group) {
+                if (!group.f.length) return;
                 var gDiv = document.createElement('div');
                 gDiv.className = 'font-select-group';
                 gDiv.textContent = group.g;
                 list.appendChild(gDiv);
                 group.f.forEach(function(f) {
-                    var opt = document.createElement('div');
-                    opt.className = 'font-select-option';
-                    opt.textContent = f[0] + (f[1] ? ' ('+f[1]+')' : '');
-                    // 传字体族名（f[1]）用于渲染，显示名（f[0]）仅展示
-                    opt.onclick = function(e) { e.stopPropagation(); selectFont(f[0], f[1] || f[0]); };
+                    var opt = document.createElement('button');
+                    opt.type = 'button';
+                    opt.className = 'custom-select-opt';
+                    opt.dataset.val = f[1];
+                    const label = document.createElement('span');
+                    label.textContent = f[0];
+                    opt.appendChild(label);
+                    if (f[0] !== f[1] && f[1] !== 'system-ui') opt.append(' (' + f[1] + ')');
+                    opt.onclick = function (event) {
+                        Dropdown.select(opt);
+                        onFontChange(f[1], f[0]);
+                        if (event.detail === 0) document.getElementById('fontSelTrigger').focus({ preventScroll: true });
+                    };
                     list.appendChild(opt);
                 });
             });
+            if (!localFontListRequested && typeof window.queryLocalFonts === 'function') {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'custom-select-opt';
+                button.textContent = '获取更多字体';
+                button.onclick = () => loadLocalFontList(button);
+                list.appendChild(button);
+            }
         }
-        function selectFont(displayName, fontFamily) {
-            document.getElementById('fontSelLabel').textContent = displayName;
-            document.getElementById('fontSelWrapper').classList.remove('open');
-            onFontChange(fontFamily, displayName);
-
-        }
-        function toggleFontDropdown() {
-            var wrap = document.getElementById('fontSelWrapper');
-            wrap.classList.toggle('open');
-        }
-        // 点击外部关闭
-        document.addEventListener('click', function(e) {
-            var wrap = document.getElementById('fontSelWrapper');
-            if (wrap && !wrap.contains(e.target)) wrap.classList.remove('open');
-        });
-        buildFontDropdown();
 
         // 自定义取色器
         var presetColors = [
@@ -8049,6 +8183,20 @@ window.addEventListener("blur", endDrag);
             StatusManager.init();
             dom.fontSize.value = 28;   // 方案 B：电脑/手机统一 28（换算只跟画布宽有关）
             loadSettings(); // 恢复上次的样式/坐标/导出配置
+            const requestedFont = ['微软雅黑', 'system-ui'].includes(dom.fontSelValue) ? 'Microsoft YaHei' : dom.fontSelValue;
+            let localFont = fontData.flatMap(group => group.f).find(font => font[1] === requestedFont);
+            if (!localFont && fontInstalled(requestedFont)) {
+                localFont = [requestedFont, requestedFont];
+                moreLocalFonts.f.push(localFont);
+            }
+            const activeFont = localFont || fontData.find(group => group.g === chineseFontGroup)?.f[0];
+            dom.fontSelValue = activeFont ? activeFont[1] : 'system-ui';
+            buildFontDropdown();
+            if (activeFont) Dropdown.setLabel('fontSelWrapper', dom.fontSelValue);
+            else document.getElementById('fontSelLabel').textContent = '系统字体';
+            if (!localFont && requestedFont !== 'Microsoft YaHei') {
+                StatusManager.log('当前设备没有「' + requestedFont + '」，已改用「' + (activeFont?.[0] || '系统字体') + '」', 'warning');
+            }
             loggedFontSize = dom.fontSize.value;
             lastLoggedPosition = currentPositionLabel();
             // 存档里恢复过画布字号就不用再按当前窗口换算（否则刷新会受浏览器缩放影响）
@@ -8095,7 +8243,6 @@ window.addEventListener("blur", endDrag);
             toggleMode: function () { window.toggleMode(); },
             pickImg: function () { document.getElementById('imgUpload').click(); },
             pickNames: function () { document.getElementById('fileUpload').click(); },
-            toggleFontDropdown: function () { toggleFontDropdown(); },
             bold: function () { toggleStyle('bold'); },
             italic: function () { toggleStyle('italic'); },
             toggleColorPicker: function () { toggleColorPicker(); },
@@ -8132,7 +8279,6 @@ window.addEventListener("blur", endDrag);
             setTheme: setTheme,
             toggleMode: window.toggleMode,
             toggleStyle: toggleStyle,
-            toggleFontDropdown: toggleFontDropdown,
             toggleColorPicker: toggleColorPicker,
             setColor: setColor,
             previewColor: previewColor,
@@ -8212,7 +8358,7 @@ window.addEventListener("blur", endDrag);
         </div>
         <div class="api-desc" id="apiDirectTip" aria-label="平台连接方式">
             <div><strong>可直连</strong><span>DeepSeek、百炼、Kimi、MiniMax、OpenRouter</span></div>
-            <div><strong>需后端</strong><span>智谱、Groq、OpenAI、Gemini</span></div>
+            <div><strong>建议后端</strong><span>智谱、Groq、OpenAI、Gemini</span></div>
         </div>
         <div id="apiSetupMessage" role="status" aria-live="polite"></div>
         <div class="chat-setup-actions">
@@ -8227,6 +8373,7 @@ window.addEventListener("blur", endDrag);
 // 厂商表只有一份，在主应用块里的 VendorRegistry（名称 / 地址 / 默认型号 / 型号匹配 / Key 前缀）。
 var CHAT_TIMEOUT = 30000;
 var API_CONFIG_KEY = 'kkdw_config_v1';
+var backendVendors = new Set(['glm', 'groq', 'openai', 'gemini']);
 var retiredModels = new Set([
     'gpt-4.5-preview', 'gpt-4', 'gpt-4-turbo', 'gpt-3.5-turbo', 'gpt-4.1-nano', 'o4-mini',
     'gemini-1.5-pro', 'gemini-1.5-flash', 'gemini-2.0-flash',
@@ -8353,14 +8500,32 @@ function readApiConfig() {
 }
 
 function saveApiConfig(config) {
+    if (apiConfig?.url !== config.url || apiConfig.model !== config.model || apiConfig.key !== config.key) {
+        chatHistory = [];
+        failedTurn = null;
+    }
     apiConfig = config;
     recoveryConfig = null;
     apiConfigNeedsBinding = false;
     try {
-        localStorage.setItem(API_CONFIG_KEY, JSON.stringify(config));
+        if (config.key === '__default__') localStorage.removeItem(API_CONFIG_KEY);
+        else localStorage.setItem(API_CONFIG_KEY, JSON.stringify(config));
         ['kkdw_key', 'kkdw_url', 'kkdw_model'].forEach(function (k) { localStorage.removeItem(k); });
         return true;
     } catch (e) { return false; }
+}
+
+async function readSiteChatConfig(signal) {
+    const response = await fetch('/api/config', { signal, cache: 'no-store' });
+    if (!response.ok && response.status !== 404) throw new Error(_httpErrMsg(response.status));
+    if (!response.ok) return null;
+    const config = await response.json().catch(error => {
+        if (signal.aborted) throw error;
+        return null; // 静态站点可能用首页响应未知路径
+    });
+    return config?.available === true ? {
+        key: '__default__', url: '/api/chat', model: typeof config.model === 'string' ? config.model : ''
+    } : null;
 }
 
 function beginChatRequest(detail) {
@@ -8546,6 +8711,7 @@ function closeChatPanel() {
     closeApiSetup();
     document.getElementById('chatBubble').style.display = 'flex';
     _clampBubbleInView();
+    scheduleBubbleFit();
 }
 
 window.kkdw_toggle = function () {
@@ -8566,6 +8732,23 @@ window.kkdw_toggle = function () {
 // Send
 var _sending = false;
 var failedTurn = null;
+var chatHistory = [];
+const CHAT_HISTORY_TURNS = 3;
+const CHAT_HISTORY_CHARS = 4000;
+
+function recentChatMessages() {
+    const messages = [];
+    let remaining = CHAT_HISTORY_CHARS;
+    for (let i = chatHistory.length - 1; i >= 0; i--) {
+        const turn = chatHistory[i];
+        const user = turn.user.slice(0, Math.floor(remaining / 2));
+        const assistant = turn.assistant.slice(0, remaining - user.length);
+        if (!user || !assistant) break;
+        messages.unshift({ role: 'user', content: user }, { role: 'assistant', content: assistant });
+        remaining -= user.length + assistant.length;
+    }
+    return messages;
+}
 
 function syncSendButton() {
     var button = document.getElementById('chatSendBtn');
@@ -8619,8 +8802,8 @@ function describeChatError(e, config, timeout) {
 }
 // @testable:end chat
 
-var conciseChatPrompt = '你是琪琪大王熟悉的好朋友。用自然、简短的普通话聊天，偶尔称呼对方「琪琪大王」。不用儿化音或方言。';
-var richChatPrompt = '你是琪琪大王认识很久的好朋友，平时也陪对方做奖状。你的昵称是「吉吉小王」，和对方的昵称正好凑一对。只有对方问你叫什么，或明确聊到你的昵称时才提「吉吉小王」。平时用「我」，也不用每条都称呼对方。聊天时熟络、坦率，有合适的机会就接个梗。对方认真问事，先给能用的答案。请你帮忙写奖状文案时，先给一句能直接印在奖状上的话。用通顺的普通话，避开儿化音、方言和客服套话。';
+var conciseChatPrompt = '你是琪琪大王的熟人，也是好朋友。你叫吉吉小王。平时自称「我」，只有对方问你叫什么或提到你的名字时，才提「吉吉小王」。对方说「你不叫吉吉小王吗？」就直接答「对，我叫吉吉小王。」顺着对方这句话聊，答完可以停。别转移话题，别反问对方叫什么，也别用「今天想聊点什么」收尾。说自然、简短的普通话，不用儿化音或方言。';
+var richChatPrompt = conciseChatPrompt + ' 你们认识很久，平时也一起做奖状。两个昵称呼应，是朋友之间的小默契。语气熟络、坦率，玩笑顺着当下的话题来。偶尔称呼对方「琪琪大王」，不用每条都叫。认真问事就先给能用的答案；帮忙写奖状时，先给一句能直接印上去的文案。避开客服套话。';
 
 function chatPromptFor(config) {
     var vendor = VendorRegistry.byUrl(config.url);
@@ -8677,8 +8860,11 @@ window.kkdw_send = async function () {
     try {
         var reply = await requestChat(config, [
             { role: 'system', content: chatPromptFor(config) },
+            ...recentChatMessages(),
             { role: 'user', content: text }
         ], 500, CHAT_TIMEOUT);
+        chatHistory.push({ user: text.slice(0, CHAT_HISTORY_CHARS), assistant: reply.slice(0, CHAT_HISTORY_CHARS) });
+        if (chatHistory.length > CHAT_HISTORY_TURNS) chatHistory.shift();
 
         setChatStatus('ok', '', requestId);
         bubble.classList.remove('pending');
@@ -8741,6 +8927,9 @@ var draftModels = Object.create(null);
 function syncApiDraft() {
     var saved = recoveryConfig || apiConfig;
     var vendor = saved && VendorRegistry.byUrl(saved.url);
+    if (saved?.key === '__default__') {
+        vendor = VendorRegistry.list.find(v => backendVendors.has(v.key) && findModel(v.key, saved.model));
+    }
     pickedVendor = '';
     draftVendorLocked = false;
     draftModels = Object.create(null);
@@ -8815,7 +9004,7 @@ function showDraftVendor(vendorKey) {
     if (!vendor) { syncSetupAction(); return; }
 
     var saved = recoveryConfig || apiConfig;
-    var remembered = draftModels[vendorKey] || (saved && saved.url === vendor.url ? saved.model : '');
+    var remembered = draftModels[vendorKey] || (saved && (saved.url === vendor.url || saved.key === '__default__') ? saved.model : '');
     var selected = findModel(vendorKey, remembered) || findModel(vendorKey, vendor.defaultModel);
     modelsFor(vendorKey).forEach(function (model) {
         var option = document.createElement('button');
@@ -8854,19 +9043,25 @@ function readSetupDraft() {
     var saved = recoveryConfig || apiConfig;
     var key = _cleanKey(input.value);
     var canReuseKey = vendor && saved && saved.url === vendor.url;
+    var recommendsBackend = !!vendor && backendVendors.has(vendor.key);
+    var useBackend = recommendsBackend && !key && !canReuseKey;
     return {
         key: key,
         vendor: vendor,
         model: model,
         saved: saved,
-        canReuseKey: canReuseKey,
-        shouldVerify: !!(key || (canReuseKey && model && model.id !== saved.model))
+        useBackend: useBackend,
+        recommendsBackend: recommendsBackend,
+        shouldVerify: useBackend ? saved?.key !== '__default__' || model?.id !== saved.model ||
+            window.__aiDotState?.() === 'bad'
+            : !!(key || (canReuseKey && model && (model.id !== saved.model || window.__aiDotState?.() === 'bad')))
     };
 }
 
 function syncSetupAction() {
     var button = document.getElementById('apiSaveBtn');
-    button.textContent = _savingKey ? '验证中…' : readSetupDraft().shouldVerify ? '验证连接' : '完成';
+    var draft = readSetupDraft();
+    button.textContent = _savingKey ? '验证中…' : draft.shouldVerify ? '验证连接' : '完成';
 }
 
 function returnToChat(focusTarget) {
@@ -8890,7 +9085,7 @@ window.kkdw_saveKey = async function () {
     var draft = readSetupDraft();
     if (!draft.shouldVerify) { returnToChat('chatApiStatusBtn'); return; }
     if (_sending) { setSetupMessage('等这条消息回复后再切换。'); return; }
-    var key = draft.key;
+    var key = draft.useBackend ? '' : draft.key;
     var vendor = draft.vendor;
     var model = draft.model;
     var current = apiConfig;
@@ -8917,13 +9112,14 @@ window.kkdw_saveKey = async function () {
         setSetupMessage('请确认一下这个 Key 属于哪个平台。', 'error');
         return;
     }
-    if (!key) key = saved.key;
-    if (saved && saved.url !== vendor.url && key === saved.key) {
+    if (!draft.useBackend && !key) key = saved.key;
+    if (!draft.useBackend && saved && saved.url !== vendor.url && key === saved.key) {
         setSetupMessage('这是当前平台正在用的 Key。换平台时，请粘贴新平台的 Key。', 'error');
         return;
     }
 
-    var candidate = { key: key, url: vendor.url, model: model.id };
+    var candidate = { key: draft.useBackend ? '__default__' : key,
+        url: draft.useBackend ? '/api/chat' : vendor.url, model: model.id };
     var timeout = 20000;
     var previousStatus = startupProbe ? 'idle' : window.__aiDotState && window.__aiDotState();
     var previousDetail = startupProbe ? '等待验证连接' : document.getElementById('chatLiveState').title;
@@ -8935,12 +9131,27 @@ window.kkdw_saveKey = async function () {
     Dropdown.close('modelSelWrap');
     var requestId = beginChatRequest('正在验证连接');
     try {
+        if (draft.recommendsBackend && !draft.useBackend && window.certLog) {
+            window.certLog('正尝试直连 ' + vendor.name + '，如果浏览器无法连接，可改用站点后端', 'warning');
+        }
+        if (draft.useBackend) {
+            var configTimer = setTimeout(() => verification.controller.abort(), 6000);
+            var siteConfig;
+            try {
+                siteConfig = location.protocol === 'file:' ? null : await readSiteChatConfig(verification.controller.signal);
+            } finally {
+                clearTimeout(configTimer);
+            }
+            if (!siteConfig) throw new Error('站点还没有配置聊天后端');
+            if (siteConfig.model !== model.id) throw new Error('站点后端当前模型为「' +
+                (siteConfig.model || '未公开') + '」。请在后端配置「' + model.name + '」后再验证');
+        }
         await requestChat(candidate, [{ role: 'user', content: '请只回复 OK。' }], 16, timeout, true, verification.controller);
         if (verification.cancelled) return;
         var stored = saveApiConfig(candidate);
         returnToChat(matchMedia('(pointer: fine)').matches ? 'chatInput' : 'chatApiStatusBtn');
         setChatStatus('ok', '', requestId);
-        appendChatMsg('assistant', stored
+        appendChatMsg('assistant', draft.useBackend || stored
             ? model.name + ' 已连接。'
             : model.name + ' 已连上。浏览器没保存 Key，关掉网页后需要再填一次。');
         if (window.certLog) window.certLog('小助手已连接 ' + model.name + '。', 'success');
@@ -8948,7 +9159,7 @@ window.kkdw_saveKey = async function () {
         if (verification.cancelled) return;
         var message = describeChatError(e, candidate, timeout);
         if (window.certLog) window.certLog('小助手连接验证失败（' + model.name + '）。' + message, 'error');
-        var sameConfig = current && current.url === candidate.url && current.model === candidate.model && current.key === key;
+        var sameConfig = current && current.url === candidate.url && current.model === candidate.model && current.key === candidate.key;
         if (current && !sameConfig && navigator.onLine !== false) {
             setChatStatus(previousStatus || 'idle', previousDetail, requestId);
             message += previousStatus === 'ok'
@@ -9120,6 +9331,50 @@ function _clampBubbleInView(){
 window.addEventListener('resize',_clampBubbleInView);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', _clampBubbleInView);
 var pan=document.getElementById('chatPanel');
+let bubbleFitFrame = 0;
+const bubbleAvoidViewport = matchMedia('(max-width: 600px), (pointer: coarse)');
+const bubbleProtected = document.querySelectorAll('.control-panel :is(button, input, textarea, .custom-select-trigger, .font-select-trigger, .font-select-dropdown, .custom-select-drop, .color-trigger, .color-picker-drop, .status-pro-header), #previewNav, #dragText');
+
+function scheduleBubbleFit() {
+    if (bubbleFitFrame) return;
+    bubbleFitFrame = requestAnimationFrame(() => {
+        bubbleFitFrame = 0;
+        if (dragType === 'bubble' || !bub.offsetWidth) return;
+        const viewport = window.visualViewport;
+        if (!bubbleAvoidViewport.matches || (viewport && viewport.scale > 1.02)) {
+            bub.style.removeProperty('translate');
+            bub.style.removeProperty('visibility');
+            return;
+        }
+        const box = bub.getBoundingClientRect();
+        const oldShift = parseFloat(bub.style.translate.split(' ')[1]) || 0;
+        const origin = box.top - oldShift;
+        const min = (viewport?.offsetTop ?? 0) + 8;
+        const max = min + (viewport?.height ?? innerHeight) - box.height - 16;
+        const guard = 4;
+        const ranges = [];
+        for (const control of bubbleProtected) {
+            if (!control.getClientRects().length) continue;
+            const r = control.getBoundingClientRect();
+            if (r.width && r.height && r.left < box.right + guard && r.right > box.left - guard &&
+                r.bottom >= min && r.top <= max + box.height) ranges.push([r.top - guard - box.height, r.bottom + guard]);
+        }
+        const preferred = Math.max(min, Math.min(max, origin));
+        const candidates = [preferred, min, max, ...ranges.flat()].filter(y => y >= min && y <= max &&
+            !ranges.some(([start, end]) => y > start && y < end));
+        candidates.sort((a, b) => Math.abs(a - preferred) - Math.abs(b - preferred));
+        const target = candidates[0];
+        bub.style.visibility = target === undefined ? 'hidden' : '';
+        if (target !== undefined) bub.style.translate = '0px ' + (target - origin) + 'px';
+    });
+}
+window.addEventListener('scroll', scheduleBubbleFit, { passive: true });
+window.addEventListener('resize', scheduleBubbleFit);
+window.visualViewport?.addEventListener('resize', scheduleBubbleFit);
+window.visualViewport?.addEventListener('scroll', scheduleBubbleFit, { passive: true });
+document.addEventListener('click', scheduleBubbleFit);
+if (window.ResizeObserver) new ResizeObserver(scheduleBubbleFit).observe(document.querySelector('.app-container'));
+scheduleBubbleFit();
 
 bub.addEventListener('mousedown',function(e){if(e.button!==0)return;dragType='bubble';dsx=e.clientX;dsy=e.clientY;var r=bub.getBoundingClientRect();dsl=r.left;dst=r.top;e.preventDefault()});
 bub.addEventListener('touchstart',function(e){if(e.touches.length===1){dragType='bubble';dsx=e.touches[0].clientX;dsy=e.touches[0].clientY;var r=bub.getBoundingClientRect();dsl=r.left;dst=r.top}},{passive:false});
@@ -9163,7 +9418,9 @@ function _endChatDrag(e){
   var moved=_dragged;
   if(!moved&&e&&typeof e.clientX==='number'){moved=Math.abs(e.clientX-dsx)>4||Math.abs(e.clientY-dsy)>4}
   if(dragType==='bubble' && !moved && (!e || e.type!=='touchcancel')) kkdw_toggle();
+  if(dragType==='bubble' && moved) bub.style.removeProperty('translate');
   dragType='';_dragged=false;
+  scheduleBubbleFit();
 }
 document.addEventListener('mouseup',_endChatDrag);
 document.addEventListener('touchend',_endChatDrag);
@@ -9278,26 +9535,16 @@ async function probeChatAtStartup() {
     try {
         if (!config) {
             const timer = setTimeout(() => controller.abort(), 6000);
-            let available;
             try {
-                const response = await fetch('/api/config', { signal: controller.signal, cache: 'no-store' });
-                if (!response.ok && response.status !== 404) throw new Error(_httpErrMsg(response.status));
-                if (response.ok) {
-                    available = await response.json().catch((error) => {
-                        if (controller.signal.aborted) throw error;
-                        return null; // 静态站点可能用首页响应未知路径
-                    });
-                }
+                config = await readSiteChatConfig(controller.signal);
             } finally {
                 clearTimeout(timer);
             }
             if (requestId !== chatRequestId) return;
-            if (available?.available !== true) {
+            if (!config) {
                 setChatStatus('idle', '还没有连接聊天模型', requestId);
                 return;
             }
-            config = { key: '__default__', url: '/api/chat',
-                model: typeof available.model === 'string' ? available.model : '' };
             apiConfig = config;
             _updateApiStatus();
             setChatStatus('busy', '正在验证聊天连接', requestId);
@@ -9612,7 +9859,7 @@ window.kkdw_init = kkdw_init;
 /* 下拉菜单按实际可视区域翻向并限高，避免地址栏遮住选项。 */
 (function () {
     const viewport = window.visualViewport;
-    const limitedMenus = '.font-select-dropdown, #vendorSelWrap .custom-select-drop, #modelDrop';
+    const limitedMenus = '#vendorSelWrap .custom-select-drop, #modelDrop, #fontSelDropdown';
     function adjust(drop, trigger) {
         if (!drop || !trigger || !drop.offsetParent) return;
         const tr = trigger.getBoundingClientRect();
@@ -9683,39 +9930,6 @@ window.kkdw_init = kkdw_init;
 </script>
 
 <script>
-/* 字体下拉：选中项加 .selected，和导出设置的下拉保持同样的高亮 */
-(function () {
-    function opts() {
-        var list = document.getElementById('fontSelList');
-        return list ? list.querySelectorAll('.font-select-option') : [];
-    }
-    function mark(el) {
-        var all = opts();
-        for (var i = 0; i < all.length; i++) all[i].classList.remove('selected');
-        if (el) el.classList.add('selected');
-    }
-    function markCurrent() {
-        var cur = (document.getElementById('fontSelLabel') || {}).textContent || '';
-        cur = cur.split(' (')[0].trim();
-        if (!cur) return;
-        var all = opts();
-        for (var i = 0; i < all.length; i++) {
-            var t = (all[i].textContent || '').split(' (')[0].trim();
-            if (t === cur) { mark(all[i]); return; }
-        }
-    }
-    document.addEventListener('click', function (e) {
-        var t = e.target;
-        if (!t || !t.closest) return;
-        var opt = t.closest('.font-select-option');
-        if (opt) { mark(opt); return; }
-        if (t.closest('#fontSelTrigger')) setTimeout(markCurrent, 0);
-    }, true);
-    window.addEventListener('load', function () { setTimeout(markCurrent, 400); });
-})();
-</script>
-
-<script>
 /* AI 连接状态指示灯：请求成功=绿，失败=红，请求中=琥珀，没配 Key=灰
    由请求的开始和结果驱动。 */
 (function () {
@@ -9777,57 +9991,6 @@ window.kkdw_init = kkdw_init;
     window.__pvPaused = function () { return paused; };
     if (!vv) return;
 
-    var bottomPinned = false, bottomFrame = 0;
-    var chatPanel = document.getElementById('chatPanel');
-    var previousViewportHeight = 0, previousViewportTop = 0;
-
-    function isNearPageBottom(scroller) {
-        var limit = scroller.scrollHeight - scroller.clientHeight;
-        return limit > 0 && limit - scroller.scrollTop <= 16;
-    }
-
-    function rememberBottomPosition() {
-        if (bottomFrame || !mobile.matches || paused || Math.abs(vv.scale - 1) > 0.02 ||
-            Math.abs(previousViewportHeight - vv.height) > 0.5) return;
-        bottomPinned = isNearPageBottom(document.scrollingElement);
-    }
-
-    function syncMobileViewport() {
-        root.toggleAttribute('data-preview-zoomed', mobile.matches && vv.scale > 1.02);
-        if (!mobile.matches || paused || Math.abs(vv.scale - 1) > 0.02) return;
-        var layoutHeight = Math.max(window.innerHeight, root.clientHeight);
-        var covered = Math.max(0, layoutHeight - vv.height - vv.offsetTop);
-        var editing = document.activeElement?.matches('textarea, input, [contenteditable="true"]');
-        if (chatPanel.classList.contains('open') || (editing && covered > Math.max(115, layoutHeight * .24))) {
-            // 键盘占用的高度交给浏览器，避免编辑时把页面滚到日志区。
-            bottomPinned = false;
-            cancelAnimationFrame(bottomFrame);
-            bottomFrame = 0;
-            previousViewportHeight = 0;
-            return;
-        }
-
-        var clearance = Math.ceil(covered) + 'px';
-        var changed = root.style.getPropertyValue('--bottom-browser-overlay') !== clearance;
-        var viewportMoved = Math.abs(previousViewportHeight - vv.height) > .5 ||
-            Math.abs(previousViewportTop - vv.offsetTop) > .5;
-        var scroller = document.scrollingElement;
-        var keepBottom = previousViewportHeight > 0 && (bottomPinned || isNearPageBottom(scroller));
-        previousViewportHeight = vv.height;
-        previousViewportTop = vv.offsetTop;
-        if (changed) root.style.setProperty('--bottom-browser-overlay', clearance);
-        if ((changed || viewportMoved) && keepBottom) {
-            bottomPinned = true;
-            cancelAnimationFrame(bottomFrame);
-            bottomFrame = requestAnimationFrame(function () {
-                bottomFrame = 0;
-                if (!bottomPinned || paused || chatPanel.classList.contains('open') ||
-                    Math.abs(vv.scale - 1) > 0.02) return;
-                window.scrollTo({ top: scroller.scrollHeight, behavior: 'instant' });
-            });
-        }
-    }
-
     function settlePreview() {
         paused = false;
         if (window.__pvPending) {
@@ -9840,7 +10003,6 @@ window.kkdw_init = kkdw_init;
             requestAnimationFrame(function () {
                 if (paused || vv.scale > 1.02) return;
                 root.removeAttribute('data-preview-zooming');
-                syncMobileViewport();
             });
         });
     }
@@ -9854,17 +10016,16 @@ window.kkdw_init = kkdw_init;
 
     function onViewportResize() {
         var scale = vv.scale;
+        root.toggleAttribute('data-preview-zoomed', mobile.matches && scale > 1.02);
         if (mobile.matches && scale !== lastScale && (scale > 1.02 || lastScale > 1.02 || paused)) {
             window.__pvPending = true;
             queuePreviewPaint();
         }
         lastScale = scale;
-        syncMobileViewport();
     }
 
     document.addEventListener('touchstart', function (event) {
         if (mobile.matches && event.touches.length >= 2) {
-            bottomPinned = false;
             queuePreviewPaint();
         }
     }, { passive: true });
@@ -9874,12 +10035,9 @@ window.kkdw_init = kkdw_init;
     document.addEventListener('touchcancel', function () {
         if (paused) queuePreviewPaint();
     }, { passive: true });
-    syncMobileViewport();
-    window.addEventListener('scroll', rememberBottomPosition, { passive: true });
-    window.addEventListener('resize', syncMobileViewport);
+    onViewportResize();
+    window.addEventListener('resize', onViewportResize);
     vv.addEventListener('resize', onViewportResize);
-    // 同倍率平移只移动可视窗口，让浏览器复用原有画布。
-    vv.addEventListener('scroll', syncMobileViewport, { passive: true });
 })();
 
         /* 点击气泡兜底：极少数浏览器/触屏会把 pointerup 吞掉，导致点气泡没反应。
