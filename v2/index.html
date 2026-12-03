@@ -982,7 +982,6 @@
             border-radius: 8px;
             transition: border-color 0.15s ease, background-color 0.15s ease;
             line-height: 1;
-            will-change: left, top;
             backface-visibility: hidden;
         }
         #dragText:active {
@@ -998,7 +997,9 @@
             border-color: var(--accent);
             background: color-mix(in srgb, var(--accent) 10%, transparent);
             transition: none;
+            will-change: transform;
         }
+        html[data-preview-zoomed] #dragText { transition: none; }
         @media (max-width: 600px), (hover: none) {
             html[data-preview-zoomed] #chatBubble,
             html:has(#dragText.is-dragging) #chatBubble {
@@ -1478,18 +1479,16 @@ input:focus, select:focus, textarea:focus {
         /* 背景与卡片在同一主题内取色，缩放时使用同色的页面底板。 */
         :root {
             --backdrop-base: color-mix(in oklab, var(--bg-primary) 93%, var(--accent));
-            --backdrop-ink: color-mix(in oklab, var(--accent) 28%, transparent);
+            --backdrop-ink: color-mix(in oklab, var(--accent) 21%, transparent);
             --backdrop-mid: color-mix(in oklab, var(--accent) 13%, var(--bg-primary));
             --backdrop-lift: color-mix(in oklab, var(--bg-surface-solid) 52%, var(--backdrop-base));
             --backdrop-secondary: color-mix(in oklab, var(--accent) 14%, transparent);
-            --backdrop-secondary-y: 45%;
         }
         html[data-theme^="dark"] {
             --backdrop-base: var(--bg-primary);
             --backdrop-mid: color-mix(in oklab, var(--accent) 4%, var(--bg-primary));
             --backdrop-lift: color-mix(in oklab, var(--bg-surface-solid) 43%, var(--bg-primary));
             --backdrop-secondary: color-mix(in oklab, color-mix(in oklab, var(--accent) 76%, #7850d0) 18%, transparent);
-            --backdrop-secondary-y: 8%;
             --ag-noise: .18;
         }
         html { background: var(--backdrop-base); }
@@ -1497,14 +1496,14 @@ input:focus, select:focus, textarea:focus {
             background-color: var(--backdrop-base);
             background-image:
                 radial-gradient(ellipse 80% min(68svh, 620px) at 4% 0, var(--backdrop-ink), transparent),
-                radial-gradient(ellipse 68% min(62svh, 540px) at 99% var(--backdrop-secondary-y), var(--backdrop-secondary), transparent),
+                radial-gradient(ellipse 80% min(68svh, 620px) at 96% 0, var(--backdrop-ink), transparent),
+                radial-gradient(ellipse 68% min(62svh, 540px) at 50% 51%, var(--backdrop-secondary), transparent),
                 radial-gradient(ellipse 78% min(48svh, 480px) at 36% 100%, var(--backdrop-lift), transparent),
-                linear-gradient(156deg, var(--backdrop-lift), var(--backdrop-mid) 54%, var(--backdrop-base));
+                linear-gradient(180deg, var(--backdrop-lift), var(--backdrop-mid) 54%, var(--backdrop-base));
             background-attachment: fixed;
         }
         @media (max-width: 600px), (hover: none) {
             body { background-attachment: scroll; }
-            html[data-theme^="dark"] { --backdrop-secondary-y: 42%; }
         }
         .bg-grid {
             background-image:
@@ -4080,7 +4079,6 @@ input:focus, select:focus, textarea:focus {
             --chat-field: color-mix(in srgb, var(--bg-surface-solid) 55%, transparent);
             --chat-outline: color-mix(in srgb, var(--text-primary) 12%, transparent);
             --chat-polish: rgba(255, 255, 255, .68);
-            --chat-button-text: #fff;
             --chat-ink: color-mix(in srgb, var(--accent) 58%, var(--text-primary));
             isolation: isolate;
             width: min(420px, calc(100vw - 28px)) !important;
@@ -4105,7 +4103,6 @@ input:focus, select:focus, textarea:focus {
             --chat-inset: color-mix(in srgb, var(--bg-surface-solid) 47%, transparent);
             --chat-field: color-mix(in srgb, var(--bg-surface-solid) 70%, transparent);
             --chat-polish: rgba(255, 255, 255, .12);
-            --chat-button-text: #100e21;
             --chat-ink: color-mix(in srgb, var(--accent) 62%, var(--text-primary));
             border-color: color-mix(in srgb, var(--accent) 17%, #fff2) !important;
             background:
@@ -4348,10 +4345,25 @@ input:focus, select:focus, textarea:focus {
         }
         #chatPanel.chat-studio #chatInputRow #chatSendBtn,
         #chatPanel.chat-studio #chatApiSetup #apiSaveBtn {
-            color: var(--chat-button-text) !important;
-            background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 81%, #fff), var(--accent-hover)) !important;
-            border: 1px solid color-mix(in srgb, var(--accent) 52%, #fff8) !important;
-            box-shadow: inset 0 1px 0 #fff5, 0 6px 12px -8px var(--accent) !important;
+            --chat-action-fill: color-mix(in srgb, var(--text-primary) 8%, var(--chat-inset));
+            --chat-action-edge: color-mix(in srgb, var(--text-primary) 17%, var(--chat-outline));
+            --chat-action-rim: var(--chat-polish);
+            color: var(--text-primary) !important;
+            background: linear-gradient(155deg, var(--chat-action-rim), transparent 74%), var(--chat-action-fill) !important;
+            border: 1px solid var(--chat-action-edge) !important;
+            box-shadow: inset 0 1px 0 var(--chat-action-rim) !important;
+            text-shadow: none !important;
+        }
+        #chatPanel.chat-studio #chatInputRow #chatSendBtn:not([data-ready]) { color: var(--text-secondary) !important; }
+        #chatPanel.chat-studio #chatInputRow #chatSendBtn[data-ready]:enabled,
+        #chatPanel.chat-studio #chatApiSetup #apiSaveBtn[data-verify] {
+            --chat-action-fill: color-mix(in srgb, var(--accent) 31%, var(--bg-surface-solid));
+            --chat-action-edge: color-mix(in srgb, var(--accent) 62%, var(--chat-outline));
+            box-shadow: inset 0 1px 0 var(--chat-action-rim), 0 5px 11px -8px var(--accent) !important;
+        }
+        #chatPanel.chat-studio #chatInputRow #chatSendBtn:active:enabled,
+        #chatPanel.chat-studio #chatApiSetup #apiSaveBtn:active:enabled {
+            box-shadow: inset 0 2px 4px color-mix(in srgb, #151a31 32%, transparent) !important;
         }
         #chatPanel.chat-studio #chatApiStatus {
             display: flex;
@@ -4513,6 +4525,25 @@ input:focus, select:focus, textarea:focus {
             border-radius: 11px !important;
             font-size: 12.5px !important;
             font-weight: 650;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+        }
+        #chatPanel.chat-studio #chatApiSetup #apiSaveBtn[data-verify] { min-width: 108px; }
+        #chatPanel.chat-studio #chatApiSetup #apiSaveBtn[aria-busy="true"] { opacity: .83; }
+        .chat-verify-spinner {
+            display: none;
+            width: 12px;
+            height: 12px;
+            border: 1.5px solid color-mix(in srgb, currentColor 29%, transparent);
+            border-top-color: currentColor;
+            border-radius: 50%;
+        }
+        #apiSaveBtn[aria-busy="true"] .chat-verify-spinner { display: inline-block; }
+        @media (prefers-reduced-motion: no-preference) {
+            #apiSaveBtn[aria-busy="true"] .chat-verify-spinner { animation: chat-verify-spin 750ms linear infinite; }
+            @keyframes chat-verify-spin { to { transform: rotate(1turn); } }
         }
         #chatPanel.chat-studio button { transition: filter .16s ease, scale .16s ease, box-shadow .2s ease; }
         #chatPanel.chat-studio button:hover:enabled { filter: brightness(1.07); }
@@ -4585,6 +4616,8 @@ input:focus, select:focus, textarea:focus {
             --home-light: #fffd;
             --home-field: color-mix(in srgb, var(--accent) 8%, color-mix(in srgb, var(--text-primary) 4%, transparent));
             --home-field-hover: color-mix(in srgb, var(--accent) 12%, var(--home-field));
+            --home-mirrored-wash: radial-gradient(ellipse 66% 105% at 0 0, color-mix(in srgb, var(--accent) var(--home-tint), transparent), transparent 80%),
+                radial-gradient(ellipse 66% 105% at 100% 0, color-mix(in srgb, var(--accent) var(--home-tint), transparent), transparent 80%);
 
             --home-card-shadow: 0 14px 30px -21px color-mix(in srgb, var(--accent) 48%, #18213a44),
                 0 3px 9px -6px #18213a30;
@@ -4600,10 +4633,22 @@ input:focus, select:focus, textarea:focus {
             --home-card-shadow: 0 18px 40px -24px #000b, 0 3px 10px -7px #0008;
         }
         .app-container :is(.control-panel > .glass-card, .workspace > .preview-container) {
+            --home-light-wash: radial-gradient(110% 100% at 0% 0%, color-mix(in srgb, var(--accent) var(--home-tint), transparent), transparent 76%);
+            --home-sheen-angle: 160deg;
             background:
-                radial-gradient(110% 100% at 0% 0%, color-mix(in srgb, var(--accent) var(--home-tint), transparent), transparent 76%),
-                linear-gradient(160deg, var(--home-sheen), transparent 54%),
+                var(--home-light-wash),
+                linear-gradient(var(--home-sheen-angle), var(--home-sheen), transparent 54%),
                 var(--home-surface) !important;
+        }
+        .app-container .control-panel > .glass-card:first-child {
+            --home-light-wash: var(--home-mirrored-wash);
+            --home-sheen-angle: 180deg;
+        }
+        @media (max-width: 600px), (hover: none) {
+            .app-container :is(.control-panel > .glass-card, .workspace > .preview-container) {
+                --home-light-wash: var(--home-mirrored-wash);
+                --home-sheen-angle: 180deg;
+            }
         }
         .app-container :is(.control-panel > .glass-card, .workspace > .preview-container) {
             border-color: var(--home-edge) !important;
@@ -4690,9 +4735,12 @@ input:focus, select:focus, textarea:focus {
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
+            text-align: right;
+            font-size: 11px;
+            font-variant-numeric: tabular-nums;
         }
         .workspace .preview-card-tools {
-            --deck-edge: color-mix(in srgb, var(--accent) 58%, var(--bg-surface-solid));
+            --preview-key-width: 23px;
             --deck-glint: color-mix(in srgb, var(--accent) 82%, var(--text-primary));
             --deck-split: color-mix(in srgb, var(--accent) 29%, transparent);
             position: relative;
@@ -4701,100 +4749,144 @@ input:focus, select:focus, textarea:focus {
             flex: none;
             align-items: center;
             gap: 0;
-            padding: 2px;
-            border: 1px solid var(--deck-edge);
-            border-radius: 11px;
-            background: radial-gradient(ellipse at 25% -22%, var(--home-sheen), transparent 68%),
-                linear-gradient(158deg, color-mix(in srgb, var(--accent) 29%, var(--bg-surface-solid)), var(--home-field));
-            box-shadow: inset 0 1px 0 var(--home-light), inset 0 -1px 0 var(--deck-split);
+            padding-inline: 2px;
+            border-radius: 7px;
             overflow: hidden;
         }
+        .workspace .preview-card-tools::before {
+            content: '';
+            position: absolute;
+            inset: 50% 0 auto;
+            inset-inline-end: var(--preview-key-width);
+            height: 21px;
+            transform: translateY(-50%);
+            z-index: -1;
+            border-radius: inherit;
+            background: linear-gradient(170deg, var(--home-field), color-mix(in srgb, var(--accent) 9%, transparent));
+            box-shadow: inset 0 1px 0 var(--deck-split);
+        }
+        .workspace .preview-card-tools:has(.preview-reset-slot:not([inert]))::before { inset-inline-end: 0; }
         html[data-theme^="dark"] .workspace .preview-card-tools {
             --deck-glint: color-mix(in srgb, var(--accent) 44%, #bcd7ff);
-            --deck-edge: color-mix(in srgb, var(--accent) 66%, var(--bg-surface-solid));
         }
-        .workspace :is(.preview-card-tools, .preview-nav)[hidden] { display: none; }
-        .workspace .preview-nav { gap: 2px; padding: 0; flex: none; border: 0; background: transparent; }
+        .workspace :is(.preview-card-tools, .preview-nav, .preview-card-edit)[hidden] { display: none; }
+        .workspace .preview-nav { position: relative; overflow: hidden; gap: 0; padding: 0; flex: none; border: 0; background: transparent; }
         .workspace .preview-nav :is(button, #previewIdx), .workspace .preview-card-edit { position: relative; }
         .workspace .preview-nav #previewIdx {
             display: grid;
             place-items: center;
-            min-width: 38px;
-            height: 24px;
-            padding: 0 3px 2px;
+            inline-size: max(34px, calc(var(--preview-count-digits, 2) * 1ch + 20px));
+            height: 21px;
+            padding: 0 3px;
             color: var(--text-primary);
             white-space: nowrap;
         }
-        .workspace .preview-nav #previewIdx::after {
+        .workspace .preview-card-tools :is(.pnav-btn, .preview-card-edit, .preview-card-reset) {
+            position: relative;
+            isolation: isolate;
+            width: var(--preview-key-width);
+            height: 24px;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text-primary);
+        }
+        .workspace .preview-card-tools :is(.pnav-btn, .preview-card-edit, .preview-card-reset)::after {
             content: '';
             position: absolute;
-            bottom: 3px;
-            inset-inline: 8px;
-            height: 2px;
-            border-radius: 3px;
-            background: linear-gradient(90deg, var(--deck-glint) var(--preview-page-fill, 0%), var(--deck-split) 0);
+            inset: 50% 1px auto;
+            height: 19px;
+            transform: translateY(-50%);
+            border-radius: 5px;
+            z-index: -1;
+            pointer-events: none;
         }
-        .workspace .preview-card-tools :is(.pnav-btn, .preview-card-edit, .preview-card-reset) {
-            width: 26px;
-            height: 26px;
+        .workspace .preview-key-light {
+            inset: calc(50% - 10px) 1px auto;
+            height: 20px;
+            min-width: 0;
             padding: 0;
-            border: 1px solid color-mix(in srgb, var(--deck-edge) 50%, transparent);
-            border-radius: 8px;
-            background: linear-gradient(168deg, var(--home-light), transparent 67%), var(--home-field);
-            color: var(--text-primary);
-            box-shadow: inset 0 1px 0 var(--home-light);
+            z-index: 0;
+            border-radius: 6px;
+            background: radial-gradient(ellipse at 50% 98%, var(--deck-split), transparent 82%);
+            box-shadow: inset 0 -1px 0 var(--deck-glint);
         }
-        .workspace .preview-nav .pnav-btn:disabled { border-color: transparent; background: transparent; box-shadow: none; opacity: .33; }
-        .workspace .preview-card-tools :is(.pnav-btn, .preview-card-edit, .preview-card-reset):active:enabled {
+        .workspace .preview-card-tools .studio-icon { position: relative; z-index: 1; }
+        .workspace .preview-nav .pnav-btn:disabled { opacity: .34; }
+        .workspace .preview-card-tools :is(.pnav-btn, .preview-card-edit, .preview-card-reset):active:enabled::after {
             background: color-mix(in srgb, var(--accent) 35%, var(--bg-surface-solid));
             box-shadow: inset 0 2px 6px #10162f44;
         }
         @media (hover: hover) {
-            .workspace .preview-card-tools :is(.pnav-btn, .preview-card-edit, .preview-card-reset):hover:enabled:not(:active) { border-color: var(--deck-glint); }
+            .workspace .preview-card-tools :is(.pnav-btn, .preview-card-edit, .preview-card-reset):hover:enabled:not(:active)::after { background: var(--deck-split); }
         }
-        .workspace .preview-deck-light {
-            z-index: 1;
-            top: -12%;
-            left: 0;
-            width: 56%;
-            height: 124%;
-            background: linear-gradient(104deg, transparent 12%, var(--deck-split) 35%, var(--deck-glint) 49%, transparent 66%);
-        }
-        .workspace .preview-header { flex-wrap: nowrap; gap: 6px; padding-block: 8px; }
+        .workspace .preview-header { flex-wrap: nowrap; gap: 6px; min-height: 31px; padding-block: 2px; }
         .workspace :is(.preview-card-edit, .preview-card-reset) {
             display: grid;
             place-items: center;
             cursor: pointer;
         }
-        .workspace .preview-nav:not([hidden]) + .preview-card-edit { margin-inline-start: 3px; }
-        .workspace :is(.preview-card-edit, .preview-card-reset) .studio-icon { width: 15px; height: 15px; }
-        .workspace .preview-card-edit[data-adjusted] { border-bottom-color: var(--deck-glint); }
-        .workspace .preview-card-tools .preview-card-edit[aria-pressed="true"] {
-            border-color: var(--deck-glint);
-            background: linear-gradient(165deg, var(--deck-split), transparent),
-                color-mix(in srgb, var(--accent) 32%, var(--bg-surface-solid));
-            box-shadow: inset 0 2px 6px #11172e44, inset 0 -1px 0 var(--deck-split);
+        .workspace .preview-nav + .preview-card-edit::before {
+            content: '';
+            position: absolute;
+            inset: calc(50% - 4px) auto auto -1px;
+            width: 1px;
+            height: 8px;
+            background: var(--deck-split);
+            pointer-events: none;
         }
-        .workspace .preview-card-edit:active { filter: brightness(.9); }
+        .workspace :is(.preview-card-edit, .preview-card-reset) .studio-icon { width: 15px; height: 15px; }
+        .workspace .preview-card-tools :is(.preview-card-edit, .preview-card-reset) {
+            color: color-mix(in srgb, var(--deck-glint) 32%, var(--text-secondary));
+        }
+        .workspace .preview-card-tools .pnav-btn:enabled::after {
+            background: linear-gradient(165deg, var(--home-light), var(--home-field) 68%);
+            box-shadow: inset 0 1px 0 var(--home-light), inset 0 -2px 0 color-mix(in srgb, var(--text-primary) 14%, transparent);
+        }
+        .workspace .preview-card-tools :is(.preview-card-edit, .preview-card-reset)::after {
+            background: linear-gradient(155deg, var(--key-top), var(--key-base));
+            box-shadow: inset 0 1px 0 var(--key-rim), inset 0 -2px 0 var(--key-foot), 0 2px 3px -2px var(--key-lift);
+        }
+        .workspace .preview-card-tools :is(.preview-card-edit[aria-pressed="true"], .preview-card-edit:active, .preview-card-reset:active)::after {
+            background: linear-gradient(180deg, var(--key-selected-top), var(--key-selected-base));
+            box-shadow: inset 0 2px 4px var(--key-recess), inset 0 -1px 0 var(--key-selected-rim);
+        }
+        .workspace .preview-card-tools :is(.pnav-btn, .preview-card-edit, .preview-card-reset):active:enabled::after {
+            filter: brightness(.87);
+        }
         .workspace :is(.pnav-btn, .preview-card-edit, .preview-card-reset):focus-visible { outline: 2px solid var(--deck-glint, var(--accent)); outline-offset: -2px; }
         .workspace .preview-reset-slot {
-            display: grid;
-            grid-template-columns: 0fr;
+            flex: 0 0 var(--preview-key-width);
             opacity: 0;
+            pointer-events: none;
         }
-        .workspace .preview-reset-slot:not([inert]) { grid-template-columns: 1fr; opacity: 1; }
-        .workspace .preview-reset-slot > span { min-width: 0; overflow: hidden; padding-inline-start: 0; }
-        .workspace .preview-reset-slot:not([inert]) > span { padding-inline-start: 3px; }
+        .workspace .preview-reset-slot:not([inert]) { opacity: 1; pointer-events: auto; }
         @media (prefers-reduced-motion: no-preference) {
-            .workspace .preview-card-tools:not([hidden]) { animation: preview-tools-in 240ms ease-out both; }
-            .workspace .preview-reset-slot { transition: grid-template-columns 230ms cubic-bezier(.22,.67,.25,1), opacity 180ms ease; }
+            .workspace .preview-card-tools button:active:enabled .studio-icon { transform: translateY(1.5px) scale(.9); }
+            .workspace .preview-card-tools :is(.preview-card-edit, .preview-card-reset)::after { transition: box-shadow 150ms ease-out; }
+            .workspace .preview-card-edit[aria-pressed="true"] .studio-icon { transform: translateY(1px); }
+            .workspace .preview-card-tools:not([hidden]) { animation: preview-tools-in 150ms ease-out both; }
+            .workspace .preview-card-tools::before { transition: inset-inline-end 150ms ease-out; }
+            .workspace .preview-reset-slot { transition: opacity 200ms ease-out; }
             @keyframes preview-tools-in {
-                from { opacity: 0; transform: translateX(7px); }
-                to { opacity: 1; transform: none; }
+                from { opacity: 0; }
+                to { opacity: 1; }
             }
         }
         @media (max-width: 600px), (pointer: coarse) {
-            .workspace .preview-card-tools :is(.pnav-btn, .preview-card-edit, .preview-card-reset) { width: 35px; height: 36px; }
+            .workspace .preview-card-tools { --preview-key-width: 35px; }
+            .workspace .preview-card-tools :is(.pnav-btn, .preview-card-edit, .preview-card-reset) { height: 36px; }
+            .workspace .preview-card-tools :is(.pnav-btn, .preview-card-edit, .preview-card-reset)::after { inset-inline: 5px; }
+        }
+        @media (max-width: 600px) {
+            .workspace .preview-resolution-prefix { display: none; }
+        }
+        @media (max-width: 375px) {
+            .workspace .preview-header { padding-inline: 7px; gap: 4px; }
+            .workspace .preview-header > span { font-size: 12px; }
+            .workspace .preview-tools { gap: 4px; }
+            .workspace .preview-card-tools { --preview-key-width: 30px; }
         }
         .export-buttons .studio-action-icon .spinner {
             display: none;
@@ -5004,6 +5096,9 @@ input:focus, select:focus, textarea:focus {
                     color-mix(in srgb, var(--bg-surface-solid) 65%, transparent));
             box-shadow: inset 0 2px 4px -2px var(--home-light), inset 0 -5px 9px -7px var(--log-lens-highlight),
                 0 15px 26px -22px var(--accent);
+        }
+        .status-pro-history:has(#logContent > .log-line:only-child) {
+            padding-block-end: calc(15px + clamp(10px, 2.8vw, 15px));
         }
         .status-pro-history::before {
             content: '';
@@ -5584,40 +5679,44 @@ input:focus, select:focus, textarea:focus {
             }
         }
         /* 用键帽的上沿与底缘表现凸起，按下后收起底缘并显示主题色。 */
-        .app-container .control-panel :is(#btnBold, #btnItalic) {
+        .app-container :is(.control-panel #btnBold, .control-panel #btnItalic, .preview-card-tools) {
             --key-top: color-mix(in srgb, #fff 94%, var(--accent));
             --key-base: color-mix(in srgb, var(--accent) 11%, var(--bg-surface-solid));
             --key-edge: color-mix(in srgb, var(--accent) 22%, var(--bg-surface-solid));
             --key-rim: #ffffffe0;
-            --key-foot: color-mix(in srgb, var(--accent) 25%, var(--bg-surface-solid));
-            --key-lift: #172a5038;
-            --key-selected-ink: color-mix(in srgb, var(--accent) 56%, var(--text-primary));
-            --key-selected-top: color-mix(in srgb, var(--accent) 20%, var(--bg-surface-solid));
-            --key-selected-base: color-mix(in srgb, var(--accent) 27%, var(--bg-surface-solid));
-            --key-selected-edge: color-mix(in srgb, var(--accent) 49%, var(--key-edge));
-            --key-recess: #172a502b;
+            --key-foot: color-mix(in srgb, var(--accent) 34%, var(--bg-surface-solid));
+            --key-lift: #172a5048;
+            --key-selected-ink: color-mix(in srgb, var(--accent) 20%, var(--text-primary));
+            --key-selected-top: color-mix(in srgb, var(--accent) 27%, var(--bg-surface-solid));
+            --key-selected-base: color-mix(in srgb, var(--accent) 42%, var(--bg-surface-solid));
+            --key-selected-edge: color-mix(in srgb, var(--accent) 76%, var(--key-edge));
+            --key-recess: #172a5045;
+            --key-selected-rim: color-mix(in srgb, var(--accent) 52%, white);
+        }
+        .app-container .control-panel :is(#btnBold, #btnItalic) {
             position: relative;
             background: linear-gradient(155deg, var(--key-top), var(--key-base)) !important;
             color: var(--text-primary) !important;
             border: 1px solid var(--key-edge) !important;
-            box-shadow: inset 0 1px 0 var(--key-rim), inset 0 -2px 0 var(--key-foot),
-                0 3px 4px -2px var(--key-lift) !important;
+            box-shadow: inset 0 1px 0 var(--key-rim), inset 0 -3px 0 var(--key-foot),
+                0 4px 5px -2px var(--key-lift) !important;
             text-shadow: none !important;
             filter: none;
             transition: box-shadow 150ms ease-out, border-color 150ms ease-out !important;
         }
-        html[data-theme^="dark"] .app-container .control-panel :is(#btnBold, #btnItalic) {
+        html[data-theme^="dark"] .app-container :is(.control-panel #btnBold, .control-panel #btnItalic, .preview-card-tools) {
             --key-top: color-mix(in srgb, var(--text-primary) 15%, var(--bg-surface-solid));
             --key-base: color-mix(in srgb, var(--accent) 8%, var(--bg-surface-solid));
             --key-edge: color-mix(in srgb, var(--text-primary) 16%, var(--bg-surface-solid));
             --key-rim: #ffffff40;
-            --key-foot: #080b1690;
+            --key-foot: #080b16c0;
             --key-lift: #080a17b0;
-            --key-selected-ink: color-mix(in srgb, var(--accent) 43%, white);
-            --key-selected-top: color-mix(in srgb, var(--accent) 33%, var(--bg-surface-solid));
-            --key-selected-base: color-mix(in srgb, var(--accent) 23%, var(--bg-surface-solid));
-            --key-selected-edge: color-mix(in srgb, var(--accent) 66%, var(--key-edge));
+            --key-selected-ink: color-mix(in srgb, var(--accent) 16%, white);
+            --key-selected-top: color-mix(in srgb, var(--accent) 29%, var(--bg-surface-solid));
+            --key-selected-base: color-mix(in srgb, var(--accent) 45%, var(--bg-surface-solid));
+            --key-selected-edge: color-mix(in srgb, var(--accent) 78%, var(--key-edge));
             --key-recess: #080a17a0;
+            --key-selected-rim: color-mix(in srgb, var(--accent) 80%, white);
         }
         @media (hover: hover) {
             .app-container .control-panel :is(#btnBold, #btnItalic):hover {
@@ -5625,18 +5724,22 @@ input:focus, select:focus, textarea:focus {
             }
         }
         html[data-theme] .app-container .control-panel :is(#btnBold, #btnItalic):is(.active, :active) {
-            background: linear-gradient(160deg, var(--key-selected-top), var(--key-selected-base)) !important;
+            background: linear-gradient(180deg, var(--key-selected-top), var(--key-selected-base)) !important;
             color: var(--key-selected-ink) !important;
             border-color: var(--key-selected-edge) !important;
-            box-shadow: inset 0 2px 4px var(--key-recess),
-                inset 0 0 0 1px color-mix(in srgb, var(--key-selected-edge) 25%, transparent) !important;
+            box-shadow: inset 0 3px 5px var(--key-recess), inset 0 -1px 0 var(--key-selected-rim) !important;
         }
         .app-container .control-panel :is(#btnBold, #btnItalic) > :is(b, i) {
             display: block;
             pointer-events: none;
+            transition: transform 150ms ease-out;
+        }
+        .app-container .control-panel :is(#btnBold, #btnItalic):is(.active, :active) > :is(b, i) {
+            transform: translateY(1px);
         }
         @media (prefers-reduced-motion: reduce) {
-            .app-container .control-panel :is(#btnBold, #btnItalic) { transition: none !important; }
+            .app-container .control-panel :is(#btnBold, #btnItalic),
+            .app-container .control-panel :is(#btnBold, #btnItalic) > :is(b, i) { transition: none !important; }
         }
         @media (max-width: 600px), (hover: none) {
             :is(#vendorSelWrap .custom-select-drop, #modelDrop, #fontSelDropdown) {
@@ -5820,7 +5923,13 @@ input:focus, select:focus, textarea:focus {
         .card-light > span:first-child {
             inset: -24px -30px auto;
             height: 175px;
-            background: radial-gradient(ellipse 48% 68% at 24% 20%, var(--glass-light), transparent 88%);
+            background: radial-gradient(ellipse 48% 68% at 24% 20%, var(--glass-light), transparent 88%), var(--card-top-fill, transparent);
+        }
+        .control-panel > .glass-card:first-child > .card-light {
+            --card-top-fill: radial-gradient(ellipse 48% 68% at 76% 20%, var(--glass-light), transparent 88%);
+        }
+        @media (max-width: 600px), (hover: none) {
+            .card-light { --card-top-fill: radial-gradient(ellipse 48% 68% at 76% 20%, var(--glass-light), transparent 88%); }
         }
         .card-light > span:nth-child(2) {
             inset: auto -30px -26px;
@@ -5857,15 +5966,33 @@ input:focus, select:focus, textarea:focus {
 <svg class="studio-icon-defs" aria-hidden="true" focusable="false" width="0" height="0">
     <defs>
         <symbol id="studio-icon-award" viewBox="0 0 24 24"><path d="M7 4h10v7a5 5 0 0 1-10 0V4ZM7 6H4v3a3 3 0 0 0 3 3m10-6h3v3a3 3 0 0 1-3 3m-5 4v4m-4 0h8"/></symbol>
-        <symbol id="studio-icon-folder" viewBox="0 0 24 24"><path d="M5.5 5.5h4l2.5 3h6.5a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"/></symbol>
-        <symbol id="studio-icon-image" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="15" rx="2.5"/><circle cx="9" cy="9.5" r="1"/><path d="m7.5 16 4.5-4.5 4.5 4.5"/></symbol>
-        <symbol id="studio-icon-import" viewBox="0 0 24 24"><path d="M12.5 5h5a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5M4.5 12H14m-3.5-3.5L14 12l-3.5 3.5"/></symbol>
-        <symbol id="studio-icon-type" viewBox="0 0 24 24"><path d="m5.5 19 6.5-14 6.5 14M8 14h8"/></symbol>
-        <symbol id="studio-icon-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 9v6m-3-3h6"/></symbol>
-        <symbol id="studio-icon-settings" viewBox="0 0 24 24"><path d="M4 8h7m4 0h5M4 16h4m4 0h8"/><circle cx="13" cy="8" r="2"/><circle cx="10" cy="16" r="2"/></symbol>
+        <symbol id="studio-icon-folder" viewBox="0 0 24 24">
+            <path d="M5.5 5.5h4l2.5 3h6.5a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"/>
+        </symbol>
+        <symbol id="studio-icon-image" viewBox="0 0 24 24">
+            <rect x="3.8" y="4.8" width="16.4" height="14.5" rx="3"/>
+            <circle cx="8.3" cy="9.3" r="1.2" fill="currentColor" stroke="none"/>
+            <path d="m5 17 4.7-4a1.1 1.1 0 0 1 1.45 0l2 1.7 2.1-2a1.1 1.1 0 0 1 1.5 0l2.8 2.5"/>
+        </symbol>
+        <symbol id="studio-icon-import" viewBox="0 0 24 24">
+            <path d="M12 5h4.7Q20 5 20 8.3v7.4q0 3.3-3.3 3.3H12M4 12q4.6-.4 10 0m-3.2-3.2L14 12l-3.2 3.2"/>
+        </symbol>
+        <symbol id="studio-icon-type" viewBox="0 0 24 24">
+            <path d="m5.5 19 6.5-14 6.5 14M8 14h8"/>
+        </symbol>
+        <symbol id="studio-icon-target" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="8"/>
+            <path d="M12 9v6m-3-3h6"/>
+        </symbol>
+        <symbol id="studio-icon-settings" viewBox="0 0 24 24">
+            <path d="M4 8.5h8.1m4.4 0H20M4 15.6h3.5m4.4 0H20"/>
+            <circle cx="14.3" cy="8.5" r="2.2"/><circle cx="9.7" cy="15.6" r="2.2"/>
+        </symbol>
         <symbol id="studio-icon-generate" viewBox="0 0 24 24"><path d="m13.2 3.5-8 9.5h6l-.4 7.5 8-9.5h-6l.4-7.5Z"/></symbol>
         <symbol id="studio-icon-download" viewBox="0 0 24 24"><path d="M12 4v10.5m-4.5-4.5 4.5 4.5 4.5-4.5M5 19.5h14"/></symbol>
-        <symbol id="studio-icon-history" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5v4.7l3 1.8"/></symbol>
+        <symbol id="studio-icon-history" viewBox="0 0 24 24">
+            <path d="M5 10.1a7.4 7.4 0 1 1 2.2 7.3M4.9 6.4l.1 3.7 3.7-.2M12.2 8v4.4l2.5 1.6"/>
+        </symbol>
         <symbol id="studio-icon-chat" viewBox="0 0 24 24"><path d="M20 11.5a6.5 6.5 0 0 1-6.5 6.5H10l-4.5 2v-3.1a6.5 6.5 0 0 1 4-11.9h4a6.5 6.5 0 0 1 6.5 6.5ZM9 11.5h6"/></symbol>
         <symbol id="studio-icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.75"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.65 5.65l1.42 1.42m9.86 9.86 1.42 1.42m0-12.7-1.42 1.42m-9.86 9.86-1.42 1.42"/></symbol>
         <symbol id="studio-icon-moon" viewBox="0 0 24 24"><path d="M20.25 14.05A8 8 0 0 1 9.95 3.75a8.3 8.3 0 1 0 10.3 10.3Z"/></symbol>
@@ -5880,7 +6007,7 @@ input:focus, select:focus, textarea:focus {
 <div class="bg-decor" aria-hidden="true">
     <div class="bg-grid"></div>
 </div>
-<button type="button" id="chatBubble" title="小帮手" aria-controls="chatPanel" aria-expanded="false"><span class="bubble-aura" aria-hidden="true"></span><span class="bubble-orbit" aria-hidden="true"></span><span class="bub-ico"><svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-chat"/></svg></span><span class="bub-dot" aria-hidden="true"></span></button>
+<button type="button" id="chatBubble" data-tip="打开小助手" aria-label="小助手" aria-controls="chatPanel" aria-expanded="false"><span class="bubble-aura" aria-hidden="true"></span><span class="bubble-orbit" aria-hidden="true"></span><span class="bub-ico"><svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-chat"/></svg></span><span class="bub-dot" aria-hidden="true"></span></button>
 
     <div class="app-container">
         <!-- 左侧：控制面板 -->
@@ -5901,13 +6028,13 @@ input:focus, select:focus, textarea:focus {
                     <span class="hint" style="font-weight: 600;">界面风格</span>
                     <div style="display: flex; align-items: center; gap: 8px;">
                       <div class="theme-switcher">
-                        <button class="theme-btn active" data-theme="base" data-mode="light" title="冰蓝白" data-act-click="theme"><span class="theme-choice-light" aria-hidden="true"></span></button>
-                        <button class="theme-btn" data-theme="pink" data-mode="light" title="樱花粉" data-act-click="theme"><span class="theme-choice-light" aria-hidden="true"></span></button>
-                        <button class="theme-btn" data-theme="green" data-mode="light" title="薄荷绿" data-act-click="theme"><span class="theme-choice-light" aria-hidden="true"></span></button>
-                        <button class="theme-btn" data-theme="yellow" data-mode="light" title="阳光黄" data-act-click="theme"><span class="theme-choice-light" aria-hidden="true"></span></button>
-                        <button class="theme-btn" data-theme="purple" data-mode="light" title="薰衣草紫" data-act-click="theme"><span class="theme-choice-light" aria-hidden="true"></span></button>
+                        <button class="theme-btn active" data-theme="base" data-mode="light" data-tip="冰蓝白" aria-label="冰蓝白" data-act-click="theme"><span class="theme-choice-light" aria-hidden="true"></span></button>
+                        <button class="theme-btn" data-theme="pink" data-mode="light" data-tip="樱花粉" aria-label="樱花粉" data-act-click="theme"><span class="theme-choice-light" aria-hidden="true"></span></button>
+                        <button class="theme-btn" data-theme="green" data-mode="light" data-tip="薄荷绿" aria-label="薄荷绿" data-act-click="theme"><span class="theme-choice-light" aria-hidden="true"></span></button>
+                        <button class="theme-btn" data-theme="yellow" data-mode="light" data-tip="阳光黄" aria-label="阳光黄" data-act-click="theme"><span class="theme-choice-light" aria-hidden="true"></span></button>
+                        <button class="theme-btn" data-theme="purple" data-mode="light" data-tip="薰衣草紫" aria-label="薰衣草紫" data-act-click="theme"><span class="theme-choice-light" aria-hidden="true"></span></button>
                       </div>
-                      <button type="button" class="theme-mode-btn" id="themeModeBtn" title="切换深色/浅色" aria-label="深色模式" aria-pressed="false" data-act-click="toggleMode">
+                      <button type="button" class="theme-mode-btn" id="themeModeBtn" data-tip="切换到深色模式" aria-label="深色模式" aria-pressed="false" data-act-click="toggleMode">
                           <span class="studio-feedback theme-mode-light" id="themeModeLight" aria-hidden="true"></span>
                           <svg class="studio-icon mode-glyph mode-day" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-sun"/></svg>
                           <svg class="studio-icon mode-glyph mode-night" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-moon"/></svg>
@@ -5968,8 +6095,8 @@ input:focus, select:focus, textarea:focus {
                 <!-- 格式工具栏 -->
                 <div class="toolbar">
                     <div class="tool-segment">
-                        <button type="button" class="tool-btn" id="btnBold" aria-label="加粗" aria-pressed="false" title="加粗 (Ctrl+B)" data-act-click="bold"><b>B</b></button>
-                        <button type="button" class="tool-btn" id="btnItalic" aria-label="斜体" aria-pressed="false" title="倾斜 (Ctrl+I)" data-act-click="italic"><i>I</i></button>
+                        <button type="button" class="tool-btn" id="btnBold" aria-label="加粗" aria-pressed="false" data-tip="加粗" data-act-click="bold"><b>B</b></button>
+                        <button type="button" class="tool-btn" id="btnItalic" aria-label="斜体" aria-pressed="false" data-tip="斜体" data-act-click="italic"><i>I</i></button>
                     </div>
                     
                     <div class="tool-segment" style="flex: 1;">
@@ -5977,7 +6104,7 @@ input:focus, select:focus, textarea:focus {
                     </div>
 
                     <div class="color-input-wrapper" id="colorPickerWrap">
-                        <button type="button" class="color-trigger" id="colorTrigger" style="background:#000000" aria-label="文字颜色" aria-controls="colorPickerDrop" aria-expanded="false" data-act-click="toggleColorPicker"></button>
+                        <button type="button" class="color-trigger" id="colorTrigger" style="background:#000000" aria-label="文字颜色" data-tip="调整文字颜色" aria-controls="colorPickerDrop" aria-expanded="false" data-act-click="toggleColorPicker"></button>
                         <div class="color-picker-drop" id="colorPickerDrop" role="group" aria-label="文字颜色">
                             <div class="color-picker-basics" id="colorPickerBasics">
                                 <span class="color-picker-title" id="colorPresetTitle">常用色</span>
@@ -5997,7 +6124,7 @@ input:focus, select:focus, textarea:focus {
                                 </div>
                                 <div class="color-hue-row">
                                     <input type="range" class="color-hue" id="colorHue" min="0" max="359" value="0" aria-label="色相">
-                                    <button type="button" id="screenColorPicker" title="屏幕取色" aria-label="屏幕取色" hidden>
+                                    <button type="button" id="screenColorPicker" data-tip="从屏幕上取色" aria-label="屏幕取色" hidden>
                                         <svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14 6 4 4m-8-2 6 6M4 20l1-4L16 5a2.8 2.8 0 0 1 4 4L9 20H4Z"/></svg>
                                     </button>
                                 </div>
@@ -6105,7 +6232,7 @@ input:focus, select:focus, textarea:focus {
             <section class="status-pro-history" aria-labelledby="logHeading">
                 <h2 class="status-pro-history-label" id="logHeading">
                     <svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-history"/></svg>
-                    操作日志
+                    运行日志
                 </h2>
                 <div class="log-column-labels" aria-hidden="true"><span>时间</span><span>状态</span><span>记录</span></div>
                 <div class="status-pro-log" id="logContainer" role="region" aria-labelledby="logHeading" tabindex="0">
@@ -6126,23 +6253,28 @@ input:focus, select:focus, textarea:focus {
                 <div class="preview-header">
                     <span style="font-weight: 600; color: var(--text-secondary);">实时预览</span>
                     <div class="preview-tools">
-                        <span class="hint" id="previewHint">请先上传模板图片</span>
                         <div class="preview-card-tools" id="previewCardTools" hidden>
                             <div id="previewNav" class="preview-nav" role="group" aria-label="切换预览姓名" hidden>
-                                <button class="pnav-btn" data-act-click="previewPrev" aria-label="上一个名字"><svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-prev"/></svg></button>
+                                <button class="pnav-btn" data-act-click="previewPrev" data-tip="上一张奖状" aria-label="上一个名字"><span class="studio-feedback preview-key-light" aria-hidden="true"></span><svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-prev"/></svg></button>
                                 <span id="previewIdx" aria-live="polite">1 / 1</span>
-                                <button class="pnav-btn" data-act-click="previewNext" aria-label="下一个名字"><svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-next"/></svg></button>
+                                <button class="pnav-btn" data-act-click="previewNext" data-tip="下一张奖状" aria-label="下一个名字"><span class="studio-feedback preview-key-light" aria-hidden="true"></span><svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-next"/></svg></button>
                             </div>
-                            <button type="button" id="previewCardEdit" class="preview-card-edit" data-act-click="toggleCardPosition" title="单独调整这张奖状的位置" aria-label="单独调整这张奖状的位置" aria-pressed="false">
-                                <svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 18H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3M7 8h6m-6 4h3m3 7 .6-2.8 5.3-5.3a1.6 1.6 0 0 1 2.2 2.2l-5.3 5.3Z"/></svg>
+                            <button type="button" id="previewCardEdit" class="preview-card-edit" data-act-click="toggleCardPosition" data-tip="开启单独调整" aria-label="单独调整" aria-pressed="false">
+                                <span class="studio-feedback preview-key-light" aria-hidden="true"></span>
+                                <svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path d="M10 18H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3M7 8h6m-6 4h3m3 7 .6-2.8 5.3-5.3a1.6 1.6 0 0 1 2.2 2.2l-5.3 5.3Z"/>
+                                </svg>
                             </button>
-                            <span class="preview-reset-slot" id="previewResetSlot" inert><span>
-                                <button type="button" id="previewCardReset" class="preview-card-reset" data-act-click="resetCardPosition" title="恢复本张的统一位置" aria-label="恢复本张的统一位置">
-                                    <svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 11a7 7 0 1 1 2.3 6M5 11V5m0 6h6"/></svg>
+                            <span class="preview-reset-slot" id="previewResetSlot" inert>
+                                <button type="button" id="previewCardReset" class="preview-card-reset" data-act-click="resetCardPosition" data-tip="取消当前单独调整" aria-label="取消当前单独调整">
+                                    <span class="studio-feedback preview-key-light" aria-hidden="true"></span>
+                                    <svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                        <path d="M5 11a7 7 0 1 1 2.3 6M5 11V5m0 6h6"/>
+                                    </svg>
                                 </button>
-                            </span></span>
-                            <span id="previewDeckLight" class="studio-feedback preview-deck-light" aria-hidden="true"></span>
+                            </span>
                         </div>
+                        <span class="hint" id="previewHint"><span class="preview-resolution-prefix" id="previewResolutionPrefix" hidden>分辨率：</span><span id="previewResolutionValue">请先上传模板图片</span></span>
                     </div>
                 </div>
                 <div class="canvas-wrapper" id="previewBox">
@@ -6155,36 +6287,83 @@ input:focus, select:focus, textarea:focus {
 
     <dialog id="sheetPicker" aria-labelledby="sheetPickerTitle">
         <form method="dialog">
-            <label id="sheetPickerTitle" for="sheetPickerTrigger">选择名单所在的工作表</label>
+            <h2 id="sheetPickerTitle" class="studio-dialog-title">选择名单所在的工作表</h2>
             <div class="custom-select" id="sheetPickerWrap">
                 <button type="button" id="sheetPickerTrigger" class="custom-select-trigger" data-act-click="dropdownToggle" aria-labelledby="sheetPickerTitle sheetPickerLabel" aria-controls="sheetPickerDrop" aria-expanded="false"><span id="sheetPickerLabel"></span></button>
                 <div class="custom-select-drop" id="sheetPickerDrop"></div>
             </div>
-            <div class="sheet-picker-actions">
-                <button class="btn btn-secondary" value="cancel">取消</button>
-                <button class="btn btn-primary" value="import">导入</button>
+            <div class="studio-dialog-actions">
+                <button type="submit" class="studio-dialog-button" value="cancel">取消</button>
+                <button type="submit" class="studio-dialog-button confirm" value="import">导入</button>
             </div>
         </form>
     </dialog>
     <dialog id="previousBatchDialog" aria-labelledby="previousBatchTitle" aria-describedby="previousBatchDetail">
         <form method="dialog">
-            <strong id="previousBatchTitle">下载上一批奖状？</strong>
+            <h2 id="previousBatchTitle" class="studio-dialog-title">下载上一批奖状？</h2>
             <p id="previousBatchDetail">当前模板、名单或导出设置已更改。要应用这些更改，请重新生成。</p>
-            <div class="sheet-picker-actions">
-                <button class="btn btn-secondary" value="cancel" autofocus>取消</button>
-                <button class="btn btn-primary" value="download">下载上一批</button>
+            <div class="studio-dialog-actions">
+                <button type="submit" class="studio-dialog-button" value="cancel" autofocus>取消</button>
+                <button type="submit" class="studio-dialog-button confirm" value="download">下载上一批</button>
             </div>
         </form>
     </dialog>
     <style>
-        :is(#sheetPicker, #previousBatchDialog) { width: min(340px, calc(100% - 32px)); box-sizing: border-box; padding: 20px;
+        :is(#sheetPicker, #previousBatchDialog) { position: fixed; inset: 0; margin: auto;
+            width: min(340px, calc(100% - 32px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
+            box-sizing: border-box; padding: 20px; overflow: auto; overscroll-behavior: contain;
             border: 1px solid var(--border-color); border-radius: var(--ag-radius);
-            color: var(--text-primary); background: var(--bg-surface-solid); }
+            color: var(--text-primary);
+            background: radial-gradient(ellipse at 14% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 61%), var(--bg-surface-solid); }
         :is(#sheetPicker, #previousBatchDialog)::backdrop { background: rgb(0 0 0 / .36); }
         :is(#sheetPicker, #previousBatchDialog) form { display: grid; gap: 14px; }
-        #sheetPicker .custom-select-drop { position: relative; inset: auto !important; }
+        .studio-dialog-title { margin: 0; color: var(--text-primary); font-size: 16px; font-weight: 700; line-height: 1.5; }
+        #sheetPicker .custom-select-drop {
+            position: relative; inset: auto !important;
+            max-height: min(280px, max(64px, calc(100dvh - 210px))) !important;
+            overflow-y: auto;
+        }
         #previousBatchDetail { margin: 0; color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
-        .sheet-picker-actions { display: flex; justify-content: flex-end; gap: 8px; }
+        .studio-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+        .studio-dialog-actions .studio-dialog-button {
+            --dialog-face: color-mix(in srgb, var(--text-primary) 7%, var(--bg-surface-solid));
+            --dialog-edge: color-mix(in srgb, var(--text-primary) 18%, var(--bg-surface-solid));
+            --dialog-sheen: color-mix(in srgb, white 62%, transparent);
+            --dialog-seam: color-mix(in srgb, var(--text-primary) 11%, transparent);
+            min-inline-size: 68px;
+            min-block-size: 44px;
+            padding: 8px 15px;
+            border: 1px solid var(--dialog-edge);
+            border-radius: 13px;
+            background: linear-gradient(165deg, var(--dialog-sheen), transparent 67%), var(--dialog-face);
+            box-shadow: inset 0 1px 0 var(--dialog-sheen), inset 0 -1px 0 var(--dialog-seam);
+            color: var(--text-primary);
+            font: inherit;
+            font-size: 14px;
+            font-weight: 650;
+            cursor: pointer;
+        }
+        html[data-theme^="dark"] .studio-dialog-button { --dialog-sheen: #ffffff15; }
+        .studio-dialog-actions .studio-dialog-button.confirm {
+            --dialog-face: color-mix(in srgb, var(--accent) 27%, var(--bg-surface-solid));
+            --dialog-edge: color-mix(in srgb, var(--accent) 57%, var(--bg-surface-solid));
+            --dialog-seam: color-mix(in srgb, var(--accent) 43%, transparent);
+            box-shadow: inset 0 1px 0 var(--dialog-sheen), inset 0 -1px 0 var(--dialog-seam),
+                0 5px 10px -8px var(--accent);
+        }
+        @media (hover: hover) {
+            .studio-dialog-actions .studio-dialog-button:hover {
+                border-color: color-mix(in srgb, var(--accent) 76%, var(--dialog-edge));
+            }
+        }
+        .studio-dialog-actions .studio-dialog-button:active {
+            box-shadow: inset 0 2px 5px color-mix(in srgb, #111526 26%, transparent);
+            filter: brightness(.95);
+        }
+        .studio-dialog-actions .studio-dialog-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        @media (prefers-reduced-motion: no-preference) {
+            .studio-dialog-actions .studio-dialog-button { transition: border-color 150ms ease, box-shadow 150ms ease, filter 150ms ease; }
+        }
         #chatPanel.chat-studio #chatApiSetup #apiKeyRow { margin-top: 10px !important; }
         #chatApiSetup [hidden] { display: none !important; }
         #chatApiSetup .api-key-heading {
@@ -6196,6 +6375,27 @@ input:focus, select:focus, textarea:focus {
         #chatApiSetup #apiKeyHint { color: var(--text-muted); font-size: 11px; font-weight: 400; line-height: 1.2; }
         #chatApiSetup #apiSiteHint { color: var(--text-secondary); font-size: 12px; }
         #chatMessages .chat-reply-note { color: var(--text-secondary); font-size: 11px; margin-top: 4px; }
+        .studio-tip {
+            position: fixed;
+            z-index: 12000;
+            max-width: min(230px, calc(100vw - 20px));
+            padding: 7px 10px;
+            border: 1px solid color-mix(in srgb, var(--accent) 33%, var(--border-color));
+            border-radius: 10px;
+            background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%), var(--bg-surface-solid);
+            box-shadow: inset 0 1px 0 color-mix(in srgb, white 20%, transparent), 0 8px 18px -10px #10162e90;
+            color: var(--text-primary);
+            font-size: 12px;
+            font-weight: 550;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+            pointer-events: none;
+        }
+        .studio-tip[hidden] { display: none; }
+        @media (prefers-reduced-motion: no-preference) {
+            .studio-tip:not([hidden]) { animation: studio-tip-in 140ms ease-out both; }
+            @keyframes studio-tip-in { from { opacity: 0; } to { opacity: 1; } }
+        }
     </style>
 
     <!-- ==========================================================
@@ -6719,7 +6919,8 @@ input:focus, select:focus, textarea:focus {
             fontSize: document.getElementById("fontSize"),
             fontSelValue: '微软雅黑',
             nameText: document.getElementById("nameText"),
-            previewHint: document.getElementById("previewHint"),
+            previewResolutionValue: document.getElementById('previewResolutionValue'),
+            previewResolutionPrefix: document.getElementById('previewResolutionPrefix'),
             templateStatus: document.getElementById("templateStatus"),
             genBtn: document.getElementById("genBtn"),
             genText: document.getElementById("genText"),
@@ -6763,9 +6964,9 @@ input:focus, select:focus, textarea:focus {
             // 原图长度 → 预览画布像素（画布内部绘制用，不含屏幕缩放）
             toPreview: function (n) { return n * Coord.previewScale; },
             // 布局变化（窗口/全屏/浏览器缩放）后重算；平时读缓存值
-            refreshScaleRatio: function () {
+            refreshScaleRatio: function (rect) {
                 if (!dom || !dom.canvas) return Coord.scaleRatio;
-                var cr = dom.canvas.getBoundingClientRect();
+                var cr = rect || dom.canvas.getBoundingClientRect();
                 if (cr.width > 0 && (dom.canvas.width || 0) > 0) {
                     var r = Math.min(cr.width / dom.canvas.width, cr.height / dom.canvas.height);
                     if (r > 0) Coord.scaleRatio = r;
@@ -6777,8 +6978,8 @@ input:focus, select:focus, textarea:focus {
             // CSS 长度 → 原图长度
             cssToCanvas: function (n) { var k = Coord.previewScale * Coord.scaleRatio; return k > 0 ? n / k : 0; },
             // 鼠标/触摸的 client 坐标 → 原图坐标
-            clientToCanvas: function (clientX, clientY) {
-                var cr = dom.canvas.getBoundingClientRect();
+            clientToCanvas: function (clientX, clientY, rect) {
+                var cr = rect || dom.canvas.getBoundingClientRect();
                 return { x: Coord.cssToCanvas(clientX - cr.left), y: Coord.cssToCanvas(clientY - cr.top) };
             }
         };
@@ -6858,7 +7059,10 @@ input:focus, select:focus, textarea:focus {
 
             // 图标样式跟随根节点的主题，按钮只需同步辅助技术状态。
             var _tmb = document.getElementById('themeModeBtn');
-            if (_tmb) _tmb.setAttribute('aria-pressed', String(mode === 'dark'));
+            if (_tmb) {
+                _tmb.setAttribute('aria-pressed', String(mode === 'dark'));
+                _tmb.dataset.tip = mode === 'dark' ? '切换到浅色模式' : '切换到深色模式';
+            }
 
             // 更新按钮激活状态：色板上的圆点只代表「颜色」，日/夜由右上角的月亮/太阳按钮控制。
             // 圆点底色不分明暗两套（与一代一致），所以这里只同步 active，不再写 data-mode。
@@ -7008,7 +7212,7 @@ input:focus, select:focus, textarea:focus {
             const previous = editableTextPosition();
             if (x === previous.x && y === previous.y) return false;
             const key = currentCardKey();
-            if (key && key === positionEditKey) {
+            if (editableCardKey(key)) {
                 const firstAdjustment = !cardPositions.has(key);
                 cardPositions.set(key, { x, y });
                 if (firstAdjustment) updateCardPositionControls(key);
@@ -7037,7 +7241,7 @@ input:focus, select:focus, textarea:focus {
         }
         function logTextPosition(action) {
             const position = currentPositionLabel();
-            const key = positionEditKey;
+            const key = editableCardKey();
             const signature = JSON.stringify([key, position]);
             if (lastLoggedPosition === signature) return;
             lastLoggedPosition = signature;
@@ -7194,6 +7398,7 @@ input:focus, select:focus, textarea:focus {
         // 刷新预览：更新画布字号 → 重绘文字 → 同步拖拽指示器与坐标
         // 双指放大过程中先不画（iOS 缩放时每帧重绘整张 canvas 是主要卡顿来源），手势结束补画一次
         function refreshText() {
+            if (isDragging && template) return;
             if (window.__pvPaused && window.__pvPaused()) { window.__pvPending = true; return; }
             updatePreviewNav();
             if (!template) {
@@ -7221,9 +7426,8 @@ input:focus, select:focus, textarea:focus {
         }
 
         // 拖拽热区指示器：透明虚线框，跟随文字中心（仅作交互提示，不承载文字内容）
-        function syncDragIndicator() {
+        function syncDragIndicator(cr = dom.canvas.getBoundingClientRect()) {
             if (!template) { applyPreviewPos(); return; }
-            var cr = dom.canvas.getBoundingClientRect();
             var wr = dom.previewBox.getBoundingClientRect();
             var actualL = cr.left - wr.left;
             var actualT = cr.top - wr.top;
@@ -7242,17 +7446,18 @@ input:focus, select:focus, textarea:focus {
             var boxW = Coord.canvasToCss(w + canvasFontSize * 0.3);
             var boxH = Coord.canvasToCss(canvasFontSize * 1.35);
             const { x, y } = visibleTextPosition();
-            dom.dragText.style.left = (actualL + Coord.canvasToCss(x)) + "px";
-            dom.dragText.style.top = (actualT + Coord.canvasToCss(y)) + "px";
+            dom.dragText.style.left = '0';
+            dom.dragText.style.top = '0';
             dom.dragText.style.width = boxW + "px";
             dom.dragText.style.height = boxH + "px";
-            dom.dragText.style.transform = "translate(-50%, -50%)";
+            dom.dragText.style.transform = 'translate3d(' + (actualL + Coord.canvasToCss(x)) + 'px, ' +
+                (actualT + Coord.canvasToCss(y)) + 'px, 0) translate(-50%, -50%)';
         }
 
         
         // ====================== 名单解析（粘贴 / 导入 / 生成 / 预览 统一走这里） ======================
-        // 规则（从强到弱）：换行 → 逗号/顿号/分号/竖线 → Tab（表格取第一列）→ 连续 2+ 空白
-        //                 → 单个空格（仅在「全文没用任何强分隔符」且每段都像中文名字时才拆）
+        // 每行独立处理：先识别逗号、顿号、分号、竖线，再处理 Tab 或普通空白。
+        // Tab 分隔的内容像名单时逐项取名，否则取第一个非空单元格。普通空白仅在分段都像姓名且无组织标记时拆分。
         var NAME_LIMIT = 500;
 
         // @testable:begin names
@@ -7278,15 +7483,17 @@ input:focus, select:focus, textarea:focus {
         function ParsedNames() {
             this.names = [];
             this.lineCounts = [];
+            this.inputCount = 0;
             this.dupes = 0;
             this.truncated = false;
         }
         ParsedNames.prototype.count = function () { return this.names.length; };
-        ParsedNames.prototype.uniqueCount = function () { return this.names.length - this.dupes; };
+        ParsedNames.prototype.uniqueCount = function () { return this.inputCount - this.dupes; };
         ParsedNames.prototype.isEmpty = function () { return this.names.length === 0; };
         // 收尾：先统计重名（按「输入里出现了几次」算），再按上限截断
         ParsedNames.prototype.finish = function (limit) {
             var seen = Object.create(null);
+            this.inputCount = this.names.length;
             this.dupes = 0;
             for (var i = 0; i < this.names.length; i++) {
                 if (seen[this.names[i]] !== undefined) this.dupes++;
@@ -7599,9 +7806,12 @@ input:focus, select:focus, textarea:focus {
             previewNames();
             return cardKeys[previewIndex] || null;
         }
+        function editableCardKey(key = currentCardKey()) {
+            if (key === positionEditKey || (cardKeys.length === 1 && cardPositions.has(key))) return key;
+            return null;
+        }
         function editableTextPosition() {
-            const key = currentCardKey();
-            return (key && key === positionEditKey && cardPositions.get(key)) || { x: textX, y: textY };
+            return cardPositions.get(editableCardKey()) || { x: textX, y: textY };
         }
         function visibleTextPosition() {
             const key = currentCardKey();
@@ -7615,11 +7825,13 @@ input:focus, select:focus, textarea:focus {
             const available = Boolean(template && key && cardKeys.length > 1);
             if (!available) positionEditKey = sharedViewKey = null;
             const editing = available && positionEditKey === key;
-            const adjusted = available && cardPositions.has(key);
+            const adjusted = Boolean(template && key && cardPositions.has(key));
             const button = document.getElementById('previewCardEdit');
+            button.hidden = !available;
             button.setAttribute('aria-pressed', String(editing));
-            button.toggleAttribute('data-adjusted', adjusted);
+            button.dataset.tip = editing ? '关闭单独调整' : '开启单独调整';
             document.getElementById('previewResetSlot').inert = !adjusted;
+            document.getElementById('previewCardTools').hidden = !available && !adjusted;
         }
         function toggleCardPosition() {
             const key = currentCardKey();
@@ -7630,7 +7842,7 @@ input:focus, select:focus, textarea:focus {
             positionEditKey = closing ? null : key;
             sharedViewKey = closing && cardPositions.has(key) ? key : null;
             refreshText();
-            sweepPreviewDeck(closing ? -1 : 1);
+            playPreviewKeyPress(document.getElementById('previewCardEdit'));
             StatusManager.log(closing ? '已切回统一位置调整' : '仅调整第 ' + (previewIndex + 1) + ' 张「' + currentPreviewName() + '」', 'info');
         }
         function resetCardPosition() {
@@ -7641,7 +7853,9 @@ input:focus, select:focus, textarea:focus {
             sharedViewKey = null;
             lastLoggedPosition = null;
             refreshText();
-            document.getElementById('previewCardEdit').focus({ preventScroll: true });
+            playPreviewKeyPress(document.getElementById('previewCardReset'));
+            const editButton = document.getElementById('previewCardEdit');
+            (editButton.hidden ? dom.inputX : editButton).focus({ preventScroll: true });
             StatusManager.log('第 ' + (previewIndex + 1) + ' 张「' + currentPreviewName() + '」已恢复统一位置', 'success');
         }
         function clearCardPositions() {
@@ -7656,12 +7870,11 @@ input:focus, select:focus, textarea:focus {
             if (!nav || !idx) return;
             updateCardPositionControls(cardKeys[previewIndex] || null);
             nav.hidden = !template || list.length <= 1;
-            document.getElementById('previewCardTools').hidden = nav.hidden;
             if (nav.hidden) return;
             const count = (previewIndex + 1) + ' / ' + list.length;
             if (idx.textContent !== count) {
                 idx.textContent = count;
-                idx.style.setProperty('--preview-page-fill', ((previewIndex + 1) / list.length * 100) + '%');
+                idx.style.setProperty('--preview-count-digits', String(list.length).length * 2);
             }
             var btns = nav.querySelectorAll('.pnav-btn');
             if (btns[0]) btns[0].disabled = previewIndex <= 0;
@@ -7690,15 +7903,18 @@ input:focus, select:focus, textarea:focus {
                 names[previewIndex] + '」 · 共 ' + names.length + ' 张', 'success');
         }
 
-        function sweepPreviewDeck(direction) {
-            const from = direction > 0 ? -112 : 185;
-            const to = direction > 0 ? 185 : -112;
-            playStudioFeedback(document.getElementById('previewDeckLight'), [
-                { opacity: 0, transform: 'translateX(' + from + '%)' },
-                { opacity: .44, offset: .37 },
-                { opacity: 0, transform: 'translateX(' + to + '%)' }
-            ], 480);
+        function playPreviewKeyPress(button) {
+            const rest = button.getAttribute('aria-pressed') === 'true' ? 'translateY(1px)' : 'none';
+            playStudioFeedback(button.querySelector('.studio-icon'), [
+                { transform: 'translateY(1.5px) scale(.9)' },
+                { transform: 'translateY(-.5px) scale(1.04)', offset: .56 },
+                { transform: rest }
+            ], 190);
+            playStudioFeedback(button.querySelector('.preview-key-light'), [
+                { opacity: 0 }, { opacity: .64, offset: .36 }, { opacity: 0 }
+            ], 200);
         }
+
         function previewStep(delta) {
             var list = previewNames();
             if (!list.length) return;
@@ -7708,11 +7924,8 @@ input:focus, select:focus, textarea:focus {
             stopKeyMove();
             previewIndex = next;
             refreshText();
-            sweepPreviewDeck(delta);
-            playStudioFeedback(document.getElementById('previewIdx'), [
-                { opacity: .7, transform: 'translateX(' + (delta * 3) + 'px)' },
-                { opacity: 1, transform: 'none' }
-            ], 240);
+            const action = delta > 0 ? 'previewNext' : 'previewPrev';
+            playPreviewKeyPress(document.querySelector('#previewNav [data-act-click="' + action + '"]'));
             logPreviewSelection(list);
         }
 
@@ -7889,7 +8102,7 @@ input:focus, select:focus, textarea:focus {
                 showStudioLight('listFeedback');
                 StatusManager.setState('名单导入完成', 'success', '导入', '从「' + file.name + '」' +
                     (sheetName ? '的工作表「' + sheetName + '」' : '') + '导入了 ' + count + ' 条姓名');
-                if (info.dupes) StatusManager.log('有 '+info.dupes+' 条重复姓名。保留在名单里的同名项会分别生成。', 'warning');
+                if (info.dupes) StatusManager.log('原名单有 ' + info.dupes + ' 条重复姓名。保留的同名项会分别生成。', 'warning');
                 if (info.truncated) StatusManager.log('名单超过 '+NAME_LIMIT+' 个，只保留前 '+NAME_LIMIT+' 个', 'warning');
             } catch (err) {
                 if (importId !== namesImportId) return;
@@ -7908,8 +8121,11 @@ input:focus, select:focus, textarea:focus {
         dropZone.addEventListener('dragover', function(e) { e.preventDefault(); e.stopPropagation(); });
         dropZone.addEventListener('drop', function(e) {
             e.preventDefault(); e.stopPropagation();
-            var file = e.dataTransfer.files[0];
-            if (!file || !file.type.match(/image\//)) { StatusManager.setState('请选择模板图片', 'warning', '模板校验', '拖入的文件不是图片。请拖入 JPG 或 PNG 图片作为模板。'); return; }
+            const file = e.dataTransfer?.files[0];
+            if (!file || (file.type && !file.type.startsWith('image/'))) {
+                StatusManager.setState('请选择模板图片', 'warning', '模板校验', '请拖入浏览器支持的图片作为模板。');
+                return;
+            }
             StatusManager.log('已拖入图片，准备读取模板', 'info');
             loadTemplateImage(file);
         });
@@ -7973,7 +8189,8 @@ input:focus, select:focus, textarea:focus {
                 ctx.drawImage(backdrop, 0, 0);
                 dom.canvas.style.display = 'block';
                 dom.templateStatus.textContent = '模板加载完成';
-                dom.previewHint.textContent = '分辨率: ' + img.width + ' x ' + img.height;
+                dom.previewResolutionPrefix.hidden = false;
+                dom.previewResolutionValue.textContent = img.width + ' × ' + img.height;
                 if (_previewPos) {
                     textX = Math.round(_previewPos.fx * img.width);
                     textY = Math.round(_previewPos.fy * img.height);
@@ -7995,7 +8212,7 @@ input:focus, select:focus, textarea:focus {
                     StatusManager.log('模板较大，生成可能需要较长时间', 'warning');
                 }
             };
-            img.onerror = () => fail('无法读取「' + file.name + '」。请重新选择可正常打开的 PNG 或 JPG 图片。');
+            img.onerror = () => fail('无法读取「' + file.name + '」。请选择浏览器可正常打开的图片。');
             img.src = source;
         }
 
@@ -8023,7 +8240,7 @@ var _dragOffX = 0, _dragOffY = 0; // 鼠标按住点与文字中心的偏移（�
 var _previewPos = null;
 var _dragMode = "";             // "canvas" | "preview"
 var previewDragOrigin = null;
-var _pvOffX = 0, _pvOffY = 0;
+var _pvStartX = 0, _pvStartY = 0;
 function previewInnerBox() {
     var wr = dom.previewBox.getBoundingClientRect();
     var cs = getComputedStyle(dom.previewBox);
@@ -8032,37 +8249,29 @@ function previewInnerBox() {
     // 桌面预览外框会跟随左栏变高，空白预览的定位范围以视口为上限。
     var height = matchMedia('(min-width: 1025px)').matches ? Math.min(wr.height, innerHeight * .84) : wr.height;
     return {
-        left: wr.left, top: wr.top, pl: pl, pt: pt,
+        pl: pl, pt: pt,
         w: Math.max(1, wr.width - pl - pr),
         h: Math.max(1, height - pt - pb)
     };
 }
 function applyPreviewPos() {
     var b = previewInnerBox();
+    dom.dragText.style.transform = '';
     dom.dragText.style.left = (b.pl + (_previewPos?.fx ?? .5) * b.w) + "px";
     dom.dragText.style.top = (b.pt + (_previewPos?.fy ?? .5) * b.h) + "px";
 }
 function startPreviewDrag(clientX, clientY) {
-    var b = previewInnerBox();
-    // 第一次拖时元素还停在 flex 居中算出来的位置，先用它真实的中心反推一次相对位置，
-    // 否则一按下去文字会先跳一下。
-    if (!_previewPos) {
-        var r = dom.dragText.getBoundingClientRect();
-        _previewPos = {
-            fx: Math.min(1, Math.max(0, (r.left + r.width / 2 - b.left - b.pl) / b.w)),
-            fy: Math.min(1, Math.max(0, (r.top + r.height / 2 - b.top - b.pt) / b.h))
-        };
-    }
     previewDragOrigin = _previewPos;
-    var cx = _previewPos.fx, cy = _previewPos.fy;
-    _pvOffX = (clientX - b.left) - (b.pl + cx * b.w);
-    _pvOffY = (clientY - b.top) - (b.pt + cy * b.h);
+    _pvStartX = clientX;
+    _pvStartY = clientY;
 }
 function movePreviewDrag(clientX, clientY) {
-    var b = previewInnerBox();
-    var fx = ((clientX - b.left) - _pvOffX - b.pl) / b.w;
-    var fy = ((clientY - b.top) - _pvOffY - b.pt) / b.h;
-    _previewPos = { fx: Math.min(1, Math.max(0, fx)), fy: Math.min(1, Math.max(0, fy)) };
+    const box = previewInnerBox();
+    const originX = previewDragOrigin?.fx ?? .5;
+    const originY = previewDragOrigin?.fy ?? .5;
+    const fx = Math.min(1, Math.max(0, originX + (clientX - _pvStartX) / box.w));
+    const fy = Math.min(1, Math.max(0, originY + (clientY - _pvStartY) / box.h));
+    _previewPos = fx === originX && fy === originY ? previewDragOrigin : { fx, fy };
     applyPreviewPos();
 }
 function dragMoveTo(clientX, clientY) {
@@ -8089,8 +8298,9 @@ function startDragOffset(clientX, clientY) {
     _dragOffY = p.y - y;
 }
 function applyDragMove(clientX, clientY) {
-    Coord.refreshScaleRatio();
-    var p = Coord.clientToCanvas(clientX, clientY);
+    const rect = dom.canvas.getBoundingClientRect();
+    Coord.refreshScaleRatio(rect);
+    var p = Coord.clientToCanvas(clientX, clientY, rect);
     var x = Math.round(p.x - _dragOffX);
     var y = Math.round(p.y - _dragOffY);
     const visible = visibleTextPosition();
@@ -8098,7 +8308,7 @@ function applyDragMove(clientX, clientY) {
     dragPositionChanged = true;
     updateCoordUI();
     renderText();
-    syncDragIndicator();
+    syncDragIndicator(rect);
 }
 
 // 鼠标按下
@@ -8106,6 +8316,7 @@ dom.dragText.addEventListener("mousedown", (e) => {
     if (e.button !== 0 || (!template && !currentPreviewName())) return;
     e.preventDefault();
     e.stopPropagation();
+    document.activeElement?.blur();
     isDragging = true;
     dom.dragText.classList.add("is-dragging");
     dom.dragText.style.cursor = "grabbing";
@@ -8180,13 +8391,13 @@ document.addEventListener("touchmove", (e) => {
 
 // 结束拖拽
 function endDrag() {
-    dom.dragText.classList.remove('is-dragging');
     // 没模板时的拖动：位置已经记在 _previewPos 里，等上传模板时按比例换算
     if (_dragMode === "preview") {
+        dom.dragText.classList.remove('is-dragging');
         _dragMode = "";
         isDragging = false;
         dom.dragText.style.cursor = "grab";
-        if (previewDragOrigin && (_previewPos.fx !== previewDragOrigin.fx || _previewPos.fy !== previewDragOrigin.fy)) {
+        if (_previewPos !== previewDragOrigin) {
             StatusManager.log('预览位置已记录，上传模板后会应用。', 'success');
         }
         previewDragOrigin = null;
@@ -8194,14 +8405,16 @@ function endDrag() {
     }
     _dragMode = "";
     if (!isDragging) return;
-    isDragging = false;
-    dom.dragText.style.cursor = "grab";
     // 若 rAF 节流中还有未执行的移动，立即落盘，保证最终位置准确
     if (_dragPending) {
         var p = _dragPending;
         _dragPending = null;
         applyDragMove(p[0], p[1]);
     }
+    isDragging = false;
+    dom.dragText.classList.remove('is-dragging');
+    dom.dragText.style.cursor = "grab";
+    refreshText();
     if (dragPositionChanged) {
         saveSettings();
         logTextPosition('文字位置已更新');
@@ -8299,7 +8512,7 @@ window.addEventListener("blur", endDrag);
         function readGenerationNames() {
             var parsed = parseNames(dom.nameText.value);
             if (parsed.truncated) StatusManager.log('名单超过 '+NAME_LIMIT+' 个，只保留前 '+NAME_LIMIT+' 个', 'warning');
-            if (parsed.dupes) StatusManager.log('有 '+parsed.dupes+' 条重复姓名。保留在名单里的同名项会分别生成。', 'warning');
+            if (parsed.dupes) StatusManager.log('原名单有 ' + parsed.dupes + ' 条重复姓名。保留的同名项会分别生成。', 'warning');
             if (parsed.names.length === 0) {
                 StatusManager.setState('名单为空', 'warning', '生成', '先在名单里输入、粘贴或导入至少一个名字，再生成奖状。');
                 return null;
@@ -8856,7 +9069,6 @@ window.addEventListener("blur", endDrag);
                 swatch.className = 'color-swatch';
                 swatch.dataset.hex = hex;
                 swatch.style.background = hex;
-                swatch.title = hex;
                 swatch.setAttribute('aria-label', '颜色 ' + hex);
                 swatch.addEventListener('click', () => setColor(hex));
                 return swatch;
@@ -9098,6 +9310,7 @@ window.addEventListener("blur", endDrag);
             // 窗口尺寸变化后 canvas 的 CSS 尺寸会变，比例因子必须跟着重算，
             // 否则虚线框和拖动换算会停在旧比例上（文字本身画在 canvas 里，不受影响）
             window.addEventListener('resize', function () {
+                if (isDragging) return;
                 try {
                     Coord.refreshScaleRatio();
                     syncDragIndicator();
@@ -9129,7 +9342,7 @@ window.addEventListener("blur", endDrag);
                 const travel = previous ? previous.offsetLeft - el.offsetLeft : 0;
                 studioFeedbackAnimations.get(previous?.querySelector('.theme-choice-light'))?.cancel();
                 setTheme(el.dataset.theme, currentTheme.mode);
-                StatusManager.log('主题已切换为「' + el.title + '」。', 'success');
+                StatusManager.log('主题已切换为「' + el.dataset.tip + '」。', 'success');
                 playStudioFeedback(el.querySelector('.theme-choice-light'), [
                     { opacity: .62, transform: 'translateX(' + travel + 'px) scaleX(1.42) scaleY(.78)' },
                     { opacity: 1, transform: 'translateX(0) scale(1.06)', offset: .53 },
@@ -9220,7 +9433,7 @@ window.addEventListener("blur", endDrag);
         </div>
         <div class="chat-header-actions">
             <span id="chatLiveState" aria-live="polite"><i aria-hidden="true"></i><span>未连接</span></span>
-            <button type="button" class="chat-close chat-icon-button" data-act-mousedown="stopProp" data-act-click="closePanel" title="关闭" aria-label="关闭聊天面板"></button>
+            <button type="button" class="chat-close chat-icon-button" data-act-mousedown="stopProp" data-act-click="closePanel" aria-label="关闭聊天面板"></button>
         </div>
     </header>
     <div class="chat-thread">
@@ -9240,8 +9453,8 @@ window.addEventListener("blur", endDrag);
                 </div>
         <input type="text" id="chatInput" maxlength="8000" placeholder="发条消息…" aria-label="聊天消息" data-act-keydown="chatSend">
             </div>
-<button type="button" class="mic-btn" id="micBtn" data-act-click="mic" title="语音输入" aria-label="语音输入"><svg class="studio-icon i-mic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-mic"/></svg><svg class="studio-icon i-stop" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-stop"/></svg></button>
-<button class="send-btn" id="chatSendBtn" data-act-click="chatSend" aria-label="发送消息" title="发送"><svg class="studio-icon i-send" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-send"/></svg></button>
+<button type="button" class="mic-btn" id="micBtn" data-act-click="mic" data-tip="语音输入" aria-label="语音输入"><svg class="studio-icon i-mic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-mic"/></svg><svg class="studio-icon i-stop" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-stop"/></svg></button>
+<button class="send-btn" id="chatSendBtn" data-act-click="chatSend" aria-label="发送消息"><svg class="studio-icon i-send" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-send"/></svg></button>
 </div>
         <div id="chatApiStatus">
             <button type="button" id="chatApiStatusBtn" aria-controls="chatApiSetup"><i class="chat-tune" aria-hidden="true"></i><span>连接聊天模型</span><i class="chat-chevron" aria-hidden="true"></i></button>
@@ -9290,7 +9503,7 @@ window.addEventListener("blur", endDrag);
         </div>
         <div id="apiSetupMessage" role="status" aria-live="polite" hidden></div>
         <div class="chat-setup-actions">
-            <button type="button" class="api-key-btn" id="apiSaveBtn" data-act-click="saveKey">完成</button>
+            <button type="button" class="api-key-btn" id="apiSaveBtn" data-act-click="saveKey"><span class="chat-verify-spinner" aria-hidden="true"></span><span id="apiSaveLabel">完成</span></button>
         </div>
     </div>
 </section>
@@ -9460,7 +9673,9 @@ async function readSiteChatConfig(signal) {
             if (attempt || signal.aborted || !(error instanceof TypeError)) throw error;
         }
     }
-    if (!response.ok && response.status !== 404) throw new Error(_httpErrMsg(response.status));
+    if (!response.ok && response.status !== 404) {
+        throw Object.assign(new Error(_httpErrMsg(response.status)), { status: response.status });
+    }
     if (!response.ok) return null;
     if (response.headers.get('content-type')?.includes('text/html')) {
         await response.body?.cancel();
@@ -9858,6 +10073,7 @@ function recentChatMessages() {
 function syncSendButton() {
     var button = document.getElementById('chatSendBtn');
     button.disabled = _sending || _savingKey;
+    button.toggleAttribute('data-ready', Boolean(document.getElementById('chatInput').value.trim()));
     button.setAttribute('aria-label', _sending ? '正在等待回复' : '发送消息');
 }
 
@@ -9898,16 +10114,16 @@ function reportChatIssue(text, topic) {
 function describeChatError(e, config, timeout) {
     var message = e && e.message || '';
     if (e && e.name === 'AbortError') {
-        return '等了 ' + (timeout / 1000) + ' 秒，还没收到回复。可以再试一次。';
+        return '等待 ' + (timeout / 1000) + ' 秒后仍未收到响应，请重试。';
     }
-    if (navigator.onLine === false) return '现在没连上网。网络恢复后再试吧。';
+    if (navigator.onLine === false) return '当前设备未联网，请恢复网络后重试。';
     if (e instanceof TypeError) {
         var vendor = VendorRegistry.byUrl(config.url);
         return vendor
-            ? '浏览器暂时无法连接' + vendor.name + '。请检查网络，或换个平台重试。'
-            : '暂时连不上站点的聊天服务。稍后再试吧。';
+            ? '暂时无法连接' + vendor.name + '，请检查网络或换个平台重试。'
+            : '站点聊天服务暂时不可用，请稍后重试。';
     }
-    return message || '这次没连上。可以再试一次。';
+    return message || '连接未完成，请重试。';
 }
 // @testable:end chat
 
@@ -9919,11 +10135,9 @@ function chatPromptFor(config, text) {
     var model = vendor && findModel(vendor.key, config.model);
     if (!vendor && config.model) {
         // 站点可能只返回模型 ID，也可能包含平台前缀。
-        var modelId = config.model.toLowerCase();
+        const modelId = config.model.toLowerCase().split('/').pop();
         model = Object.values(modelCatalog).flat().find(function (entry) {
-            return entry.persona === 'rich' && (entry.id.toLowerCase() === modelId ||
-                entry.id.toLowerCase().split('/').pop() === modelId ||
-                entry.id.toLowerCase() === modelId.split('/').pop());
+            return entry.persona === 'rich' && entry.id.toLowerCase().split('/').pop() === modelId;
         });
     }
     const prompt = model?.persona === 'rich' ? richChatPrompt : conciseChatPrompt;
@@ -9955,7 +10169,6 @@ window.kkdw_send = async function () {
     }
 
     _sending = true;
-    syncSendButton();
     var requestId = beginChatRequest('正在等回复');
     if (failedTurn && failedTurn.text === text) {
         failedTurn.question.remove();
@@ -9964,6 +10177,7 @@ window.kkdw_send = async function () {
     failedTurn = null;
     var question = appendChatMsg('user', text);
     input.value = '';
+    syncSendButton();
     if (_micRec) {
         var resumeMic = !micEnding && _micRec.continuous;
         stopMic(true);
@@ -10028,32 +10242,32 @@ function _updateApiStatus() {
     var button = document.querySelector('#chatApiStatusBtn > span');
     if (!apiConfig) {
         button.textContent = apiConfigNeedsBinding ? '检查连接设置' : '连接聊天模型';
-        button.parentElement.title = '连接设置';
+        button.parentElement.removeAttribute('data-tip');
         return;
     }
     var vendor = VendorRegistry.byUrl(apiConfig.url);
     var model = vendor && findModel(vendor.key, apiConfig.model);
     var label = model ? model.name : apiConfig.model;
     button.textContent = label || (vendor ? vendor.name : '站点默认');
-    button.parentElement.title = vendor ? vendor.name + ' · 连接设置' : '站点默认 · 连接设置';
+    button.parentElement.dataset.tip = '更改模型或连接方式';
 }
 // 请求和验证使用同一套 Key 清洗与接口映射。
 function _cleanKey(k) { return String(k == null ? '' : k).replace(/[\u200B-\u200D\uFEFF]/g, '').trim(); }
 function validPersonalKey(key) { return typeof key === 'string' && /^[!-~]{1,1024}$/.test(key) && key !== '__default__'; }
 function _httpErrMsg(status, vendor) {
     if (status === 401) return vendor
-        ? '这个 Key 没通过验证。检查一下是不是从当前平台复制的。'
-        : '站点的默认连接没通过验证。';
-    if (status === 402) return '账户余额不足。到平台看看剩余额度吧。';
+        ? 'API Key 无法通过验证，请核对 Key 及所属平台。'
+        : '站点授权异常，请联系站点管理员。';
+    if (status === 402) return '账户余额不足，请检查平台额度。';
     if (status === 403) return vendor
-        ? '平台拒绝了这次请求。可以检查账户权限，或换个模型。'
-        : '站点的默认连接暂时没有访问权限。';
+        ? '平台拒绝访问，请检查账户权限或切换模型。'
+        : '站点缺少访问权限，请联系站点管理员。';
     if (status === 404) return vendor
-        ? '平台找不到这个模型。换一个试试。'
-        : '站点的聊天接口暂时不可用。';
-    if (status === 429) return '平台限制了请求。等片刻再发，也可以检查一下可用额度。';
-    if (status >= 500) return '平台暂时没接住这次请求。稍后再试吧。';
-    return '平台没能处理这次请求（' + status + '）。可以换个模型试试。';
+        ? '所选模型不可用，请切换模型。'
+        : '站点聊天接口不可用，请联系站点管理员。';
+    if (status === 429) return '请求受到限制，请稍后重试或检查平台额度。';
+    if (status >= 500) return '服务暂时不可用，请稍后重试。';
+    return '请求未能处理（' + status + '），请稍后重试。';
 }
 var pickedVendor = '';
 var pickedRoute = 'direct';
@@ -10223,7 +10437,10 @@ function getBackendHint(config, error) {
 function syncSetupAction() {
     var button = document.getElementById('apiSaveBtn');
     var draft = readSetupDraft();
-    button.textContent = _savingKey ? '验证中…' : draft.shouldVerify ? '验证连接' : '完成';
+    const verify = _savingKey || draft.shouldVerify;
+    button.toggleAttribute('data-verify', verify);
+    button.setAttribute('aria-busy', String(_savingKey));
+    document.getElementById('apiSaveLabel').textContent = _savingKey ? '验证中…' : verify ? '验证连接' : '完成';
 }
 
 function returnToChat(focusTarget) {
@@ -10249,6 +10466,37 @@ function setSaveBusy(busy) {
 function reportSetupInput(text, detail = text) {
     setSetupMessage(text, 'error');
     window.certLog?.('暂未验证连接 · ' + detail, 'warning');
+}
+
+function verificationGuidance(error, useBackend) {
+    if (navigator.onLine === false) return ['设备未联网，请恢复网络后重试', '确认设备能够打开其他网页后，再回到连接设置重新验证'];
+    if (error?.name === 'AbortError') return ['连接响应超时，请重试', useBackend
+        ? '若持续超时，请检查站点后端的请求日志及其到模型平台的网络连通性'
+        : '若持续超时，可先查看平台服务状态，再试同平台的其他模型'];
+    if (error instanceof TypeError) return useBackend
+        ? ['站点聊天服务暂时无法连接，请稍后重试', '请确认站点页面能正常刷新。若页面正常，检查站点聊天接口是否已部署并可访问']
+        : ['请检查网络或换个平台重试', '先确认能打开所选平台的网页。若仍无法验证，可切换到另一个支持浏览器直连的平台'];
+    switch (error?.status) {
+        case 401: return useBackend
+            ? ['站点授权异常，请联系站点管理员', '请在站点后端核对所用平台的 API Key 是否有效，以及环境变量是否已在当前部署生效']
+            : ['API Key 验证未通过，请核对 Key', '在所选平台的控制台确认 Key 未被撤销，并完整复制。填写后重新验证，无需在日志中粘贴 Key'];
+        case 402: return ['可用额度不足，请检查平台账户', '在平台控制台查看余额和模型用量，确认账户仍有可用额度'];
+        case 403: return useBackend
+            ? ['站点缺少访问权限，请联系站点管理员', '请检查站点正在使用的账户及 API Key 是否拥有目标模型的调用权限']
+            : ['平台拒绝访问，请检查模型权限', '在平台控制台核对账户和 Key 的权限。若只有部分模型可用，请选一个已授权的模型验证'];
+        case 404: return useBackend
+            ? ['站点聊天接口不可用，请联系站点管理员', '请检查当前部署是否包含 /api/chat，并确认后端配置的模型仍可调用']
+            : ['所选模型不可用，请切换模型', '在平台控制台确认模型 ID 和可用状态，或选用列表中的其他模型'];
+        case 429: return ['请求受到限制，请稍后重试', '避免连续点击验证。请检查平台的请求频率限制和可用额度，限制解除后再试'];
+        default:
+            if (error?.status >= 500) return ['服务暂时不可用，请稍后重试', useBackend
+                ? '请检查站点后端的部署状态和请求日志，确认上游模型服务正常'
+                : '请查看所选平台的服务状态。若持续失败，可切换模型或平台'];
+            if (error?.code === 'site-config-missing') return ['站点尚未配置聊天服务，请联系站点管理员', '请先在站点后端配置模型，再用「站点默认」验证连接'];
+            return [useBackend ? '站点聊天服务未能完成验证，请稍后重试' : '平台未能完成验证，请重试或切换模型', useBackend
+                ? '若重试后仍失败，请核对当前部署的模型配置，并查看站点后端的请求日志'
+                : '若重试后仍失败，请核对所选模型是否在平台可用，并确认账户有调用权限'];
+    }
 }
 
 window.kkdw_saveKey = async function () {
@@ -10288,7 +10536,7 @@ window.kkdw_saveKey = async function () {
     var label = model && !draft.useBackend ? model.name : '站点默认模型';
     var timeout = 20000;
     var previousStatus = startupProbe ? 'idle' : window.__aiDotState && window.__aiDotState();
-    var previousDetail = startupProbe ? '等待验证连接' : document.getElementById('chatLiveState').title;
+    var previousDetail = startupProbe ? '等待验证连接' : document.getElementById('chatLiveState').dataset.statusDetail;
     var verification = { controller: new AbortController(), cancelled: false };
     activeVerification = verification;
     setSaveBusy(true);
@@ -10300,7 +10548,7 @@ window.kkdw_saveKey = async function () {
     try {
         if (draft.useBackend) {
             const backend = await getSiteConfig(verification.controller);
-            if (!backend) throw new Error('站点还没有配置聊天后端');
+            if (!backend) throw Object.assign(new Error('站点还没有配置聊天后端'), { code: 'site-config-missing' });
             candidate = backend;
             label = candidate.model || label;
             syncApiRoute();
@@ -10327,16 +10575,20 @@ window.kkdw_saveKey = async function () {
             : vendor.name + '（' + label + '）';
         const summary = '小助手连接验证失败：' + target;
         const backendHint = getBackendHint(candidate, e);
-        let detail = failure;
         var sameConfig = current && current.url === candidate.url && current.model === candidate.model && current.key === candidate.key;
         if (current && !sameConfig && navigator.onLine !== false) {
             setChatStatus(previousStatus || 'idle', previousDetail, requestId);
-            detail += previousStatus === 'ok' ? ' 原模型仍可用。' : ' 已保留原连接设置。';
         } else {
             setChatStatus(e?.status === 429 ? 'limited' : 'bad', summary, requestId);
         }
-        const reminder = summary + '。' + detail;
-        window.certLog?.(backendHint || reminder, backendHint ? 'warning' : 'error');
+        const [brief, steps] = verificationGuidance(e, draft.useBackend);
+        const notice = backendHint && (e instanceof TypeError || e?.name === 'AbortError')
+            ? '浏览器直连未成功，该平台建议通过站点后端连接'
+            : brief;
+        const reminder = summary + '。' + notice + '。';
+        const diagnostic = failure.replace(/[。！？.!?]+$/, '') + '。' + (backendHint || steps);
+        const logMessage = backendHint && e instanceof TypeError ? backendHint : summary + '。' + diagnostic;
+        window.certLog?.(logMessage, backendHint ? 'warning' : 'error');
         if (document.getElementById('chatApiSetup').style.display === 'none') appendChatMsg('error', reminder);
         else setSetupMessage(reminder, 'error');
     } finally {
@@ -10371,7 +10623,7 @@ function setMicVisual(state) {
     if (state) row.dataset.micState = state;
     else delete row.dataset.micState;
     button.classList.toggle('recording', !!state);
-    button.title = label;
+    button.dataset.tip = label;
     button.setAttribute('aria-label', label);
     document.getElementById('voiceCaption').hidden = !state;
     document.getElementById('voiceCaptionText').textContent = {
@@ -10439,6 +10691,7 @@ function startMic() {
                 activate();
             }
             input.value = (prefix + text).slice(0, CHAT_INPUT_LIMIT).replace(/[\uD800-\uDBFF]$/, '');
+            syncSendButton();
             // 不主动聚焦，避免手机在听写时弹出键盘。
             input.setSelectionRange(input.value.length, input.value.length);
             requestAnimationFrame(function () { input.scrollLeft = input.scrollWidth; });
@@ -10614,7 +10867,11 @@ function showCopyTip(text = '已复制') {
     window.visualViewport?.addEventListener('scroll', scheduleChatPanelFit, { passive: true });
     panel.addEventListener('focusin', scheduleChatPanelFit);
     panel.addEventListener('focusout', scheduleChatPanelFit);
-    document.getElementById('chatInput').addEventListener('input', function () { stopMic(true); });
+    document.getElementById('chatInput').addEventListener('input', function () {
+        stopMic(true);
+        syncSendButton();
+    });
+    syncSendButton();
     panel.addEventListener('keydown', function (event) {
         if (Dropdown.handleKey(event)) return;
         if (event.key !== 'Escape') return;
@@ -10869,8 +11126,8 @@ window.kkdw_init = kkdw_init;
         console.error('[boot] 聊天初始化失败', error);
         const bubble = document.getElementById('chatBubble');
         bubble.disabled = true;
-        bubble.title = '小助手启动失败，请刷新页面';
-        bubble.setAttribute('aria-label', bubble.title);
+        bubble.dataset.tip = '小助手启动失败，请刷新页面';
+        bubble.setAttribute('aria-label', bubble.dataset.tip);
     }
 })();
 </script>
@@ -11096,13 +11353,14 @@ window.kkdw_init = kkdw_init;
         var indicator = document.getElementById('chatLiveState');
         indicator.dataset.state = next;
         indicator.style.setProperty('--chat-state-color', STATES[next].c);
-        indicator.title = detail || STATES[next].t;
+        indicator.dataset.statusDetail = detail || STATES[next].t;
         var indicatorText = STATES[next].t;
         if (next === 'busy' && /^正在(?:验证|检查)/.test(detail || '')) indicatorText = '检测中';
         if (next === 'idle' && panel.dataset.hasConfig === 'yes') indicatorText = '已选模型';
+        indicator.dataset.tip = detail && detail !== indicatorText ? detail : '';
         indicator.lastElementChild.textContent = indicatorText;
         var label = 'AI 状态：' + STATES[next].t + (detail ? '（' + detail + '）' : '');
-        bubble.setAttribute('title', label);
+        bubble.dataset.tip = '小助手 · ' + indicatorText;
         bubble.setAttribute('aria-label', label);
         if (changed && dot.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
             try {
@@ -11181,6 +11439,94 @@ window.kkdw_init = kkdw_init;
 
 </script>
 
+<div class="studio-tip" id="studioTip" role="tooltip" hidden></div>
+<script>
+(function () {
+    const tip = document.getElementById('studioTip');
+    const viewport = window.visualViewport;
+    const shortcut = /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl';
+    document.getElementById('btnBold').dataset.tip = '加粗 · ' + shortcut + '+B';
+    document.getElementById('btnItalic').dataset.tip = '斜体 · ' + shortcut + '+I';
+    let target = null, timer = 0;
+    const textUpdates = new MutationObserver(show);
+
+    function dismiss() {
+        clearTimeout(timer);
+        textUpdates.disconnect();
+        if (target) {
+            const descriptions = (target.getAttribute('aria-describedby') || '').split(/\s+/)
+                .filter(id => id && id !== tip.id);
+            if (descriptions.length) target.setAttribute('aria-describedby', descriptions.join(' '));
+            else target.removeAttribute('aria-describedby');
+        }
+        target = null;
+        tip.hidden = true;
+    }
+
+    function show() {
+        if (!target?.dataset.tip || !target.getClientRects().length || target.closest('[inert], :disabled') ||
+            document.querySelector('dialog[open]') || (viewport?.scale ?? 1) > 1.02 || document.hidden) {
+            dismiss();
+            return;
+        }
+        const gap = 8;
+        const left = (viewport?.offsetLeft ?? 0) + gap;
+        const top = (viewport?.offsetTop ?? 0) + gap;
+        const right = left + (viewport?.width ?? innerWidth) - gap * 2;
+        const bottom = top + (viewport?.height ?? innerHeight) - gap * 2;
+        const anchor = target.getBoundingClientRect();
+        if (anchor.right <= left || anchor.left >= right || anchor.bottom <= top || anchor.top >= bottom) {
+            dismiss();
+            return;
+        }
+        tip.textContent = target.dataset.tip;
+        tip.style.maxWidth = Math.min(230, right - left) + 'px';
+        tip.hidden = false;
+        const { width, height } = tip.getBoundingClientRect();
+        const x = Math.max(left, Math.min(right - width, anchor.left + (anchor.width - width) / 2));
+        const above = anchor.top - height - gap;
+        const y = Math.min(bottom - height, above >= top ? above : anchor.bottom + gap);
+        tip.style.left = x + 'px';
+        tip.style.top = Math.max(top, y) + 'px';
+        const descriptions = (target.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+        if (!descriptions.includes(tip.id)) target.setAttribute('aria-describedby', [...descriptions, tip.id].join(' '));
+        textUpdates.observe(target, { attributes: true, attributeFilter: ['data-tip'] });
+    }
+
+    function waitForTip(element) {
+        if (element === target) return;
+        dismiss();
+        if (!element?.dataset.tip || element.closest('[inert], :disabled')) return;
+        target = element;
+        timer = setTimeout(show, 2000);
+    }
+
+    function onScroll() {
+        const focused = target === document.activeElement && target?.matches(':focus-visible') ? target : null;
+        dismiss();
+        if (focused) waitForTip(focused);
+    }
+
+    document.addEventListener('pointerover', event => {
+        if (event.pointerType === 'mouse') waitForTip(event.target.closest?.('[data-tip]'));
+    });
+    document.addEventListener('pointerout', event => {
+        if (target?.contains(event.target) && !target.contains(event.relatedTarget)) dismiss();
+    });
+    document.addEventListener('focusin', event => {
+        if (event.target.matches?.(':focus-visible')) waitForTip(event.target.closest('[data-tip]'));
+    });
+    document.addEventListener('focusout', event => { if (target?.contains(event.target)) dismiss(); });
+    document.addEventListener('pointerdown', dismiss, true);
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') dismiss(); }, true);
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', dismiss);
+    window.addEventListener('blur', dismiss);
+    window.addEventListener('resize', dismiss);
+    viewport?.addEventListener('scroll', onScroll);
+    viewport?.addEventListener('resize', dismiss);
+})();
+</script>
 </body>
 
 
