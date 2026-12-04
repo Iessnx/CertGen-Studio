@@ -5899,7 +5899,7 @@ input:focus, select:focus, textarea:focus {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            min-height: 30px;
+            min-height: 34px;
             padding: 4px 12px;
             border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
             border-radius: 999px;
@@ -6282,12 +6282,12 @@ input:focus, select:focus, textarea:focus {
                     <label class="cdB-field">
                         <span>X</span>
                         <strong id="dispX" class="cdB-hide">1882</strong>
-                        <input type="number" id="inputX" placeholder="X" aria-label="文字横坐标 X" data-act-change="manualSetCoord">
+                        <input type="number" id="inputX" placeholder="X" data-act-change="manualSetCoord">
                     </label>
                     <label class="cdB-field">
                         <span>Y</span>
                         <strong id="dispY" class="cdB-hide">1287</strong>
-                        <input type="number" id="inputY" placeholder="Y" aria-label="文字纵坐标 Y" data-act-change="manualSetCoord">
+                        <input type="number" id="inputY" placeholder="Y" data-act-change="manualSetCoord">
                     </label>
                 </div>
             </div>
@@ -6394,9 +6394,9 @@ input:focus, select:focus, textarea:focus {
                     <div class="preview-tools">
                         <div class="preview-card-tools" id="previewCardTools" hidden>
                             <div id="previewNav" class="preview-nav" role="group" aria-label="切换预览姓名" hidden>
-                                <button class="pnav-btn" data-act-click="previewPrev" data-tip="上一张奖状" aria-label="上一张奖状"><span class="studio-feedback preview-key-light" aria-hidden="true"></span><svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-prev"/></svg></button>
+                                <button class="pnav-btn" data-act-click="previewPrev" data-tip="上一张奖状" aria-label="上一个名字"><span class="studio-feedback preview-key-light" aria-hidden="true"></span><svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-prev"/></svg></button>
                                 <span id="previewIdx" aria-live="polite">1 / 1</span>
-                                <button class="pnav-btn" data-act-click="previewNext" data-tip="下一张奖状" aria-label="下一张奖状"><span class="studio-feedback preview-key-light" aria-hidden="true"></span><svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-next"/></svg></button>
+                                <button class="pnav-btn" data-act-click="previewNext" data-tip="下一张奖状" aria-label="下一个名字"><span class="studio-feedback preview-key-light" aria-hidden="true"></span><svg class="studio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#studio-icon-next"/></svg></button>
                             </div>
                             <button type="button" id="previewCardEdit" class="preview-card-edit" data-act-click="toggleCardPosition" data-tip="开启单独调整" aria-label="单独调整" aria-pressed="false">
                                 <span class="studio-feedback preview-key-light" aria-hidden="true"></span>
@@ -7669,18 +7669,13 @@ input:focus, select:focus, textarea:focus {
                 const tx = db.transaction('workspace', 'readwrite');
                 const store = tx.objectStore('workspace');
                 const request = store.get('draft');
-                let remaining = null;
                 request.onsuccess = () => {
-                    const saved = request.result;
-                    if (!saved?.owner) return;
-                    if (saved.owner !== owner && saved.owner !== restoredOwner) {
-                        remaining = saved;
-                        return;
-                    }
+                    const savedOwner = request.result?.owner;
+                    if (!savedOwner || (savedOwner !== owner && savedOwner !== restoredOwner)) return;
                     store.delete('draft');
                     store.delete('template');
                 };
-                tx.oncomplete = () => resolve(remaining);
+                tx.oncomplete = resolve;
                 tx.onabort = () => reject(tx.error);
             });
         }
@@ -7848,14 +7843,10 @@ input:focus, select:focus, textarea:focus {
                 const restoreWasDisabled = draftRestore.disabled;
                 draftRestore.disabled = draftDismiss.disabled = true;
                 try {
-                    const remaining = await removeStoredDraft(await openDraftDatabase(), owner);
+                    await removeStoredDraft(await openDraftDatabase(), owner);
                     if (offeredDraft?.owner === owner) {
-                        showOfferedDraft(remaining);
-                        if (offeredDraft) {
-                            draftDetail.textContent = '草稿已在另一标签页更新，请重新选择';
-                        } else {
-                            document.querySelector('[data-act-click="pickImg"]').focus({ preventScroll: true });
-                        }
+                        showOfferedDraft(null);
+                        document.querySelector('[data-act-click="pickImg"]').focus({ preventScroll: true });
                     }
                 } catch {
                     if (offeredDraft?.owner === owner) draftDetail.textContent = '暂时无法删除草稿，请重试';
@@ -8561,21 +8552,15 @@ input:focus, select:focus, textarea:focus {
 
         // ====================== 文件处理 ======================
         async function readListText(file) {
-            const bytes = new Uint8Array(await file.arrayBuffer());
-            const decode = encoding => new TextDecoder(encoding, { fatal: true }).decode(bytes);
-            let text;
-            if (bytes[0] === 0xff && bytes[1] === 0xfe) {
-                text = decode('utf-16le');
-            } else if (bytes[0] === 0xfe && bytes[1] === 0xff) {
-                text = decode('utf-16be');
-            } else {
-                try { text = decode('utf-8'); }
-                catch { text = decode('gb18030'); } // 兼容旧版中文 Windows 和 Excel 导出的 GBK
+            var bytes = new Uint8Array(await file.arrayBuffer());
+            if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le', { fatal: true }).decode(bytes);
+            if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be', { fatal: true }).decode(bytes);
+            try {
+                return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+            } catch (error) {
+                // 旧版中文 Windows 和 Excel 仍会输出 GBK，可用 GB18030 解码。
+                return new TextDecoder('gb18030', { fatal: true }).decode(bytes);
             }
-            if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(text)) {
-                throw new Error('名单文本包含无法读取的字符，原名单已保留。请将文件另存为 UTF-8 的 TXT 或 CSV');
-            }
-            return text;
         }
 
         var namesImportId = 0;
@@ -8743,7 +8728,7 @@ input:focus, select:focus, textarea:focus {
                 if (info.truncated) StatusManager.log('名单超过 '+NAME_LIMIT+' 个，只保留前 '+NAME_LIMIT+' 个', 'warning');
             } catch (err) {
                 if (importId !== namesImportId) return;
-                const detail = err instanceof Error && /^(?:名单文本|表格超过|CSV 最后|文件不是有效|Office 文档|文档解包|工作表超过)/.test(err.message)
+                const detail = err instanceof Error && /^(?:表格超过|CSV 最后|文件不是有效|Office 文档|文档解包|工作表超过)/.test(err.message)
                     ? err.message : '无法读取「' + file.name + '」。请重试或另存为 TXT、CSV。';
                 StatusManager.setState('名单读取失败', 'error', '导入', detail);
             }
@@ -8839,9 +8824,6 @@ input:focus, select:focus, textarea:focus {
                 ctx.drawImage(backdrop, 0, 0);
                 dom.canvas.style.display = 'block';
                 dom.templateStatus.textContent = '模板加载完成';
-                const templateButton = dom.templateStatus.closest('button');
-                templateButton.dataset.tip = '更换奖状模板';
-                templateButton.setAttribute('aria-label', '更换奖状模板');
                 dom.previewResolutionPrefix.hidden = false;
                 dom.previewResolutionValue.textContent = img.width + ' × ' + img.height;
                 if (recovery) {
@@ -8867,7 +8849,7 @@ input:focus, select:focus, textarea:focus {
                 const templateDetail = '「' + file.name + '」，原图尺寸 ' + img.width + ' × ' + img.height + ' px';
                 StatusManager.setState(recovery ? '已恢复上次编辑' : replaced ? '模板已替换' : '模板已就位',
                     'success', '模板加载', recovery ? '已恢复上次编辑 · 模板' + templateDetail : '当前模板为' + templateDetail + '。');
-                if (templateExceedsExportLimit(img)) {
+                if (templateExceedsExportLimit(img, exportMemoryLimit())) {
                     StatusManager.log('模板可预览，但原图尺寸超过当前设备的生成上限。请缩小图片后再生成', 'warning');
                 } else if (img.width * img.height > 16000000) {
                     StatusManager.log('模板较大，生成可能需要较长时间', 'warning');
@@ -9114,64 +9096,12 @@ window.addEventListener("blur", endDrag);
                 opt.cards]);
         }
 
-        function exportPartByteLimit() {
-            return (matchMedia('(pointer: coarse)').matches ? 192 : 384) * 1024 * 1024;
+        function exportMemoryLimit() {
+            return (matchMedia('(pointer: coarse)').matches ? 96 : 384) * 1024 * 1024;
         }
 
-        function templateExceedsExportLimit(image) {
-            const canvasMemoryLimit = (matchMedia('(pointer: coarse)').matches ? 160 : 384) * 1024 * 1024;
-            return image.width * image.height * 8 > canvasMemoryLimit;
-        }
-
-        async function accessExportParts(mode, operation) {
-            const db = await new Promise((resolve, reject) => {
-                const request = indexedDB.open('certgen-export-parts', 1);
-                request.onupgradeneeded = () => request.result.createObjectStore('parts').createIndex('created', 'created');
-                request.onsuccess = () => resolve(request.result);
-                request.onerror = () => reject(request.error);
-            });
-            try {
-                return await new Promise((resolve, reject) => {
-                    const tx = db.transaction('parts', mode);
-                    const result = operation(tx.objectStore('parts'));
-                    tx.oncomplete = () => resolve(result?.result);
-                    tx.onabort = () => reject(tx.error);
-                });
-            } finally {
-                db.close();
-            }
-        }
-
-        function clearExportParts(parts) {
-            if (!parts?.length) return Promise.resolve();
-            return accessExportParts('readwrite', store => {
-                for (const part of parts) store.delete(part.key);
-            });
-        }
-
-        async function stageExportPart(archive, parts, key, signal) {
-            const blob = await archive.generateAsync(() => {
-                if (signal?.aborted) throw new DOMException('生成已停止', 'AbortError');
-            });
-            try {
-                await accessExportParts('readwrite', store => {
-                    if (!parts.length) {
-                        const expired = store.index('created').openKeyCursor(IDBKeyRange.upperBound(Date.now() - 86400000));
-                        expired.onsuccess = () => {
-                            const cursor = expired.result;
-                            if (cursor) { store.delete(cursor.primaryKey); cursor.continue(); }
-                        };
-                    }
-                    store.put({ blob, created: Date.now() }, key);
-                });
-            } catch {
-                throw new Error('浏览器暂时无法保存分包。请释放可用空间，或减少本批名单后重试');
-            }
-            parts.push({ key, count: archive._order.length });
-        }
-
-        function updateDownloadLabel() {
-            dom.downText.textContent = latestBatch?.nextPart ? '继续下载' : '下载';
+        function templateExceedsExportLimit(image, memoryLimit) {
+            return image.width * image.height * 8 > memoryLimit;
         }
 
         // 直接编码 Blob，避免把每张图先转成 Base64 再解码。
@@ -9219,9 +9149,8 @@ window.addEventListener("blur", endDrag);
             if (/^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\s*\.|$)/i.test(base)) base = '_' + base;
             var name = base;
             var seq = 0;
-            const fileKey = value => value.normalize('NFC').toLowerCase().normalize('NFC');
-            while (Object.hasOwn(used, fileKey(name))) { seq++; name = base + '_' + seq; }
-            used[fileKey(name)] = 1;
+            while (used[name.toLowerCase()] !== undefined) { seq++; name = base + '_' + seq; }
+            used[name.toLowerCase()] = 1;
             return name;
         }
 
@@ -9263,8 +9192,8 @@ window.addEventListener("blur", endDrag);
             if (!list) return;
 
             const opt = buildRenderOptions();
-            const partByteLimit = exportPartByteLimit();
-            if (templateExceedsExportLimit(opt.template)) {
+            const memoryLimit = exportMemoryLimit();
+            if (templateExceedsExportLimit(opt.template, memoryLimit)) {
                 StatusManager.setState('模板尺寸过大', 'warning', '生成', '生成需要同时保留原图和导出画布。请缩小模板后重试');
                 return;
             }
@@ -9278,8 +9207,6 @@ window.addEventListener("blur", endDrag);
                 '开始生成 ' + list.length + ' 张 ' + opt.ext.toUpperCase() + ' 奖状');
             StatusBar.setProgress('0 / ' + list.length);
 
-            const parts = [];
-            const batchKey = newDraftOwner();
             let outputCanvas;
             try {
                 if (signal?.aborted) return false;
@@ -9290,22 +9217,21 @@ window.addEventListener("blur", endDrag);
                 if (!outputContext) throw new Error('无法创建导出画布，请换小一点的模板');
                 let sliceStart = performance.now();
                 var used = Object.create(null);
-                let archive = new MiniZip();
+                const archive = new MiniZip();
                 let encodedBytes = 0;
+                let warnedAboutSize = false;
                 for (var i = 0; i < list.length; i++) {
                     if (signal?.aborted) return false;
                     var name = list[i].trim();
                     var fileName = uniqueFileName(name, used);
                     const image = await renderCard(i, name, opt, outputContext);
-                    if (image.size > partByteLimit) throw new Error('第 ' + (i + 1) + ' 张奖状文件超过单包上限，请更换导出格式或降低画质');
-                    if (encodedBytes + image.size > partByteLimit) {
-                        await stageExportPart(archive, parts, batchKey + '/' + parts.length, signal);
-                        if (parts.length === 1) StatusManager.log('本批奖状较大，已开始自动分包', 'info');
-                        archive = new MiniZip();
-                        encodedBytes = 0;
+                    encodedBytes += image.size;
+                    if (encodedBytes > memoryLimit) throw new Error('本批图片体积较大，请拆成几批生成或降低导出画质');
+                    if (!warnedAboutSize && encodedBytes / (i + 1) * list.length > memoryLimit) {
+                        warnedAboutSize = true;
+                        StatusManager.log('预计本批图片体积较大，若生成中止，请拆分名单或降低画质', 'warning');
                     }
                     archive.file(fileName + '.' + opt.ext, image);
-                    encodedBytes += image.size;
 
                     setProgress(Math.floor(((i + 1) / list.length) * 100));
                     StatusBar.setProgress((i + 1) + ' / ' + list.length);
@@ -9317,21 +9243,15 @@ window.addEventListener("blur", endDrag);
                     }
                 }
 
-                if (parts.length) await stageExportPart(archive, parts, batchKey + '/' + parts.length, signal);
                 if (signal?.aborted) return false;
-                const previousParts = latestBatch?.parts;
-                latestBatch = { archive: parts.length ? null : archive, parts, nextPart: 0,
-                    templateVersion: opt.templateVersion, signature };
-                clearExportParts(previousParts).catch(() => {});
-                updateDownloadLabel();
+                latestBatch = { archive, templateVersion: opt.templateVersion, signature };
                 StatusManager.addGenCount(list.length);
                 const elapsed = (Date.now() - _t0) / 1000;
                 const format = opt.ext.toUpperCase();
                 const detail = '本批生成 ' + list.length + ' 张 ' + format + ' 奖状，尺寸 ' +
                     opt.template.width + ' × ' + opt.template.height + ' px' +
                     (elapsed >= 0.1 ? '，用时 ' + elapsed.toFixed(1) + ' 秒' : '') +
-                    (parts.length ? '。已分为 ' + parts.length + ' 个 ZIP，点「下载」即可全部发起' :
-                        '。点「下载」保存' + (list.length === 1 ? '图片' : ' ZIP'));
+                    '。点「下载」保存' + (list.length === 1 ? '图片。' : ' ZIP。');
                 StatusManager.setState('生成完成', 'success', '生成', detail);
                 completed = true;
             } catch (e) {
@@ -9340,7 +9260,6 @@ window.addEventListener("blur", endDrag);
                     (latestBatch ? '。上一批成功的结果已保留' : ''));
             } finally {
                 if (outputCanvas) { outputCanvas.width = 0; outputCanvas.height = 0; }
-                if (!completed) clearExportParts(parts).catch(() => {});
                 isGenerating = false;
                 setGeneratingUI(false);
                 if (completed) {
@@ -9400,9 +9319,6 @@ window.addEventListener("blur", endDrag);
         }
 
         const previousBatchDialog = document.getElementById('previousBatchDialog');
-        window.addEventListener('pagehide', event => {
-            if (!event.persisted) clearExportParts(latestBatch?.parts).catch(() => {});
-        });
         function confirmPreviousBatch() {
             previousBatchDialog.returnValue = '';
             previousBatchDialog.showModal();
@@ -9413,31 +9329,6 @@ window.addEventListener("blur", endDrag);
             });
         }
 
-        function exportZipDay() {
-            const date = new Date();
-            return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
-        }
-
-        async function downloadExportParts(batch, signal) {
-            const total = batch.parts.length;
-            const day = exportZipDay();
-            while (batch.nextPart < total) {
-                if (signal?.aborted) return false;
-                const index = batch.nextPart;
-                const part = batch.parts[index];
-                StatusBar.setProgress((index + 1) + ' / ' + total + ' 包');
-                const saved = await accessExportParts('readonly', store => store.get(part.key));
-                if (signal?.aborted) return false;
-                if (!(saved?.blob instanceof Blob)) throw new Error('第 ' + (index + 1) + ' 包已被浏览器清理，请重新生成');
-                const filename = '奖状_' + day + '_' + (index + 1) + '-' + total + '.zip';
-                if (!downloadBlob(saved.blob, filename)) throw new Error('第 ' + (index + 1) + ' 包未能发起，请点下载重试');
-                batch.nextPart++;
-                setProgress(batch.nextPart * 100 / total);
-            }
-            batch.nextPart = 0;
-            return true;
-        }
-
         // 下载
         async function downloadZip(signal) {
             if (isDownloading || previousBatchDialog.open) return;
@@ -9446,10 +9337,9 @@ window.addEventListener("blur", endDrag);
                 return;
             }
             const batch = latestBatch;
-            const archive = batch?.archive;
-            const names = archive ? archive._order : [];
-            const partCount = batch?.parts.length ?? 0;
-            if (!names.length && !partCount) {
+            var archive = batch?.archive;
+            var names = archive ? Object.keys(archive.files) : [];
+            if (!names.length) {
                 StatusManager.setState('还没有可下载的奖状', 'warning', '下载', '点「批量生成」完成本批奖状后，再点「下载」。');
                 return;
             }
@@ -9466,33 +9356,24 @@ window.addEventListener("blur", endDrag);
                     StatusManager.log('已取消下载上一批奖状', 'info');
                     return;
                 }
-                if (isGenerating || isDownloading || batch !== latestBatch) return;
+                if (isGenerating || isDownloading || archive !== latestBatch?.archive) return;
                 previousBatch = true;
             }
             isDownloading = true;
             dom.downBtn.disabled = true;
             dom.genBtn.disabled = true;
             dom.downBtn.setAttribute('aria-busy', 'true');
-            dom.downText.textContent = partCount ? '下载中…' : names.length === 1 ? '准备中…' : '打包中…';
+            dom.downText.textContent = names.length === 1 ? '准备中…' : '打包中…';
             startProgress('下载准备进度');
-            StatusManager.setState(partCount ? '正在准备分包' : names.length === 1 ? '正在准备图片' : '正在打包奖状', 'busy', '下载',
+            StatusManager.setState(names.length === 1 ? '正在准备图片' : '正在打包奖状', 'busy', '下载',
                 (previousBatch ? '已确认下载上一批，' : '') +
-                (partCount ? '正在发起 ' + (partCount - batch.nextPart) + ' 个分包的下载' :
-                    names.length === 1 ? '正在准备图片' : '正在打包 ' + names.length + ' 张奖状'));
+                (names.length === 1 ? '正在准备图片' : '正在打包 ' + names.length + ' 张奖状'));
             if (names.length > 1) StatusBar.setProgress('0%');
             var completed = false;
             try {
                 if (signal?.aborted) return false;
-                if (partCount) {
-                    completed = await downloadExportParts(batch, signal);
-                    if (!completed) return false;
-                    flushDraftSave();
-                    StatusManager.setState('已发起全部分包下载', 'success', '下载',
-                        '已发起下载 ' + partCount + ' 个 ZIP 分包');
-                    return { total: partCount };
-                }
-                let fileName = names[0];
-                let blob;
+                var fileName = names[0];
+                var blob;
                 if (names.length === 1) {
                     blob = archive.file(fileName);
                 } else {
@@ -9501,7 +9382,9 @@ window.addEventListener("blur", endDrag);
                         setProgress(percent);
                         StatusBar.setProgress(Math.round(lastProgress) + '%');
                     });
-                    fileName = '奖状_' + exportZipDay() + '.zip';
+                    var date = new Date();
+                    var day = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+                    fileName = '奖状_' + day + '.zip';
                 }
                 if (signal?.aborted) return false;
                 if (!downloadBlob(blob, fileName)) {
@@ -9511,19 +9394,19 @@ window.addEventListener("blur", endDrag);
                 completed = true;
                 flushDraftSave();
                 StatusManager.setState('已发起下载', 'success', '下载',
-                    '已发起下载 · ' + (names.length === 1 ? '图片' : names.length + ' 张奖状的 ZIP') + '「' + fileName + '」');
+                    '已发起下载 · ' + (names.length === 1 ? '图片' : names.length + ' 张奖状的 ZIP') +
+                    '「' + fileName + '」');
             } catch (e) {
                 if (!signal?.aborted) {
-                    StatusManager.setState(partCount ? '分包下载未完成' : names.length === 1 ? '图片准备失败' : '打包失败', 'error', '下载',
-                        partCount ? (e instanceof Error ? e.message : '这次下载未启动，请重试') :
-                            '这次下载未启动。已生成的奖状还在，可以重新点「下载」。');
+                    StatusManager.setState(names.length === 1 ? '图片准备失败' : '打包失败', 'error', '下载',
+                        '这次下载未启动。已生成的奖状还在，可以重新点「下载」。');
                 }
             } finally {
                 isDownloading = false;
                 dom.downBtn.disabled = false;
                 dom.genBtn.disabled = false;
                 dom.downBtn.removeAttribute('aria-busy');
-                updateDownloadLabel();
+                dom.downText.textContent = '下载';
                 finishProgress(completed);
                 if (signal?.aborted && !completed) {
                     StatusManager.setState('已停止下载', 'idle', '下载');
@@ -10422,12 +10305,10 @@ window.addEventListener("blur", endDrag);
             return { state, changes, templateVersion };
         }
 
-        function undoAssistantChanges(batches, action = {}, reference) {
+        function undoAssistantChanges(batches, action = {}) {
             assertAssistantWorkspaceReady();
             const state = assistantSnapshot();
-            const currentKey = action.target === undefined ? null : state.keys[action.target === 'current'
-                ? assistantReferenceIndex(reference, state) : assistantTarget(action.target, state)];
-            if (action.target !== undefined && !currentKey) throw new Error('找不到指定的奖状，请确认姓名或页码');
+            const currentKey = action.target === undefined ? null : state.keys[assistantTarget(action.target, state)];
             const fields = action.fields;
             if (fields !== undefined && (!Array.isArray(fields) || !fields.length ||
                 fields.some(field => !['x', 'y', 'family', 'fontSize', 'color', 'bold', 'italic', 'imgType', 'quality', 'mode'].includes(field)))) {
@@ -10488,20 +10369,13 @@ window.addEventListener("blur", endDrag);
             const patch = assistantStylePatch(action.values);
             const values = action.values;
             if (action.scope === 'all' || action.scope === 'shared') {
-                const sharedPatch = { ...patch, ...assistantPosition(values, state.shared) };
                 if (action.scope === 'all') {
                     for (const [key, override] of state.overrides) {
-                        const cardPatch = { ...patch, ...assistantPosition(values, { ...state.shared, ...override }) };
-                        const updated = { ...override };
-                        for (const [field, value] of Object.entries(cardPatch)) {
-                            if (value === sharedPatch[field]) delete updated[field];
-                            else updated[field] = value;
-                        }
-                        if (Object.keys(updated).length) state.overrides.set(key, updated);
-                        else state.overrides.delete(key);
+                        state.overrides.set(key, { ...override, ...patch,
+                            ...assistantPosition(values, { ...state.shared, ...override }) });
                     }
                 }
-                Object.assign(state.shared, sharedPatch);
+                Object.assign(state.shared, patch, assistantPosition(values, state.shared));
                 state.editKey = null;
                 return action.scope === 'all' ? '全部奖状的文字设置'
                     : '统一文字设置' + (state.overrides.size ? '，已保留单独设置' : '');
@@ -10529,114 +10403,6 @@ window.addEventListener("blur", endDrag);
 
         function assistantPageList(pages) {
             return '第 ' + pages.slice(0, 12).join('、') + ' 张' + (pages.length > 12 ? '等' : '');
-        }
-
-        let templateLineScan = null;
-
-        function scanTemplateHorizontalLines(image) {
-            const scale = Math.min(1, 1440 / Math.max(image.width, image.height));
-            const frame = document.createElement('canvas');
-            const width = frame.width = Math.max(1, Math.round(image.width * scale));
-            const height = frame.height = Math.max(1, Math.round(image.height * scale));
-            const sample = frame.getContext('2d', { willReadFrequently: true });
-            if (!sample) throw new Error('无法读取模板像素');
-            let pixels;
-            try {
-                sample.fillStyle = '#fff';
-                sample.fillRect(0, 0, width, height);
-                sample.drawImage(image, 0, 0, width, height);
-                pixels = sample.getImageData(0, 0, width, height).data;
-            } finally {
-                frame.width = frame.height = 0;
-            }
-            const rowBytes = width * 4;
-            const minSpan = Math.max(12, Math.ceil(width * .09));
-            const maxGap = Math.max(2, Math.round(width * .005));
-            const rowContrast = new Uint8Array(width);
-            const candidates = [];
-            const distance = (p, q) => Math.max(Math.abs(pixels[p] - pixels[q]),
-                Math.abs(pixels[p + 1] - pixels[q + 1]), Math.abs(pixels[p + 2] - pixels[q + 2]));
-            for (let y = 1; y < height - 1; y++) {
-                const inner = rowBytes * Math.min(4, y, height - 1 - y);
-                let left = -1, right = -1, hits = 0, strength = 0;
-                const finish = () => {
-                    const span = right - left + 1;
-                    if (left < 0 || span < minSpan || hits / span < .72) return;
-                    const edgeBand = Math.min(y, height - 1 - y) < height * .115;
-                    const crossesBothSides = left < width * .07 && right >= width * .93;
-                    if ((edgeBand && span >= width * .62) || crossesBothSides) return;
-                    const coverage = hits / span;
-                    const contrast = strength / hits;
-                    // Keep the full span for ranking and use its visible part for alignment.
-                    const visibleContrast = Math.max(18, contrast * .4);
-                    const maxTrim = Math.floor(span * .04);
-                    let visibleLeft = left, visibleRight = right;
-                    while (visibleLeft - left < maxTrim &&
-                        rowContrast[visibleLeft] + rowContrast[visibleLeft + 1] + rowContrast[visibleLeft + 2] < visibleContrast * 3) {
-                        visibleLeft++;
-                    }
-                    while (right - visibleRight < maxTrim &&
-                        rowContrast[visibleRight] + rowContrast[visibleRight - 1] + rowContrast[visibleRight - 2] < visibleContrast * 3) {
-                        visibleRight--;
-                    }
-                    candidates.push({ left, right, visibleLeft, visibleRight, y, top: y, coverage,
-                        score: span * coverage * Math.min(contrast, 90) * (edgeBand ? .45 : 1) });
-                };
-                for (let x = 0; x < width; x++) {
-                    const p = y * rowBytes + x * 4;
-                    const contrast = Math.max(
-                        Math.min(distance(p, p - rowBytes), distance(p, p + rowBytes)),
-                        Math.min(distance(p, p - inner), distance(p, p + inner)));
-                    rowContrast[x] = contrast;
-                    if (contrast >= 18) {
-                        if (left < 0) left = x;
-                        right = x;
-                        hits++;
-                        strength += contrast;
-                    } else if (left >= 0 && x - right > maxGap) {
-                        finish();
-                        left = right = -1;
-                        hits = strength = 0;
-                    }
-                }
-                finish();
-            }
-            const rows = Array.from({ length: height }, () => []);
-            return candidates.sort((a, b) => b.score - a.score).filter(line => {
-                for (let row = Math.max(0, line.y - 3); row <= Math.min(height - 1, line.y + 3); row++) {
-                    const sameLine = rows[row].find(other => Math.min(line.right, other.right) - Math.max(line.left, other.left) + 1 >=
-                        .8 * Math.min(line.right - line.left + 1, other.right - other.left + 1));
-                    if (sameLine) {
-                        sameLine.top = Math.min(sameLine.top, line.y);
-                        return false;
-                    }
-                }
-                rows[line.y].push(line);
-                return true;
-            }).map(line => ({
-                leftX: Math.round(line.visibleLeft * image.width / width),
-                rightX: Math.round((line.visibleRight + 1) * image.width / width),
-                lineY: Math.floor(line.top * image.height / height),
-                coverage: Math.round(line.coverage * 100)
-            }));
-        }
-
-        function assistantFindLines(action) {
-            if (!template) throw new Error('请先选择奖状模板');
-            const topPct = assistantNumber(action.topPct ?? 0, 0, 100, '扫描区域上边界');
-            const bottomPct = assistantNumber(action.bottomPct ?? 100, 0, 100, '扫描区域下边界');
-            const limit = action.limit ?? 8;
-            if (topPct >= bottomPct) throw new Error('扫描区域下边界必须在上边界下方');
-            if (!Number.isInteger(limit) || limit < 1 || limit > 12) throw new Error('候选横线数量须为 1 到 12');
-            if (templateLineScan?.version !== templateVersion) {
-                templateLineScan = { version: templateVersion, lines: scanTemplateHorizontalLines(template) };
-            }
-            const { width, height } = template;
-            const lines = templateLineScan.lines.filter(line => {
-                const pct = line.lineY * 100 / height;
-                return pct >= topPct && pct <= bottomPct;
-            }).slice(0, limit);
-            return { template: { width, height }, lines };
         }
 
         async function assistantFitNames(state, action, signal, pages, inspect = false) {
@@ -10716,10 +10482,10 @@ window.addEventListener("blur", endDrag);
             const left = assistantNumber(bounds[0], 0, max, '横线左端') * unit;
             const right = assistantNumber(bounds[1], 0, max, '横线右端') * unit;
             if (right - left < 1) throw new Error('横线右端必须在左端之后');
+            const middle = (left + right) / 2;
             const lineY = action.lineY === undefined ? null : assistantNumber(action.lineY, 0, template.height, '横线纵坐标');
             if (action.gap !== undefined && lineY === null) throw new Error('请同时提供横线纵坐标');
-            const middle = (left + right) / 2;
-            const requestedGap = action.gap === undefined ? null : assistantNumber(action.gap, 0, template.height, '字底间距');
+            const gap = action.gap === undefined ? 0 : assistantNumber(action.gap, 0, template.height, '字底间距');
             const measure = document.createElement('canvas').getContext('2d');
             if (!measure) throw new Error('无法测量姓名宽度，请稍后重试');
             measure.textAlign = 'center';
@@ -10743,12 +10509,8 @@ window.addEventListener("blur", endDrag);
                 const metric = measure.measureText(state.names[index]);
                 if (lineY !== null) {
                     const descent = Number.isFinite(metric.actualBoundingBoxDescent) ? metric.actualBoundingBoxDescent : canvasSize / 2;
-                    const ascent = Number.isFinite(metric.actualBoundingBoxAscent) ? metric.actualBoundingBoxAscent : canvasSize / 2;
-                    const gap = requestedGap ?? Math.max(2, Math.min(24, Math.round((ascent + descent) * .055)));
-                    const baseline = lineY - gap - descent;
-                    if (baseline - ascent < 0) throw new Error('第 ' + (index + 1) + ' 张的横线上方空间不足，当前字号无法贴线');
-                    const y = Math.floor(baseline + glyphOffsetFor({ ...style, canvasSize }));
-                    override.y = Math.max(0, y);
+                    const y = Math.round(lineY - gap - descent + glyphOffsetFor({ ...style, canvasSize }));
+                    override.y = Math.min(template.height, Math.max(0, y));
                 }
                 const ink = assistantInkBounds(metric);
                 const x = Math.min(width, Math.max(0, Math.round(middle + (ink.left - ink.right) / 2)));
@@ -10760,7 +10522,7 @@ window.addEventListener("blur", endDrag);
                 count++;
             }
             if (pages.length === 1) assistantSelect(state, pages[0] - 1);
-            return (lineY === null ? '已横向居中 ' : '已沿横线上方居中 ') + count + ' 张，字号保留' + (overflow.length
+            return '已横向居中 ' + count + ' 张，字号保留' + (overflow.length
                 ? '，' + overflow.length + ' 张仍超出横线 · ' + assistantPageList(overflow)
                 : '');
         }
@@ -10823,7 +10585,7 @@ window.addEventListener("blur", endDrag);
             let moveView = false;
             for (const action of actions) {
                 if (signal.aborted) return { text: '' };
-                const pages = action.pages === undefined ? [] : Array.isArray(action.pages) && action.pages.length > 0 && action.pages.length <= NAME_LIMIT
+                const pages = action.pages === undefined ? [] : Array.isArray(action.pages) && action.pages.length <= NAME_LIMIT
                     ? [...new Set(action.pages.map(page => assistantTarget(page, state) + 1))] : null;
                 if (!pages) throw new Error('请使用有效的奖状页码');
                 switch (action.op) {
@@ -10930,8 +10692,6 @@ window.addEventListener("blur", endDrag);
 
         window.certgenWorkspace = Object.freeze({
             context: assistantWorkspaceContext, run: runAssistantWorkspace,
-            reference: () => ({ baseline: assistantSnapshot(), templateVersion }),
-            findLines: assistantFindLines,
             undo: undoAssistantChanges, wait: waitForAssistantWorkspace, export: assistantExport,
             saveChat() {
                 if (!templateFile || !previewNames().length) return;
@@ -11436,7 +11196,7 @@ async function requestChat(config, messages, maxTokens, timeout, connectionCheck
             throw error;
         }
 
-        var reply = redactChatApiKey(normalizeChatReply(data), config.key);
+        var reply = normalizeChatReply(data);
         if (reply.length > CHAT_REPLY_LIMIT) throw new Error('模型回复超出显示上限，请缩短问题');
         var choice = data && data.choices && data.choices[0];
         var message = choice && choice.message;
@@ -11532,7 +11292,7 @@ function openApiSetup() {
     document.getElementById('apiKeyInput').value = '';
     panel.dataset.view = 'setup';
     window.certLog?.('已打开小助手连接设置', 'info');
-    stopMic();
+    stopMic(true);
     syncApiDraft();
     fitChatPanel();
     document.getElementById('apiSaveBtn').focus({ preventScroll: true });
@@ -11576,7 +11336,7 @@ function closeChatPanel() {
     if (restoreFocus) document.activeElement.blur();
     panel.classList.remove('open');
     syncTimestampTimer();
-    stopMic();
+    stopMic(true);
     closeApiSetup();
     const bubble = document.getElementById('chatBubble');
     bubble.style.display = 'flex';
@@ -11641,23 +11401,16 @@ chatLoadOlder.addEventListener('click', () => {
         anchor.focus({ preventScroll: true });
     }
     chatLoadOlder.hidden = start === 0;
-    updateTimestamps();
     box.scrollTop = previousTop + box.scrollHeight - previousHeight;
+    updateTimestamps();
 });
-
-function redactChatApiKey(text, key = apiConfig?.key) {
-    if (key !== '__default__' && typeof key === 'string' && key.length >= 12) {
-        return text.replaceAll(key, '[已隐藏 API Key]');
-    }
-    return text;
-}
 
 // Full conversation stays with the editable draft. Each request fetches only the needed records.
 window.certgenChatDraft = Object.freeze({
     busy: () => _sending,
     snapshot(version) {
         return chatHistory.map(({ user, assistant, time, workspaceBatches }) => ({
-            user: redactChatApiKey(user), assistant: redactChatApiKey(assistant), time,
+            user, assistant, time,
             workspaceBatches: workspaceBatches.filter(batch => batch.templateVersion === version)
                 .map(({ changes }) => ({ changes }))
         }));
@@ -11665,7 +11418,7 @@ window.certgenChatDraft = Object.freeze({
     restore(saved, version) {
         chatHistory = (Array.isArray(saved) ? saved : []).filter(turn =>
             turn && typeof turn.user === 'string' && typeof turn.assistant === 'string').map(turn => ({
-            user: redactChatApiKey(turn.user), assistant: redactChatApiKey(turn.assistant),
+            user: turn.user, assistant: turn.assistant,
             time: Number.isFinite(turn.time) && turn.time > 0 ? turn.time : Date.now(),
             workspaceBatches: (Array.isArray(turn.workspaceBatches) ? turn.workspaceBatches : [])
                 .filter(batch => Array.isArray(batch?.changes)).map(batch => ({ ...batch, templateVersion: version }))
@@ -11761,7 +11514,7 @@ function chatFail(bubble, body, text) {
 
 function reportChatIssue(text, topic) {
     appendChatMsg('error', text);
-    window.certLog?.(topic + ' · ' + text.replace(/[。！？.!?]+$/, ''), 'warning');
+    window.certLog?.(topic + ' · ' + text, 'warning');
 }
 
 function describeChatError(e, config, timeout) {
@@ -11787,11 +11540,10 @@ const workspacePlannerPrompt = `CertGen Studio 工具接口。普通回复可用
 - {"op":"readHistory","count":2} 按需找近期对话；可选 query 搜关键词，offset 继续往前查，count 最多 8。要读取某条的完整内容，可用 {"op":"readHistory","turn":3,"role":"user","start":0} 分段读取；role 可用 user 或 assistant。
 - {"op":"readEdits"} 查询当前模板的历史改动，返回用于撤销的 turn 编号。可用 query、count、offset 缩小范围。
 - {"op":"readWorkspace"} 读取当前字号、样式、坐标、导出设置与可用字体等数值。
-- {"op":"findLines","topPct":0,"bottomPct":100,"limit":8} 扫描模板原图的候选横线，筛掉典型装饰边框。三个参数可省略，最多返回 12 条。将选中横线的清晰部分端点 leftX、rightX 及上缘 lineY 原样传给 align，即可按线段中点对齐。coverage 是横线连续度（百分比）。
 - {"op":"preview","target":2} 读取指定奖状的预览图。target 可指定页码或精确名称。省略 target 或传 current 时，使用本次请求的当前奖状；工具翻页后使用工具选中的奖状。结果包含预览和原图的尺寸。
 - {"op":"readNames","start":1,"count":60} 读取名单。start 从 1 开始，单次最多 100 条。
 - {"op":"text","scope":"shared","values":{"fontSize":17}} 调整文字。scope 为 shared、all、current、页码或精确名称。shared 保留单张覆盖，all 连同已有覆盖一起调整。values 支持 family、fontSize、color、bold、italic、x、y、dx、dy、xPct、yPct。
-- {"op":"align","target":"all","leftX":600,"rightX":3200,"lineY":1400} 按字形横向居中并让字底贴近横线上缘，返回超出边界的页码。左右端点也可用 leftPct、rightPct 指定。pages 指定页码。省略 lineY 时只横向居中，gap 可指定字底与横线间距，默认按字形自动留缝。
+- {"op":"align","target":"all","leftPct":25,"rightPct":75} 按字形横向居中并返回超出边界的页码。leftX、rightX 也可用原图像素指定。pages 指定页码。lineY 和 gap 用原图像素指定字底对齐位置和间距。
 - {"op":"inspect","pages":[2],"leftPct":10,"rightPct":90} 检查文字越界。{"op":"fit","pages":[2],"leftPct":10,"rightPct":90} 缩小超宽文字。两者省略 pages 时作用于整批。
 - {"op":"select","target":2} 翻页，{"op":"single","enabled":true} 开关单独调整，{"op":"reset","target":2,"fields":["x","y"]} 清除单张覆盖，省略 fields 恢复该张所有统一设置。
 - {"op":"names","mode":"append","names":["姓名"]} 改名单。mode 支持 append、replace、remove。
@@ -11801,7 +11553,6 @@ const workspacePlannerPrompt = `CertGen Studio 工具接口。普通回复可用
 每轮最多 12 个动作，一次返回一张预览图。历史查询结果按指令顺序返回，并注明指令序号。`;
 
 let activeWorkspaceControl = null;
-const workspacePageExit = new DOMException('页面已离开，本次请求已中断', 'AbortError');
 
 function setWorkspaceOrbit(active) {
     const bubble = document.getElementById('chatBubble');
@@ -11811,7 +11562,7 @@ function setWorkspaceOrbit(active) {
 }
 
 window.addEventListener('pagehide', () => {
-    activeWorkspaceControl?.abort(workspacePageExit);
+    activeWorkspaceControl?.abort();
     activeWorkspaceControl = null;
     setWorkspaceOrbit(false);
 });
@@ -11857,22 +11608,18 @@ async function performWorkspaceRequest(config, text, body, turn) {
     let downloaded = false;
     let generationFailed = false;
     let warning = false;
-    let awaitingModel = false;
     try {
         let context;
-        try { context = workspace.context(false, false); }
-        catch { context = workspace.reference(); }
-        const startVersion = context.templateVersion;
-        const info = context.data;
-        const count = context.baseline.keys.length;
+        try { context = workspace.context(false, false); } catch { /* 可以在工作台忙碌时正常聊天 */ }
+        const initialVersion = context?.templateVersion;
+        const info = context?.data;
         const prompt = assistantNamePrompt + '\n' + workspacePlannerPrompt +
-            '\n状态：' + JSON.stringify({ template: info?.template, count, current: count ? context.baseline.index + 1 : null,
+            '\n状态：' + JSON.stringify({ template: info?.template, count: info?.count, current: info?.current,
                 busy: !info, history: chatHistory.length - 1, previewImages: vision });
         const messages = [{ role: 'system', content: prompt }, { role: 'user', content: text }];
         const tokenLimit = config.key === '__default__' ? 1800 : 4096;
         for (let round = 0; round < 6 && !controller.signal.aborted; round++) {
             let result;
-            awaitingModel = true;
             try {
                 result = await requestChat(config, messages, tokenLimit, CHAT_TIMEOUT, false, controller);
             } catch (error) {
@@ -11885,7 +11632,6 @@ async function performWorkspaceRequest(config, text, body, turn) {
                 }
                 result = await requestChat(config, messages, tokenLimit, CHAT_TIMEOUT, false, controller);
             }
-            awaitingModel = false;
             const plan = !result.truncated && parseWorkspacePlan(result.text);
             if (!plan || !Array.isArray(plan.actions)) {
                 const structured = /^\s*(?:[\[{]|```(?:json)?\s*[\[{])/i.test(result.text);
@@ -11923,16 +11669,17 @@ async function performWorkspaceRequest(config, text, body, turn) {
                 setWorkspaceOrbit(true);
                 body.textContent = '小助手正在操作…';
             }
-            if (!editing && plan.actions.some(action => !['preview', 'findLines', 'readNames', 'readWorkspace', 'readHistory', 'readEdits', 'inspect'].includes(action.op))) {
+            if (!editing && plan.actions.some(action => !['preview', 'readNames', 'readWorkspace', 'readHistory', 'readEdits', 'inspect'].includes(action.op))) {
                 editing = true;
                 closeChatPanel();
             }
             await workspace.wait(controller.signal);
             if (controller.signal.aborted) break;
+            context ??= workspace.context(false, false);
+            const startVersion = initialVersion ?? context.templateVersion;
             const results = [];
             let image = null;
             let pending = [];
-            let skippedFrom;
             const flush = async () => {
                 if (!pending.length) return;
                 const actions = pending;
@@ -11958,15 +11705,12 @@ async function performWorkspaceRequest(config, text, body, turn) {
                 }
                 return true;
             };
-            for (const [index, action] of plan.actions.entries()) {
+            for (const action of plan.actions) {
                 if (controller.signal.aborted) break;
-                const special = ['preview', 'findLines', 'readNames', 'readWorkspace', 'readHistory', 'readEdits',
+                const special = ['preview', 'readNames', 'readWorkspace', 'readHistory', 'readEdits',
                     'generate', 'download', 'undo'].includes(action.op);
                 if (!special) { pending.push(action); continue; }
-                if (!await commitPending()) {
-                    skippedFrom = index;
-                    break;
-                }
+                if (!await commitPending()) break;
                 try {
                     await workspace.wait(controller.signal);
                     if (controller.signal.aborted) break;
@@ -11979,8 +11723,6 @@ async function performWorkspaceRequest(config, text, body, turn) {
                         if (!snapshot.image) { results.push('当前没有可供读取的模板'); continue; }
                         image = snapshot.image;
                         results.push({ preview: snapshot.data.image, template: snapshot.data.template });
-                    } else if (action.op === 'findLines') {
-                        results.push(workspace.findLines(action));
                     } else if (action.op === 'readWorkspace') {
                         results.push(workspace.context(false, false, undefined, context.baseline).data);
                     } else if (conversationTools.has(action.op)) {
@@ -11993,7 +11735,7 @@ async function performWorkspaceRequest(config, text, body, turn) {
                         }
                         results.push({ start, total: baseline.names.length, names: baseline.names.slice(start - 1, start - 1 + count) });
                     } else if (action.op === 'undo') {
-                        const undo = workspace.undo(workspaceBatchesFor(action, turn), action, context.baseline);
+                        const undo = workspace.undo(workspaceBatchesFor(action, turn), action);
                         workspace.saveChat();
                         warning ||= undo.warning;
                         results.push(undo.text);
@@ -12005,12 +11747,9 @@ async function performWorkspaceRequest(config, text, body, turn) {
                         results.push(status);
                         outcomes.push(status);
                     } else if (!downloaded) {
-                        const download = !generationFailed && await workspace.export('download', controller.signal);
-                        downloaded = Boolean(download);
+                        downloaded = !generationFailed && !!await workspace.export('download', controller.signal);
                         warning ||= !downloaded;
-                        const status = !downloaded ? '下载未完成，请检查当前状态' : download.total
-                            ? '已发起下载 ' + download.total + ' 个 ZIP 分包'
-                            : '已发起下载';
+                        const status = downloaded ? '已发起下载' : '下载未发起，请检查生成结果';
                         results.push(status);
                         outcomes.push(status);
                     } else results.push('本次已发起下载');
@@ -12018,19 +11757,11 @@ async function performWorkspaceRequest(config, text, body, turn) {
                     warning = true;
                     results.push(error.message);
                     outcomes.push(error.message);
-                    skippedFrom = index + 1;
                     break;
                 }
             }
             await commitPending();
             if (controller.signal.aborted) break;
-            if (skippedFrom !== undefined && skippedFrom < plan.actions.length) {
-                results.push({
-                    status: 'skipped',
-                    actions: plan.actions.slice(skippedFrom).map(({ op }, index) => ({ position: skippedFrom + index + 1, op })),
-                    reason: '前面的操作未完成'
-                });
-            }
             const live = workspace.context(false, false);
             if (live.templateVersion !== startVersion) throw new Error('模板已换，请针对新模板重新操作');
             // 手动翻页只改变工作台视图。工具主动翻页时才更新本次请求的对象。
@@ -12047,18 +11778,11 @@ async function performWorkspaceRequest(config, text, body, turn) {
                 old.content = old.content[0].text;
             }
         }
-        if (controller.signal.reason === workspacePageExit) throw workspacePageExit;
         return { text: outcomes.join('。') || '操作已结束', batches, warning: true, operated: operating };
     } catch (error) {
-        if (controller.signal.reason === workspacePageExit) {
-            return { text: [...outcomes, '页面已离开，本次请求已中断'].join('。'),
-                batches, warning: true, operated: operating, interrupted: true };
-        }
         if (!operating) throw error;
-        const failure = awaitingModel ? describeChatError(error, config, CHAT_TIMEOUT) : error.message;
-        const connectionFailure = awaitingModel ? (error?.status === 429 ? 'limited' : 'bad') : null;
-        return { text: [...outcomes, failure || '小助手未能继续操作'].join('。'),
-            batches, warning: true, operated: true, connectionFailure, failure };
+        return { text: [...outcomes, error.message || '小助手未能继续操作'].join('。'),
+            batches, warning: true, operated: true };
     } finally {
         if (activeWorkspaceControl === controller) {
             activeWorkspaceControl = null;
@@ -12089,22 +11813,15 @@ window.kkdw_send = async function () {
         window.certLog?.('消息未发送 · 请先连接聊天模型，草稿已保留', 'warning');
         return;
     }
-    stopMic();
     _sending = true;
-    const previousStatus = window.__aiDotState?.();
-    const previousDetail = document.getElementById('chatLiveState').dataset.statusDetail;
     var requestId = beginChatRequest('正在等回复');
-    const retry = failedTurn && failedTurn.turn === chatHistory.at(-1) && failedTurn.turn.user === text;
-    const turn = retry ? failedTurn.turn : { user: text, workspaceBatches: [] };
-    if (retry) {
+    if (failedTurn && failedTurn.text === text) {
         failedTurn.question.remove();
         failedTurn.answer.remove();
-    } else {
-        chatHistory.push(turn);
     }
     failedTurn = null;
-    turn.assistant = '';
-    turn.time = Date.now();
+    const turn = { user: text, assistant: '', time: Date.now(), workspaceBatches: [] };
+    chatHistory.push(turn);
     const turnIndex = chatHistory.length - 1;
     const box = document.getElementById('chatMessages');
     if (!chatOlderLoaded) {
@@ -12118,6 +11835,11 @@ window.kkdw_send = async function () {
     var question = appendChatMsg('user', text, turn.time, turnIndex);
     input.value = '';
     syncSendButton();
+    if (_micRec) {
+        var resumeMic = !micEnding && _micRec.continuous;
+        stopMic(true);
+        if (resumeMic) startMic();
+    }
 
     var bubble = document.createElement('div');
     bubble.className = 'chat-msg assistant pending';
@@ -12136,18 +11858,7 @@ window.kkdw_send = async function () {
         turn.assistant = reply;
         window.certgenWorkspace.saveChat();
 
-        if (result.interrupted) {
-            const state = previousStatus && previousStatus !== 'busy' ? previousStatus : 'idle';
-            setChatStatus(state, state === previousStatus ? previousDetail : '', requestId);
-            if (!result.operated) {
-                failedTurn = { turn, question, answer: bubble };
-                if (!input.value) input.value = text;
-            }
-        } else if (result.connectionFailure) {
-            setChatStatus(result.connectionFailure, result.failure, requestId);
-        } else {
-            setChatStatus('ok', '', requestId);
-        }
+        setChatStatus('ok', '', requestId);
         if (result.operated) window.certLog?.('小助手 · ' + reply, result.warning ? 'warning' : result.info ? 'info' : 'success');
         bubble.classList.remove('pending');
         bubble.classList.add('reply-ready');
@@ -12171,7 +11882,7 @@ window.kkdw_send = async function () {
         chatFail(bubble, body, backendHint ? message + ' ' + backendHint : message);
         window.certLog?.('小助手未收到回复 · ' + message, 'error');
         if (backendHint) window.certLog?.(backendHint, 'warning');
-        failedTurn = { turn, question, answer: bubble };
+        failedTurn = { text: text, question: question, answer: bubble };
         if (!input.value) input.value = text;
         setChatStatus(e?.status === 429 ? 'limited' : 'bad', message, requestId);
     } finally {
@@ -12563,6 +12274,7 @@ function closeApiSetup() {
 
 // 录音会话状态取决于当前识别实例，旧实例晚到的事件不能改写新会话。
 var _micRec = null;
+var micEnding = false;
 var micTimer = 0;
 
 function setMicVisual(state) {
@@ -12577,144 +12289,128 @@ function setMicVisual(state) {
     button.setAttribute('aria-label', label);
     document.getElementById('voiceCaption').hidden = !state;
     document.getElementById('voiceCaptionText').textContent = {
-        starting: '正在开启麦克风', listening: '正在听写'
+        starting: '正在开启麦克风', listening: '正在听'
     }[state] || '';
     input.placeholder = state === 'listening' ? '说点什么…' : '发条消息…';
 }
 
-function stopMic() {
+function stopMic(abort) {
     var recording = _micRec;
     if (!recording) return;
-    _micRec = null;
+    if (!abort && micEnding) return;
     clearTimeout(micTimer);
+    micEnding = true;
     setMicVisual('');
-    try { recording.abort(); } catch {}
+    if (abort) _micRec = null;
+    try {
+        if (abort) recording.abort();
+        else {
+            recording.stop();
+            if (_micRec === recording) micTimer = setTimeout(function () { stopMic(true); }, 2500);
+        }
+    } catch (e) {
+        _micRec = null;
+    }
 }
 
 function startMic() {
     var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-        reportChatIssue('当前浏览器不支持网页语音输入', '语音输入不可用');
+        reportChatIssue('当前浏览器不支持网页语音输入。可以用手机键盘上的听写功能。', '语音输入不可用');
         return;
     }
-    const input = document.getElementById('chatInput');
-    if (input.value.length >= CHAT_INPUT_LIMIT) {
-        reportChatIssue('输入已达到 8000 字符上限', '语音输入未开始');
-        return;
-    }
+    var input = document.getElementById('chatInput');
     // 主动收起软键盘，避免键盘听写与网页同时占用麦克风。
     if (document.activeElement === input) input.blur();
-    const draft = input.value;
-    let heardAudio = false;
-    let audioEnded = false;
-    let hasResult = false;
+    var draft = input.value;
+    var prefix = draft && !/\s$/.test(draft) ? draft + ' ' : draft;
+    var recording;
+    var hasResult = false;
+    let announcedStart = false;
     try {
-        const recording = new SpeechRecognition();
+        recording = new SpeechRecognition();
         recording.lang = 'zh-CN';
         recording.interimResults = true;
-        recording.continuous = true;
-        function waitForRecognition(timeout, onTimeout) {
-            clearTimeout(micTimer);
-            micTimer = setTimeout(() => {
-                if (_micRec === recording) onTimeout();
-            }, timeout);
-        }
-        function noSpeechResult() {
-            stopMic();
-            reportChatIssue('语音识别超时，未收到文字', '语音输入超时');
-        }
+        recording.continuous = !matchMedia('(pointer: coarse)').matches;
         function activate() {
-            if (_micRec !== recording || heardAudio) return;
-            heardAudio = true;
+            if (_micRec !== recording || micEnding) return;
             setMicVisual('listening');
-            window.certLog?.('语音输入已开始', 'info');
-            waitForRecognition(16000, noSpeechResult);
-        }
-        function finish() {
-            if (_micRec !== recording) return;
-            clearTimeout(micTimer);
-            _micRec = null;
-            setMicVisual('');
-            if (hasResult) window.certLog?.('语音文字已填入输入框', 'success');
-            else reportChatIssue('语音识别结束，未收到文字', '语音输入未完成');
-        }
-        recording.onaudiostart = () => {
-            if (_micRec !== recording) return;
-            if (audioEnded) {
-                audioEnded = false;
-                if (hasResult) clearTimeout(micTimer);
-                else waitForRecognition(16000, noSpeechResult);
+            if (!announcedStart) {
+                announcedStart = true;
+                window.certLog?.('语音输入已开始', 'info');
             }
-            activate();
-        };
-        recording.onaudioend = () => {
-            if (_micRec !== recording) return;
-            audioEnded = true;
-            waitForRecognition(4000, () => {
-                finish();
-                try { recording.abort(); } catch {}
-            });
-        };
+        }
+        recording.onstart = activate;
+        recording.onaudiostart = activate;
         recording.onresult = function (e) {
             if (_micRec !== recording) return;
-            let text = '';
-            for (const result of Array.from(e.results)) text += result[0]?.transcript ?? '';
+            var text = '';
+            for (var i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
             if (!text.trim()) return;
             hasResult = true;
-            if (!audioEnded) {
-                activate();
+            if (!micEnding) {
                 clearTimeout(micTimer);
+                activate();
             }
-            const separator = /[\p{Script=Latin}\p{N}]$/u.test(draft) && /^[\p{Script=Latin}\p{N}]/u.test(text) ? ' ' : '';
-            const dictated = draft + separator + text;
-            input.value = dictated.slice(0, CHAT_INPUT_LIMIT).replace(/[\uD800-\uDBFF]$/, '');
+            input.value = (prefix + text).slice(0, CHAT_INPUT_LIMIT).replace(/[\uD800-\uDBFF]$/, '');
             syncSendButton();
             // 不主动聚焦，避免手机在听写时弹出键盘。
             input.setSelectionRange(input.value.length, input.value.length);
             requestAnimationFrame(function () { input.scrollLeft = input.scrollWidth; });
-            if (dictated.length >= CHAT_INPUT_LIMIT) {
-                stopMic();
-                window.certLog?.('已达到 8000 字符上限，语音输入已停止', 'warning');
-            }
         };
         recording.onerror = function (e) {
             if (_micRec !== recording) return;
-            stopMic();
-            if (e.error === 'aborted') return;
+            var stopped = micEnding;
+            stopMic(true);
+            if (stopped || e.error === 'aborted') return;
             if (e.error === 'no-speech' && hasResult) {
-                window.certLog?.('语音文字已填入输入框', 'success');
+                window.certLog?.('语音输入完成，文字已填入聊天输入框', 'success');
                 return;
             }
             var messages = {
-                'not-allowed': '麦克风权限未开启',
-                'service-not-allowed': '浏览器的语音识别服务不可用',
-                'audio-capture': '无法读取麦克风',
-                'no-speech': '未识别到语音',
-                network: '语音识别服务连接失败'
+                'not-allowed': '麦克风权限未开启。可以在浏览器的站点设置里允许使用麦克风。',
+                'service-not-allowed': '浏览器的语音识别服务不可用。可以试试手机键盘上的听写功能。',
+                'audio-capture': '无法读取麦克风。请检查麦克风是否可用，或是否被其他应用占用。',
+                'no-speech': '没听到声音。可以靠近麦克风再试一次。',
+                network: '语音识别服务连接失败。请检查网络，或改用手机键盘听写。'
             };
-            reportChatIssue(messages[e.error] || '语音识别中断', '语音输入未完成');
+            reportChatIssue(messages[e.error] || '语音识别中断。可以再试一次。', '语音输入未完成');
         };
-        recording.onend = finish;
+        recording.onend = function () {
+            if (_micRec !== recording) return;
+            clearTimeout(micTimer);
+            _micRec = null;
+            setMicVisual('');
+            if (!micEnding && !hasResult) {
+                reportChatIssue('语音识别结束，没有收到文字。可以重试，或用手机键盘听写。', '语音输入未完成');
+            } else if (hasResult) {
+                window.certLog?.('语音输入完成，文字已填入聊天输入框', 'success');
+            } else {
+                window.certLog?.('已停止语音输入', 'info');
+            }
+        };
         _micRec = recording;
+        micEnding = false;
         setMicVisual('starting');
-        waitForRecognition(30000, () => {
-            stopMic();
-            reportChatIssue('麦克风启动超时', '语音输入未开始');
-        });
+        micTimer = setTimeout(function () {
+            if (_micRec !== recording) return;
+            stopMic(true);
+            reportChatIssue('语音识别没有返回文字。请检查麦克风权限，或改用手机键盘听写。', '语音输入超时');
+        }, 16000);
         recording.start();
     } catch (e) {
         clearTimeout(micTimer);
         _micRec = null;
         setMicVisual('');
-        reportChatIssue('无法启动麦克风', '语音输入未开始');
+        reportChatIssue('麦克风没能启动。检查一下权限，或再试一次。', '语音输入未开始');
     }
 }
 
 window.kkdw_toggleMic = function () {
-    if (_micRec) {
-        stopMic();
-        window.certLog?.('已停止语音输入', 'info');
+    if (_micRec && !micEnding) {
+        stopMic(false);
     } else {
+        if (_micRec) stopMic(true);
         startMic();
     }
 };
@@ -12834,13 +12530,11 @@ function showCopyTip(text = '已复制') {
     panel.addEventListener('focusin', scheduleChatPanelFit);
     panel.addEventListener('focusout', scheduleChatPanelFit);
     document.getElementById('chatInput').addEventListener('input', function () {
-        stopMic();
+        stopMic(true);
         syncSendButton();
     });
-    document.getElementById('chatInput').addEventListener('compositionstart', stopMic);
     syncSendButton();
     panel.addEventListener('keydown', function (event) {
-        if (event.isComposing || event.keyCode === 229) return;
         if (Dropdown.handleKey(event)) return;
         if (event.key !== 'Escape') return;
         var dropdown = panel.querySelector('.custom-select.open');
@@ -12864,10 +12558,6 @@ function showCopyTip(text = '已复制') {
     }
 
     document.addEventListener('visibilitychange', syncTimestampTimer);
-    document.addEventListener('visibilitychange', () => {
-        if (document.hidden) stopMic();
-    });
-    window.addEventListener('pagehide', stopMic);
     window.addEventListener('pageshow', syncTimestampTimer);
     window.addEventListener('pagehide', stopTimestampTimer);
         }
