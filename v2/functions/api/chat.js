@@ -3,13 +3,14 @@ import { getSiteProvider } from './config.js';
 const bodyLimit = 6 * 1024 * 1024;
 
 function failure(status, message, headers = {}) {
-  return Response.json({ error: { message } }, { status, headers });
+  return Response.json({ error: { message } }, {
+    status, headers: { 'Cache-Control': 'no-store', ...headers }
+  });
 }
 
 async function readBody(request) {
-  if (!request.body || Number(request.headers.get('Content-Length')) > bodyLimit) {
-    throw new RangeError('请求内容过大或为空');
-  }
+  if (!request.body) throw new SyntaxError('请求内容为空');
+  if (Number(request.headers.get('Content-Length')) > bodyLimit) throw new RangeError('请求内容过大');
   const reader = request.body.getReader();
   const decoder = new TextDecoder('utf-8', { fatal: true });
   let bytes = 0;
@@ -104,19 +105,31 @@ export async function onRequest({ request, env }) {
   } catch (error) {
     return failure(415, error.message);
   }
+  const timeout = AbortSignal.timeout(40000);
   try {
     const response = await fetch(site.url, {
       method: 'POST', headers: upstream.headers, body: JSON.stringify(upstream.body),
-      redirect: 'error', signal: AbortSignal.timeout(40000)
+      redirect: 'manual', signal: timeout
     });
+    if (response.status >= 300 && response.status < 400) {
+      if (response.body) response.body.cancel().catch(() => {});
+      return failure(502, '上游模型接口返回了重定向');
+    }
     if (site.provider === 'claude' && response.ok) {
-      const data = await response.json();
+      let data;
+      try {
+        data = await response.json();
+      } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error;
+        return failure(502, '模型回复格式有误');
+      }
       if (!Array.isArray(data?.content)) return failure(502, '模型回复格式有误');
+      const content = data.content.filter(part => part?.type === 'text' && typeof part.text === 'string')
+        .map(part => part.text).join('\n');
       return Response.json({ choices: [{
-        message: { content: data.content.filter(part => part?.type === 'text' && typeof part.text === 'string')
-          .map(part => part.text).join('\n') },
-        finish_reason: data.stop_reason === 'max_tokens' ? 'length' : 'stop'
-      }] });
+        message: data.stop_reason === 'refusal' ? { refusal: content } : { content },
+        finish_reason: data.stop_reason === 'max_tokens' ? 'length' : (data.stop_reason === 'refusal' ? 'refusal' : 'stop')
+      }] }, { headers: { 'Cache-Control': 'no-store' } });
     }
     const headers = new Headers({ 'Cache-Control': 'no-store' });
     for (const name of ['Content-Type', 'Retry-After']) {
@@ -125,6 +138,7 @@ export async function onRequest({ request, env }) {
     }
     return new Response(response.body, { status: response.status, headers });
   } catch (error) {
-    return error?.name === 'TimeoutError' ? failure(504, '上游模型响应超时') : failure(502, '暂时无法连接上游模型');
+    if (timeout.aborted || error?.name === 'TimeoutError') return failure(504, '上游模型响应超时');
+    return failure(502, '暂时无法连接上游模型');
   }
 }
