@@ -5277,7 +5277,9 @@ input:focus, select:focus, textarea:focus {
         .log-line.has-detail .log-entry-detail { font-weight: 650; }
         .log-entry-explanation, .log-entry-expand { grid-column: 1 / -1; }
         .log-entry-expand > summary {
-            display: inline-flex;
+            display: flex;
+            width: max-content;
+            margin-inline-start: auto;
             align-items: center;
             gap: 5px;
             min-height: 24px;
@@ -5302,6 +5304,7 @@ input:focus, select:focus, textarea:focus {
             margin: 3px 0 0;
             padding-inline-start: 8px;
             border-inline-start: 2px solid var(--log-row-divider);
+            white-space: pre-line;
         }
         .status-pro-log .log-line::before { content: none; }
         .log-entry-status { color: var(--text-muted); white-space: nowrap; font-size: 10.5px; }
@@ -5597,15 +5600,21 @@ input:focus, select:focus, textarea:focus {
         #chatBubble[data-workspace-control] {
             --bubble-light: var(--accent);
             --bubble-orbit-speed: 3.6s;
-            --bubble-trail: conic-gradient(from 18deg, #ca6588, #dc713d 15%, #d99c42 27%,
-                #ca6588 43%, #9b6ec5 62%, #697ed4 78%, #a377ca 90%, #ca6588);
+            --bubble-trail: conic-gradient(from 18deg, #e44983, #f36932 15%, #eca329 27%,
+                #e9539b 43%, #a368eb 62%, #587bef 78%, #9d6ae8 90%, #e44983);
         }
         html[data-theme^="dark"] #chatBubble[data-workspace-control] {
-            --bubble-trail: conic-gradient(from 18deg, #f58eaa, #ff945e 15%, #ffcf81 27%,
-                #f3a4ba 43%, #ccadff 62%, #96a9ff 78%, #b5a0f1 90%, #f58eaa);
+            --bubble-trail: conic-gradient(from 18deg, #ff8fb4, #ffb47b 15%, #ffe49c 27%,
+                #ffc2e0 43%, #d9bbff 62%, #a7c0ff 78%, #cbafff 90%, #ff8fb4);
+        }
+        #chatBubble[data-workspace-control] .bubble-orbit::before {
+            opacity: .64;
+            --bubble-orbit-mask: radial-gradient(circle farthest-side, transparent calc(100% - 11px),
+                #000 calc(100% - 8.6px), transparent calc(100% - 4.5px));
         }
         #chatBubble[data-workspace-control] .bubble-orbit::after {
-            --bubble-orbit-mask: radial-gradient(circle farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+            --bubble-orbit-mask: radial-gradient(circle farthest-side, transparent calc(100% - 2.2px),
+                #000 calc(100% - 1.8px), #000 calc(100% - .45px), transparent 100%);
         }
         #chatBubble .bubble-aura {
             position: absolute;
@@ -6964,15 +6973,16 @@ input:focus, select:focus, textarea:focus {
                 { key: 'kimi', name: 'Kimi · 月之暗面', url: 'https://api.moonshot.cn/v1/chat/completions',
                   defaultModel: 'kimi-k3.1-pro', group: 'direct' },
                 { key: 'minimax', name: 'MiniMax · 国内站', url: 'https://api.minimaxi.com/v1/text/chatcompletion_v2',
-                  defaultModel: 'MiniMax-M3.1-Flash', group: 'direct' },
+                  defaultModel: 'MiniMax-M4', group: 'direct' },
                 { key: 'stepfun', name: '阶跃星辰 · StepFun', group: 'direct',
                   url: 'https://api.stepfun.com/v1/chat/completions', defaultModel: 'step-3.5-flash' },
                 { key: 'hunyuan', name: '腾讯混元', url: 'https://tokenhub.tencentmaas.com/v1/chat/completions',
+                  catalogAccessDetail: '新用户试用',
                   defaultModel: 'hy4-flash' },
                 { key: 'glm', name: '智谱', url: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
                   defaultModel: 'glm-5.3-flash' },
                 { key: 'spark', name: '讯飞星火', url: 'https://spark-api-open.xf-yun.com/v1/chat/completions',
-                  defaultModel: 'generalv3.5' },
+                  defaultModel: '4.0Ultra' },
                 { key: 'openai', name: 'OpenAI', url: 'https://api.openai.com/v1/chat/completions',
                   defaultModel: 'gpt-6-luna', keyPrefixes: ['sk-proj-', 'sk-svcacct-'] },
                 { key: 'gemini', name: 'Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
@@ -6987,12 +6997,14 @@ input:focus, select:focus, textarea:focus {
                 { key: 'mistral', name: 'Mistral AI', url: 'https://api.mistral.ai/v1/chat/completions',
                   defaultModel: 'mistral-small-latest' },
                 { key: 'workers', name: 'Cloudflare Workers AI',
-                  defaultModel: '@cf/meta/llama-3.1-8b-instruct',
-                  catalogAccess: '免费额度', catalogAccessDetail: '账户每日共享',
+                  defaultModel: '@cf/meta/llama-3.1-8b-instruct-fast',
+                  catalogAccessDetail: '账户每日共享',
                   endpointField: ['Cloudflare Account ID', '32 位 Cloudflare Account ID'] },
                 { key: 'cohere', name: 'Cohere', url: 'https://api.cohere.ai/compatibility/v1/chat/completions',
+                  catalogAccess: '免费额度', catalogAccessDetail: '试用 Key',
                   defaultModel: 'command-a-03-2025' },
                 { key: 'cerebras', name: 'Cerebras', url: 'https://api.cerebras.ai/v1/chat/completions',
+                  catalogAccessDetail: '新用户试用',
                   defaultModel: 'gpt-oss-120b', keyPrefixes: ['csk-'] },
                 { key: 'claude', name: 'Anthropic · Claude', url: 'https://api.anthropic.com/v1/messages',
                   defaultModel: 'claude-haiku-5-5', keyPrefixes: ['sk-ant-'] },
@@ -7001,8 +7013,10 @@ input:focus, select:focus, textarea:focus {
                 { key: 'bedrock', name: 'Amazon Bedrock',
                   endpointField: ['AWS 区域', '例如 us-east-1'] },
                 { key: 'doubao', name: '火山方舟 · 豆包', group: 'directAggregator',
-                  url: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions', defaultModel: 'doubao-seed-2-0-lite-260215' },
+                  catalogAccessDetail: '新用户试用',
+                  url: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions', defaultModel: 'doubao-seed-2-1-lite-260915' },
                 { key: 'qwen', name: '通义千问 · 百炼', group: 'directAggregator',
+                  catalogAccessDetail: '北京地域新人额度',
                   url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', defaultModel: 'qwen3.8-flash' },
                 { key: 'openrouter', name: 'OpenRouter', group: 'directAggregator',
                   url: 'https://openrouter.ai/api/v1/chat/completions',
@@ -7012,7 +7026,7 @@ input:focus, select:focus, textarea:focus {
                 { key: 'huggingface', name: 'Hugging Face · 推理 API', group: 'aggregator',
                   url: 'https://router.huggingface.co/v1/chat/completions', defaultModel: 'moonshotai/Kimi-K3.1-Pro', keyPrefixes: ['hf_'] },
                 { key: 'together', name: 'Together AI', group: 'aggregator',
-                  url: 'https://api.together.xyz/v1/chat/completions', defaultModel: 'Qwen/Qwen3.8-Flash' }
+                  url: 'https://api.together.xyz/v1/chat/completions', defaultModel: 'deepseek-ai/DeepSeek-V4.1-Flash-1017' }
             ],
             byKey: function (key) {
                 return VendorRegistry.list.find(function (vendor) { return vendor.key === key; }) || null;
@@ -9352,7 +9366,7 @@ window.addEventListener("blur", endDrag);
 
         function rememberExportBatch(batch) {
             const previousParts = latestBatch?.parts;
-            latestBatch = { ...batch, nextPart: 0 };
+            latestBatch = { ...batch, nextPart: 0, downloadDay: null };
             clearExportParts(previousParts).catch(() => {});
             updateDownloadLabel();
         }
@@ -9424,7 +9438,7 @@ window.addEventListener("blur", endDrag);
         function setGeneratingUI(on) {
             dom.genBtn.disabled = on;
             dom.downBtn.disabled = on;
-            dom.genText.textContent = on ? '生成中...' : '批量生成';
+            dom.genText.textContent = on ? '生成中…' : '批量生成';
             dom.genBtn.setAttribute('aria-busy', String(on));
         }
 
@@ -9613,7 +9627,7 @@ window.addEventListener("blur", endDrag);
 
         async function downloadExportParts(batch, signal) {
             const total = batch.parts.length;
-            const day = exportZipDay();
+            const day = batch.downloadDay ??= exportZipDay();
             while (batch.nextPart < total) {
                 if (signal?.aborted) return false;
                 const index = batch.nextPart;
@@ -9628,6 +9642,7 @@ window.addEventListener("blur", endDrag);
                 setProgress(batch.nextPart * 100 / total);
             }
             batch.nextPart = 0;
+            batch.downloadDay = null;
             return true;
         }
 
@@ -9642,6 +9657,7 @@ window.addEventListener("blur", endDrag);
             const archive = batch?.archive;
             const names = archive ? archive._order : [];
             const partCount = batch?.parts.length ?? 0;
+            const pendingParts = partCount ? partCount - batch.nextPart : 0;
             if (!names.length && !partCount) {
                 StatusManager.setState('还没有可下载的奖状', 'warning', '下载', '点「批量生成」完成本批奖状后，再点「下载」。');
                 return;
@@ -9669,7 +9685,7 @@ window.addEventListener("blur", endDrag);
             startProgress('下载准备进度');
             StatusManager.setState(partCount ? '正在准备分包' : names.length === 1 ? '正在准备图片' : '正在打包奖状', 'busy', '下载',
                 (previousBatch ? '已确认下载上一批，' : '') +
-                (partCount ? '正在发起 ' + (partCount - batch.nextPart) + ' 个分包的下载' :
+                (partCount ? '正在发起 ' + pendingParts + ' 个分包的下载' :
                     names.length === 1 ? '正在准备图片' : '正在打包 ' + names.length + ' 张奖状'));
             if (names.length > 1) StatusBar.setProgress('0%');
             var completed = false;
@@ -9679,9 +9695,12 @@ window.addEventListener("blur", endDrag);
                     completed = await downloadExportParts(batch, signal);
                     if (!completed) return false;
                     flushDraftSave();
-                    StatusManager.setState(batch.partial ? '已发起已完成分包的下载' : '已发起全部分包下载',
-                        'success', '下载', '已发起下载 ' + partCount + ' 个 ZIP 分包');
-                    return { total: partCount, partial: Boolean(batch.partial) };
+                    const detail = pendingParts < partCount
+                        ? '本次已发起剩余 ' + pendingParts + ' 个 ZIP 分包的下载（共 ' + partCount + ' 包）'
+                        : '已发起 ' + partCount + ' 个 ZIP 分包的下载';
+                    StatusManager.setState(batch.partial ? '已发起可用分包下载' : '已发起全部分包下载',
+                        'success', '下载', detail);
+                    return { total: partCount, initiated: pendingParts, partial: Boolean(batch.partial) };
                 }
                 let fileName = names[0];
                 let blob;
@@ -10810,7 +10829,7 @@ window.addEventListener("blur", endDrag);
                 finish();
             }
             const rows = Array.from({ length: height }, () => []);
-            return candidates.sort((a, b) => b.score - a.score).filter(line => {
+            const distinct = candidates.sort((a, b) => b.score - a.score).filter(line => {
                 for (let row = Math.max(0, line.y - 3); row <= Math.min(height - 1, line.y + 3); row++) {
                     const sameLine = rows[row].find(other => Math.min(line.right, other.right) - Math.max(line.left, other.left) + 1 >=
                         .8 * Math.min(line.right - line.left + 1, other.right - other.left + 1));
@@ -10821,11 +10840,46 @@ window.addEventListener("blur", endDrag);
                 }
                 rows[line.y].push(line);
                 return true;
-            }).map(line => ({
+            });
+            const band = Math.max(6, Math.round(height * .045));
+            for (const line of distinct) {
+                const span = line.right - line.left + 1;
+                const xStep = Math.max(1, Math.floor(span / 32));
+                let activity = 0, samples = 0;
+                // 姓名横线通常给上方留出空白。看局部边缘密度，允许有浅色底纹。
+                for (let y = Math.max(2, line.top - band); y < line.top - 3; y += 2) {
+                    for (let x = line.left + xStep; x < line.right; x += xStep) {
+                        const p = y * rowBytes + x * 4;
+                        if (distance(p, p - 2 * rowBytes) >= 28 || distance(p, p - 4) >= 28) activity++;
+                        samples++;
+                    }
+                }
+                const openSpace = samples ? 1 - activity / samples : 0;
+                let parallel = false;
+                const neighborDistance = Math.floor(band / 2);
+                for (let y = Math.max(0, line.y - neighborDistance); y <= Math.min(height - 1, line.y + neighborDistance); y++) {
+                    if (Math.abs(y - line.y) <= 3) continue;
+                    if (rows[y].some(other => Math.abs(other.left - line.left) < span * .08 &&
+                        Math.abs(other.right - line.right) < span * .08)) {
+                        parallel = true;
+                        break;
+                    }
+                }
+                const margins = Math.min(line.left, width - 1 - line.right) / width;
+                const nearFrame = (margins < .075 && span > width * .6) ||
+                    (Math.min(line.top, height - line.top) < height * .10);
+                line.decorationLikely = parallel || nearFrame;
+                line.score = Math.pow(span / width, .55) * line.coverage *
+                    (.4 + .6 * openSpace) * (line.decorationLikely ? .23 : 1) *
+                    (.85 + .15 * Math.min(1, line.score / (span * 90)));
+            }
+            return distinct.sort((a, b) => b.score - a.score).map(line => ({
                 leftX: Math.round(line.visibleLeft * image.width / width),
                 rightX: Math.round((line.visibleRight + 1) * image.width / width),
                 lineY: Math.floor(line.top * image.height / height),
-                coverage: Math.round(line.coverage * 100)
+                coverage: Math.round(line.coverage * 100),
+                decorationLikely: line.decorationLikely,
+                score: line.score
             }));
         }
 
@@ -10844,9 +10898,13 @@ window.addEventListener("blur", endDrag);
             const lines = templateLineScan.lines.filter(line => {
                 const pct = line.lineY * 100 / height;
                 return pct >= topPct && pct <= bottomPct;
-            }).slice(0, limit);
+            });
             const lastAligned = lastAlignedTemplateLine?.version === templateVersion ? lastAlignedTemplateLine.number : null;
-            return { template: { width, height }, lines, lastAligned };
+            const [first, second] = lines;
+            const suggestedNameLine = first && !first.decorationLikely &&
+                (!second || second.decorationLikely || first.score >= second.score * 1.15) ? first.number : null;
+            return { template: { width, height },
+                lines: lines.slice(0, limit).map(({ score, ...line }) => line), suggestedNameLine, lastAligned };
         }
 
         async function assistantFitNames(state, action, signal, pages, inspect = false) {
@@ -11175,9 +11233,11 @@ window.addEventListener("blur", endDrag);
             }
             if (actions.some(action => action.op === 'align')) lastAlignedTemplateLine = { version: templateVersion, number: alignedLine };
             const values = summarizeAssistantChanges(merged.changes, merged.state);
-            const onlyInspect = actions.every(action => action.op === 'inspect');
-            const text = !merged.changes.length && !changedView && !onlyInspect
-                ? '设置已符合要求，本次没有改动' : [...notes, ...values].join('，');
+            let text = [...notes, ...values].join('，');
+            if (!merged.changes.length && !changedView && actions.some(action => action.op !== 'inspect')) {
+                const layoutNotes = notes.filter((_, index) => ['inspect', 'align', 'fit'].includes(actions[index].op));
+                text = [...layoutNotes, '本次没有改动'].join('。');
+            }
             return { text, moveView,
                 batch: { templateVersion: merged.templateVersion, changes: merged.changes } };
         }
@@ -11313,7 +11373,7 @@ window.addEventListener("blur", endDrag);
                 <div class="api-sel-row" id="modelRow">
                     <span class="api-sel-label" id="chatModelCaption">模型</span>
                     <div class="custom-select" id="modelSelWrap">
-                        <button type="button" class="custom-select-trigger" data-act-click="dropdownToggle" aria-labelledby="chatModelCaption modelLabel" aria-expanded="false" disabled><span id="modelLabel">请先选择平台</span></button>
+                        <button type="button" class="custom-select-trigger" data-act-click="dropdownToggle" aria-labelledby="chatModelCaption modelLabel" aria-expanded="false" disabled><span id="modelLabel">选择平台后可用</span></button>
                         <div class="custom-select-drop" id="modelDrop"></div>
                     </div>
                 </div>
@@ -11352,226 +11412,294 @@ const CHAT_REPLY_LIMIT = 48000;
 const CHAT_PAGE_TURNS = 50;
 const chatCooldowns = new Map();
 var API_CONFIG_KEY = 'kkdw_config_v1';
-var retiredModels = new Set([
-    'gpt-4.5-preview', 'gpt-4', 'gpt-4-turbo', 'gpt-3.5-turbo', 'gpt-4.1-nano', 'o4-mini',
-    'gemini-1.5-pro', 'gemini-1.5-flash', 'gemini-2.0-flash',
-    'meta-llama/llama-4-maverick-17b-128e-instruct', 'mixtral-8x7b-32768', 'gemma2-9b-it'
+const retiredModels = new Map([
+    ['openai', new Set(['gpt-4.5-preview', 'gpt-4', 'gpt-4-turbo', 'gpt-3.5-turbo', 'gpt-4.1-nano', 'o4-mini'])],
+    ['gemini', new Set(['gemini-1.5-pro', 'gemini-1.5-flash', 'gemini-2.0-flash'])],
+    ['groq', new Set(['meta-llama/llama-4-maverick-17b-128e-instruct', 'mixtral-8x7b-32768', 'gemma2-9b-it'])],
+    ['glm', new Set(['glm-z1-air', 'glm-z1-airx', 'glm-z1-flash', 'glm-z1-flashx'])],
+    ['qwen', new Set(['qwen3-max', 'qwen3-coder-plus', 'qwen-turbo'])],
+    ['workers', new Set(['@cf/moonshotai/kimi-k2.5', '@cf/moonshotai/kimi-k2.6', '@cf/moonshotai/kimi-k2.7-code',
+        '@cf/deepseek-ai/deepseek-v4-flash-0731', '@cf/zai-org/glm-5.3-flash',
+        '@cf/meta/llama-3.1-8b-instruct', '@cf/meta/llama-3.2-3b-instruct', '@cf/meta/llama-3.2-1b-instruct'])]
 ]);
 var modelCatalog = {
     claude: [
-        { id: "claude-fable-5-2", name: "Claude Fable 5.2", note: "长程推理 · 多阶段分析与规划", group: "flagship" },
-        { id: "claude-opus-5-5", name: "Claude Opus 5.5", note: "综合能力 · 复杂分析与多步任务", group: "flagship" },
-        { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", note: "通用模型 · 分析、写作与指令执行", group: "general" },
-        { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", note: "快速响应 · 短问答与信息查询", group: "fast" }
+        { id: "claude-fable-5-2", name: "Claude Fable 5.2", note: "多模态推理 · 长程分析与复杂任务", group: "flagship", acceptsImages: true },
+        { id: "claude-opus-5-5", name: "Claude Opus 5.5", note: "多模态推理 · 复杂编程与资料分析", group: "flagship", acceptsImages: true },
+        { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", note: "多模态模型 · 写作、编程与图文问答", group: "general", acceptsImages: true },
+        { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", note: "轻量多模态模型 · 快速摘要与图文提取", group: "fast", acceptsImages: true }
     ],
     doubao: [
-        { id: "doubao-seed-2-1-pro-260915", name: "豆包 Seed 2.1 Pro", note: "综合能力 · 复杂分析与任务规划", group: "flagship" },
-        { id: "doubao-seed-2-0-lite-260428", name: "豆包 Seed 2.0 Lite 260428", note: "通用对话 · 问答与文字整理", group: "fast" },
-        { id: "doubao-seed-2-0-lite-260215", name: "豆包 Seed 2.0 Lite 260215", note: "轻量模型 · 简短问答", group: "fast" }
+        { id: "glm-5-4-261123", name: "GLM-5.4", note: "多模态推理 · 图文分析与复杂任务", group: "flagship", acceptsImages: true },
+        { id: "doubao-seed-2-1-pro-260915", name: "豆包 Seed 2.1 Pro", note: "多模态模型 · 图文理解与长程操作", group: "flagship", access: "免费额度", acceptsImages: true },
+        { id: "doubao-seed-2-1-turbo-260628", name: "豆包 Seed 2.1 Turbo", note: "多模态模型 · 快速图文分析与批量任务", group: "reasoning", access: "免费额度", acceptsImages: true },
+        { id: "doubao-seed-evolving", name: "豆包 Seed Evolving", note: "推理模型 · 代码与长程任务规划", group: "reasoning", access: "免费额度" },
+        { id: "doubao-seed-2-0-lite-260428", name: "豆包 Seed 2.0 Lite 260428", note: "通用模型 · 日常对话与内容整理", group: "fast" },
+        { id: "doubao-seed-2-1-lite-260915", name: "豆包 Seed 2.1 Lite", note: "轻量多模态模型 · 图文理解与日常问答", group: "fast", acceptsImages: true },
+        { id: "doubao-seed-2-0-mini-260428", name: "豆包 Seed 2.0 Mini", note: "轻量多模态模型 · 快速问答与图文提取", group: "fast", acceptsImages: true }
     ],
     baidu: [
-        { id: "ernie-4.5-turbo-128k", name: "文心 4.5 Turbo 128K", note: "长文本处理 · 提取重点与归纳", group: "special" }
+        { id: "ernie-5.5-flash-preview", name: "文心 5.5 Flash", note: "推理模型 · 快速分析与多步指令", group: "flagship", acceptsImages: false },
+        { id: "ernie-light-dt-1.0", name: "文心 Light DT 1.0", note: "长文本模型 · 长文分析与资料归纳", group: "special", acceptsImages: false },
+        { id: "ernie-4.5-turbo-128k", name: "文心 4.5 Turbo 128K", note: "长文本模型 · 阅读长材料与提炼要点", group: "special" },
+        { id: "ernie-speed-128k", name: "文心 ERNIE Speed 128K", note: "长文本模型 · 文档问答与内容归纳", group: "special", access: "免费", acceptsImages: false },
+        { id: "ernie-speed-8k", name: "文心 ERNIE Speed 8K", note: "轻量模型 · 快速问答与短文本改写", group: "fast", access: "免费", acceptsImages: false },
+        { id: "ernie-lite-8k", name: "文心 ERNIE Lite 8K", note: "轻量模型 · 日常对话与内容整理", group: "fast", access: "免费", acceptsImages: false },
+        { id: "ernie-tiny-8k", name: "文心 ERNIE Tiny 8K", note: "轻量模型 · 短文本分类与简单提取", group: "fast", access: "免费", acceptsImages: false }
     ],
     hunyuan: [
-        { id: "hy4", name: "混元 Hy4", note: "综合能力 · 复杂分析与任务规划", group: "flagship", acceptsImages: true },
-        { id: "hy4-flash", name: "混元 Hy4 Flash", note: "通用对话 · 问答与文字整理", group: "fast" }
+        { id: "glm-5.4", name: "GLM-5.4", note: "多模态推理 · 图文分析与复杂任务", group: "flagship", acceptsImages: true },
+        { id: "hy4", name: "混元 Hy4", note: "多模态模型 · 图文理解与复杂任务", group: "flagship", access: "免费额度", acceptsImages: true },
+        { id: "hy4-flash", name: "混元 Hy4 Flash", note: "多模态模型 · 快速分析文档与图表", group: "fast", access: "免费额度", acceptsImages: true }
     ],
     spark: [
-        { id: "4.0Ultra", name: "星火 Ultra", note: "综合能力 · 复杂分析与任务规划", group: "flagship" },
-        { id: "generalv3.5", name: "星火 Max", note: "通用指令 · 信息提取与格式转换" }
+        { id: "4.0Ultra", name: "星火 Ultra", note: "通用模型 · 复杂问答与写作", group: "flagship" },
+        { id: "generalv3", name: "星火 Pro", note: "通用模型 · 文本生成与智能问答" },
+        { id: "pro-128k", name: "星火 Pro 128K", note: "长文本模型 · 长文阅读与总结", group: "special" },
+        { id: "lite", name: "星火 Lite", note: "轻量模型 · 简短问答与文字改写", group: "fast", access: "免费", acceptsImages: false }
     ],
     stepfun: [
-        { id: "step-3.7-flash", name: "Step 3.7 Flash", note: "多步执行 · 拆解任务与连续操作", group: "fast", acceptsImages: true },
+        { id: "step-3.7-flash", name: "Step 3.7 Flash", note: "视觉理解 · 图文分析与版面判断", group: "fast", acceptsImages: true },
         { id: "step-3.5-flash", name: "Step 3.5 Flash", note: "推理模型 · 分析问题与拆解指令", group: "fast", acceptsImages: false }
     ],
     cohere: [
-        { id: "command-a-plus-05-2026", name: "Command A Plus", note: "多步执行 · 拆解任务与连续操作", group: "flagship" },
-        { id: "command-a-03-2025", name: "Command A", note: "长文本处理 · 提取重点与归纳", group: "special", acceptsImages: false }
+        { id: "command-a-plus-05-2026", name: "Command A Plus", note: "多模态模型 · 图片理解与复杂指令", group: "flagship", acceptsImages: true },
+        { id: "command-a-03-2025", name: "Command A", note: "长文本模型 · 阅读文档与多语言问答", group: "special", acceptsImages: false },
+        { id: "command-a-reasoning-08-2025", name: "Command A Reasoning", note: "推理模型 · 复杂问答与工具调用", group: "reasoning", acceptsImages: false },
+        { id: "command-a-vision-07-2025", name: "Command A Vision", note: "视觉理解 · 图表分析与文档问答", group: "special", acceptsImages: true },
+        { id: "command-a-translate-08-2025", name: "Command A Translate", note: "翻译模型 · 多语言翻译", group: "special", acceptsImages: false },
+        { id: "command-r-plus-08-2024", name: "Command R+", note: "指令模型 · 基于参考资料回答问题", acceptsImages: false },
+        { id: "command-r-08-2024", name: "Command R", note: "指令模型 · 资料问答与文本整理", acceptsImages: false },
+        { id: "command-r7b-12-2024", name: "Command R7B", note: "轻量模型 · 简短问答与工具调用", group: "fast", acceptsImages: false },
+        { id: "north-mini-code-1.0", name: "North Mini Code", note: "代码模型 · 多文件代码修改与工具调用", group: "special", acceptsImages: true },
+        { id: "north-small-translate-1.0", name: "North Small Translate", note: "翻译模型 · 多语言翻译与术语处理", group: "special", acceptsImages: false },
+        { id: "c4ai-aya-expanse-32b", name: "Aya Expanse 32B", note: "多语言模型 · 跨语言问答与改写", acceptsImages: false },
+        { id: "c4ai-aya-vision-32b", name: "Aya Vision 32B", note: "视觉理解 · 多语言图文问答", group: "special", acceptsImages: true }
     ],
     xai: [
-        { id: "grok-4.7", name: "Grok 4.7", note: "综合能力 · 复杂分析与任务规划", group: "flagship" }
+        { id: "grok-4.7", name: "Grok 4.7", note: "多模态推理 · 图文分析与复杂任务", group: "flagship", acceptsImages: true }
     ],
     huggingface: [
-        { id: "moonshotai/Kimi-K3.1-Pro", name: "Kimi K3.1 Pro", note: "多步执行 · 拆解任务与连续操作", group: "flagship" }
+        { id: "moonshotai/Kimi-K3.1-Pro", name: "Kimi K3.1 Pro", note: "推理模型 · 长文分析与多步任务", group: "flagship" },
+        { id: "deepseek-ai/DeepSeek-V4.1-Flash", name: "DeepSeek V4.1 Flash", note: "推理模型 · 图文分析与多步指令", group: "fast" }
     ],
     together: [
-        { id: "Qwen/Qwen4-Max", name: "Qwen4 Max", note: "综合能力 · 复杂分析与任务规划", group: "flagship" },
-        { id: "deepseek-ai/DeepSeek-V4.1-Flash-1017", name: "DeepSeek V4.1 Flash 1017", note: "多步执行 · 拆解任务与连续操作", group: "fast" },
-        { id: "Qwen/Qwen3.8-Flash", name: "Qwen3.8 Flash", note: "通用对话 · 问答与文字整理", group: "fast" },
-        { id: "Qwen/Qwen3.5-9B", name: "Qwen3.5 9B", note: "轻量模型 · 简短问答", group: "fast" }
+        { id: "zai-org/GLM-5.3", name: "GLM-5.3", note: "推理模型 · 长程任务与工具调用", group: "flagship", acceptsImages: false },
+        { id: "moonshotai/Kimi-K3.1-Pro", name: "Kimi K3.1 Pro", note: "推理模型 · 长文分析与多步任务", group: "flagship" },
+        { id: "moonshotai/Kimi-K3", name: "Kimi K3", note: "推理模型 · 长文推理与工具调用", group: "flagship" },
+        { id: "tencent/Hy4", name: "混元 Hy4", note: "多模态模型 · 图文理解与复杂任务", group: "flagship" },
+        { id: "stepfun-ai/Step-5", name: "Step 5", note: "推理模型 · 复杂分析与多步指令", group: "flagship" },
+        { id: "zai-org/GLM-5.2", name: "GLM-5.2", note: "推理模型 · 代码与长程任务", group: "reasoning", acceptsImages: false },
+        { id: "meta-models/Muse-Spark-Open-816B-A42B", name: "Muse Spark Open", note: "通用模型 · 长文问答与工具调用", group: "reasoning" },
+        { id: "nvidia/NVIDIA-Nemotron-3.5-Super-VL", name: "Nemotron 3.5 Super VL", note: "多模态模型 · 图文理解与视觉问答", group: "reasoning", acceptsImages: true },
+        { id: "meta-models/Muse-Glimmer-30B", name: "Muse Glimmer 30B", note: "通用模型 · 内容整理与多步指令" },
+        { id: "deepseek-ai/DeepSeek-V4.1-Flash", name: "DeepSeek V4.1 Flash", note: "推理模型 · 长文分析与多步指令", group: "fast" },
+        { id: "deepseek-ai/DeepSeek-V4.1-Flash-1017", name: "DeepSeek V4.1 Flash 1017", note: "推理模型 · 复杂指令与多步任务", group: "fast" },
+        { id: "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast", name: "DeepSeek V4.1 Flash 1017 高速版", note: "高速推理 · 快速执行多步指令", group: "fast" },
+        { id: "zai-org/GLM-5.3-Flash", name: "GLM-5.3 Flash", note: "多模态模型 · 图文理解与日常问答", group: "fast" },
+        { id: "MiniMaxAI/MiniMax-M3.1-Flash", name: "MiniMax M3.1 Flash", note: "多模态模型 · 快速图文分析与代码问答", group: "fast" },
+        { id: "Qwen/Qwen3.5-9B", name: "Qwen3.5 9B", note: "轻量模型 · 简短问答与基础指令", group: "fast" },
+        { id: "thinkingmachines/Inkling-2-Small", name: "Inkling 2 Small", note: "推理模型 · 复杂指令与多步任务" },
+        { id: "elorian-labs/glimpse-1.0", name: "Glimpse 1.0", note: "长文本模型 · 阅读资料与提取信息" },
+        { id: "ricursive-ai/Ripple-65B-Preview", name: "Ripple 65B", note: "推理模型 · 复杂问答与结构化输出" },
+        { id: "Prism-ML/Ternary-Bonsai-27B", name: "Ternary Bonsai 27B", note: "指令模型 · 多步问答与结构化输出", access: "免费" }
     ],
     glm: [
-        { id: "glm-5.3", name: "GLM-5.3", note: "综合能力 · 复杂分析与任务规划", group: "flagship" },
-        { id: "glm-5.3-flash", name: "GLM-5.3 Flash", note: "通用对话 · 问答与文字整理", group: "fast" },
-        { id: "glm-5.3-flashx", name: "GLM-5.3 FlashX", note: "高速版本 · 简短问答与常用指令", group: "fast" },
-        { id: "glm-5.2", name: "GLM-5.2", note: "综合能力 · 复杂分析与任务规划", group: "flagship" },
-        { id: "glm-5.1", name: "GLM-5.1", note: "综合能力 · 复杂分析与任务规划", group: "flagship" },
-        { id: "glm-5", name: "GLM-5", note: "综合能力 · 复杂分析与任务规划", group: "reasoning" },
-        { id: "glm-5-turbo", name: "GLM-5 Turbo", note: "快速响应 · 短指令与信息提取", group: "reasoning" },
-        { id: "glm-4.7", name: "GLM-4.7", note: "综合能力 · 复杂分析与任务规划", group: "reasoning" },
-        { id: "glm-4.6", name: "GLM-4.6", note: "综合能力 · 复杂分析与任务规划", group: "reasoning" },
-        { id: "glm-4.5", name: "GLM-4.5", note: "多步执行 · 拆解任务与连续操作", group: "reasoning" },
-        { id: "glm-4.5-air", name: "GLM-4.5 Air", note: "轻量模型 · 简短问答与简单指令" },
-        { id: "glm-4-air", name: "GLM-4 Air", note: "轻量模型 · 简短问答与简单指令" },
-        { id: "glm-4-plus", name: "GLM-4 Plus", note: "多步执行 · 拆解任务与连续操作" },
-        { id: "glm-4", name: "GLM-4", note: "通用指令 · 信息提取与格式转换" },
-        { id: "glm-4.7-flashx", name: "GLM-4.7 FlashX", note: "快速响应 · 短问答与信息查询", group: "fast" },
-        { id: "glm-4.7-flash", name: "GLM-4.7 Flash", note: "通用对话 · 问答与文字整理", group: "fast", access: "免费" },
-        { id: "glm-4-flashx", name: "GLM-4 FlashX", note: "快速响应 · 短问答与信息查询", group: "fast" },
-        { id: "glm-4-flash-250414", name: "GLM-4 Flash 250414", note: "通用对话 · 问答与文字整理", group: "fast", access: "免费" },
-        { id: "glm-4-flash", name: "GLM-4 Flash", note: "通用对话 · 问答与文字整理", group: "fast", access: "免费" },
-        { id: "glm-4-long", name: "GLM-4 Long", note: "长文本处理 · 提取重点与归纳", group: "special" }
+        { id: "glm-5.4", name: "GLM-5.4", note: "多模态旗舰 · 图文推理与复杂任务", group: "flagship", acceptsImages: true },
+        { id: "glm-5.3", name: "GLM-5.3", note: "推理模型 · 长程任务与工具调用", group: "flagship", acceptsImages: false },
+        { id: "glm-5.3-flash", name: "GLM-5.3 Flash", note: "多模态模型 · 图文理解与日常问答", group: "fast", acceptsImages: true },
+        { id: "glm-5.3-flashx", name: "GLM-5.3 FlashX", note: "高速多模态模型 · 快速图文分析", group: "fast", acceptsImages: true },
+        { id: "glm-5.3-flashx-legal", name: "GLM-5.3 FlashX Legal", note: "法律专用模型 · 合同与法律材料分析", group: "special", acceptsImages: true },
+        { id: "glm-5.2", name: "GLM-5.2", note: "长文本模型 · 长材料与代码整理", group: "flagship" },
+        { id: "glm-5.1", name: "GLM-5.1", note: "推理模型 · 连续指令与多步任务", group: "flagship" },
+        { id: "glm-5", name: "GLM-5", note: "推理模型 · 复杂分析与操作规划", group: "reasoning" },
+        { id: "glm-5-turbo", name: "GLM-5 Turbo", note: "推理模型 · 长程任务拆解与工具调用", group: "reasoning", acceptsImages: false },
+        { id: "glm-5v-turbo", name: "GLM-5V Turbo", note: "视觉推理 · 图文分析与代码生成", group: "reasoning", acceptsImages: true },
+        { id: "glm-4.7", name: "GLM-4.7", note: "推理模型 · 文本分析与指令拆解", group: "reasoning" },
+        { id: "glm-4.6", name: "GLM-4.6", note: "推理模型 · 长文阅读与信息归纳", group: "reasoning" },
+        { id: "glm-4.6v", name: "GLM-4.6V", note: "视觉推理 · 分析图片和版面", group: "special", acceptsImages: true },
+        { id: "glm-4.6v-flashx", name: "GLM-4.6V FlashX", note: "轻量多模态模型 · 快速图文分析", group: "fast", acceptsImages: true },
+        { id: "glm-4.5", name: "GLM-4.5", note: "推理模型 · 复杂指令与多步任务", group: "reasoning" },
+        { id: "glm-4.5v", name: "GLM-4.5V", note: "视觉推理 · 文档、图片与版面分析", group: "special", acceptsImages: true },
+        { id: "glm-4.5-air", name: "GLM-4.5 Air", note: "轻量模型 · 简短问答与基础指令" },
+        { id: "glm-4.5-airx", name: "GLM-4.5 AirX", note: "高速推理 · 多步指令与代码问答", group: "fast", acceptsImages: false },
+        { id: "glm-4-air-250414", name: "GLM-4 Air 250414", note: "轻量模型 · 信息整理与日常问答", acceptsImages: false },
+        { id: "glm-4-airx", name: "GLM-4 AirX", note: "高速模型 · 简短问答与格式转换", group: "fast", acceptsImages: false },
+        { id: "glm-4-plus", name: "GLM-4 Plus", note: "推理模型 · 复杂指令与多步任务" },
+        { id: "glm-4", name: "GLM-4", note: "指令模型 · 信息提取与格式转换" },
+        { id: "glm-4.7-flashx", name: "GLM-4.7 FlashX", note: "轻量模型 · 快速问答与短指令", group: "fast" },
+        { id: "glm-4.7-flash", name: "GLM-4.7 Flash", note: "推理模型 · 文本分析与指令拆解", group: "fast", access: "免费", acceptsImages: false },
+        { id: "glm-4.6v-flash", name: "GLM-4.6V Flash", note: "视觉理解 · 检查图片文字与版面", group: "fast", access: "免费", acceptsImages: true },
+        { id: "glm-4.1v-thinking-flash", name: "GLM-4.1V Thinking Flash", note: "视觉推理 · 分析布局与图文关系", group: "fast", access: "免费", acceptsImages: true },
+        { id: "glm-4.1v-thinking-flashx", name: "GLM-4.1V Thinking FlashX", note: "高速视觉推理 · 复杂场景与图文分析", group: "fast", acceptsImages: true },
+        { id: "glm-4-flashx-250414", name: "GLM-4 FlashX 250414", note: "轻量模型 · 快速问答与短指令", group: "fast", acceptsImages: false },
+        { id: "glm-4-flash-250414", name: "GLM-4 Flash 250414", note: "轻量模型 · 简短问答与格式转换", group: "fast", access: "免费", acceptsImages: false },
+        { id: "glm-4-flash", name: "GLM-4 Flash", note: "兼容旧型号 · 文本对话与整理", group: "legacy", acceptsImages: false },
+        { id: "glm-4v-flash", name: "GLM-4V Flash", note: "视觉理解 · 单图问答与文字识别", group: "fast", access: "免费", acceptsImages: true },
+        { id: "glm-4-long", name: "GLM-4 Long", note: "长文本模型 · 长文档问答与信息归纳", group: "special" }
     ],
     deepseek: [
-        { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro", note: "复杂推理 · 分析问题与拆解指令", acceptsImages: false, group: "flagship" },
-        { id: "deepseek-flash", name: "DeepSeek V4.1 Flash 1017", note: "多步执行 · 理解复杂指令并操作", group: "fast" }
+        { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro", note: "推理模型 · 复杂分析与任务拆解", acceptsImages: false, group: "flagship" },
+        { id: "deepseek-flash", name: "DeepSeek V4.1 Flash 1017", note: "多模态模型 · 快速图文分析与多步指令", group: "fast", acceptsImages: true }
     ],
     qwen: [
-        { id: "qwen4-max", name: "Qwen4 Max", note: "综合能力 · 复杂分析与任务规划", group: "flagship" },
-        { id: "qwen3.8-max", name: "Qwen3.8 Max", note: "综合能力 · 复杂分析与任务规划", group: "flagship" },
-        { id: "qwen3.7-max", name: "Qwen3.7 Max", note: "综合能力 · 复杂分析与任务规划", group: "flagship" },
-        { id: "qwen3-max", name: "Qwen3 Max", note: "综合能力 · 复杂分析与任务规划", group: "flagship" },
-        { id: "qwen3.8-27b", name: "Qwen3.8 27B", note: "通用指令 · 信息提取与格式转换" },
-        { id: "qwen3.7-plus", name: "Qwen3.7 Plus", note: "通用指令 · 信息提取与格式转换" },
-        { id: "qwen3.6-plus", name: "Qwen3.6 Plus", note: "通用指令 · 信息提取与格式转换" },
-        { id: "qwen3.5-plus", name: "Qwen3.5 Plus", note: "通用指令 · 信息提取与格式转换" },
-        { id: "qwen3-plus", name: "Qwen3 Plus", note: "通用指令 · 信息提取与格式转换" },
-        { id: "qwen3.8-flash", name: "Qwen3.8 Flash", note: "通用对话 · 问答与文字整理", group: "fast" },
-        { id: "qwen3.7-flash", name: "Qwen3.7 Flash", note: "通用对话 · 问答与文字整理", group: "fast" },
-        { id: "qwen3.5-flash", name: "Qwen3.5 Flash", note: "通用对话 · 问答与文字整理", group: "fast" },
-        { id: "qwen3-flash", name: "Qwen3 Flash", note: "通用对话 · 问答与文字整理", group: "fast" },
-        { id: "qwen-turbo", name: "Qwen Turbo", note: "通用对话 · 问答与文字整理", group: "fast" },
-        { id: "qwen3-coder-plus", name: "Qwen3 Coder Plus", note: "代码模型 · 编写与修改代码", group: "special" },
-        { id: "qwen-long", name: "Qwen Long", note: "长文本处理 · 提取重点与归纳", group: "special" }
+        { id: "qwen4-max", name: "Qwen4 Max", note: "多模态模型 · 复杂推理与图文分析", group: "flagship", access: "免费额度", acceptsImages: true },
+        { id: "qwen3.8-max", name: "Qwen3.8 Max", note: "推理模型 · 多步规划与复杂问答", group: "flagship", access: "免费额度" },
+        { id: "qwen3.8-2.4t-a95b", name: "Qwen3.8 2.4T A95B", note: "推理模型 · 长上下文分析与多步指令", group: "flagship", access: "免费额度" },
+        { id: "qwen3.7-max", name: "Qwen3.7 Max", note: "推理模型 · 复杂问答与多步规划", group: "flagship" },
+        { id: "qwen3.8-27b", name: "Qwen3.8 27B", note: "指令模型 · 信息提取与结构化输出", access: "免费额度" },
+        { id: "qwen3.7-plus", name: "Qwen3.7 Plus", note: "多模态模型 · 文档问答与图片理解", access: "免费额度", acceptsImages: true },
+        { id: "qwen3.6-plus", name: "Qwen3.6 Plus", note: "多模态模型 · 文档处理与图文问答", acceptsImages: true },
+        { id: "qwen3.6-35b-a3b", name: "Qwen3.6 35B A3B", note: "多模态模型 · 图文分析与结构化输出", acceptsImages: true },
+        { id: "qwen3.5-plus", name: "Qwen3.5 Plus", note: "通用模型 · 文档处理与常用指令" },
+        { id: "qwen3-plus", name: "Qwen3 Plus", note: "通用模型 · 文档处理与常用指令" },
+        { id: "qwen3.8-flash", name: "Qwen3.8 Flash", note: "轻量多模态模型 · 快速问答与图片提取", group: "fast", access: "免费额度", acceptsImages: true },
+        { id: "qwen3.7-flash", name: "Qwen3.7 Flash", note: "轻量模型 · 批量分类与短指令", group: "fast" },
+        { id: "qwen3.6-flash", name: "Qwen3.6 Flash", note: "轻量多模态模型 · 快速图文问答", group: "fast", acceptsImages: true },
+        { id: "qwen3.5-flash", name: "Qwen3.5 Flash", note: "轻量模型 · 批量分类与短指令", group: "fast" },
+        { id: "qwen3-flash", name: "Qwen3 Flash", note: "轻量模型 · 批量分类与短指令", group: "fast" },
+        { id: "qwen-long", name: "Qwen Long", note: "长文本模型 · 多文档问答与摘要", group: "special" }
     ],
     kimi: [
-        { id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro", note: "多步执行 · 拆解任务与连续操作", group: "flagship" },
-        { id: "kimi-k3.1-pro-highspeed", name: "Kimi K3.1 Pro 高速版", note: "高速版本 · 多步指令与连续操作", group: "fast" }
+        { id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro", note: "推理模型 · 长文分析与多步任务", group: "flagship" },
+        { id: "kimi-k3", name: "Kimi K3", note: "推理模型 · 长文推理与工具调用", group: "flagship" },
+        { id: "kimi-k3.1-pro-highspeed", name: "Kimi K3.1 Pro 高速版", note: "推理模型 · 高速处理长文与多步指令", group: "fast" }
     ],
     minimax: [
-        { id: "MiniMax-M3.1-Flash", name: "MiniMax M3.1 Flash", note: "快速响应 · 简短对话与常用操作", group: "fast" }
+        { id: "MiniMax-M4", name: "MiniMax M4", note: "多模态旗舰 · 图文理解与长程编码", group: "flagship", acceptsImages: true },
+        { id: "MiniMax-M3.1-Flash", name: "MiniMax M3.1 Flash", note: "高速多模态模型 · 图文分析与日常问答", group: "fast", acceptsImages: true }
     ],
     openai: [
-        { id: "gpt-6.2-astra", name: "GPT-6.2 Astra", note: "复杂推理 · 分析难题与规划多步任务", group: "flagship" },
-        { id: "gpt-6.2-sol", name: "GPT-6.2 Sol", note: "通用主力 · 编程与多步操作", group: "flagship" },
-        { id: "gpt-6.1-terra", name: "GPT-6.1 Terra", note: "视觉推理 · 看图分析与精细操作", group: "flagship" },
-        { id: "o3", name: "o3", note: "计划于 12 月 11 日停用", group: "reasoning" },
-        { id: "gpt-6-luna", name: "GPT-6 Luna", note: "高效轻量 · 批量提取与短指令" },
-        { id: "gpt-5.6-luna", name: "GPT-5.6 Luna", note: "轻量模型 · 简短问答与简单指令" },
-        { id: "gpt-4.1", name: "GPT-4.1", note: "指令执行 · 按要求改写与处理多步任务" },
-        { id: "gpt-4o", name: "GPT-4o", note: "通用交互 · 日常问答与指令执行" },
-        { id: "gpt-4.1-mini", name: "GPT-4.1 Mini", note: "轻量模型 · 简短问答与简单指令", group: "fast" },
-        { id: "gpt-4o-mini", name: "GPT-4o Mini", note: "轻量模型 · 简短问答与简单指令", group: "fast" }
+        { id: "gpt-6.2-astra", name: "GPT-6.2 Astra", note: "推理模型 · 复杂分析与任务规划", group: "flagship" },
+        { id: "gpt-6.2-sol", name: "GPT-6.2 Sol", note: "通用模型 · 编程与多步指令", group: "flagship" },
+        { id: "gpt-6.1-terra", name: "GPT-6.1 Terra", note: "视觉理解 · 图文分析与版面判断", group: "flagship" },
+        { id: "o3", name: "o3", note: "推理模型 · 数学、代码与复杂分析", group: "reasoning" },
+        { id: "gpt-6-luna", name: "GPT-6 Luna", note: "轻量模型 · 批量提取与短指令" },
+        { id: "gpt-5.6-luna", name: "GPT-5.6 Luna", note: "轻量模型 · 简短问答与基础指令" },
+        { id: "gpt-4.1", name: "GPT-4.1", note: "指令模型 · 按要求改写与代码处理" },
+        { id: "gpt-4o", name: "GPT-4o", note: "多模态模型 · 图片问答与通用对话" },
+        { id: "gpt-4.1-mini", name: "GPT-4.1 Mini", note: "轻量模型 · 信息抽取与短指令", group: "fast" },
+        { id: "gpt-4o-mini", name: "GPT-4o Mini", note: "轻量多模态模型 · 图片问答与文字提取", group: "fast" }
     ],
     gemini: [
-        { id: "gemini-4-neon", name: "Gemini 4 Neon", note: "综合能力 · 复杂分析与任务规划", group: "flagship" },
-        { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen", note: "多步执行 · 拆解任务与连续操作", group: "flagship" },
-        { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", note: "通用对话 · 问答与文字整理", group: "fast", access: "免费额度" },
-        { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash-Lite", note: "通用对话 · 问答与文字整理", group: "fast", access: "免费额度" },
-        { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", note: "旧配置，Google 已安排转至 3.5 Flash-Lite", group: "legacy" },
-        { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", note: "旧配置，Google 已安排转至 3.8 Flash", group: "legacy" }
+        { id: "gemini-4-carbon", name: "Gemini 4 Carbon", note: "多模态推理 · 复杂图文分析与工程任务", group: "flagship", acceptsImages: true },
+        { id: "gemini-4-neon", name: "Gemini 4 Neon", note: "多模态模型 · 图文分析与复杂问答", group: "flagship", acceptsImages: true },
+        { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen", note: "多模态推理 · 多步任务与图文理解", group: "flagship", acceptsImages: true },
+        { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", note: "多模态模型 · 图文理解与长程任务", group: "fast", access: "免费额度", acceptsImages: true },
+        { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash-Lite", note: "轻量多模态模型 · 批量提取与图片问答", group: "fast", access: "免费额度", acceptsImages: true },
+        { id: "gemini-3.1-flash-lite", name: "Gemini 3.1 Flash-Lite", note: "轻量多模态模型 · 快速识图与短文本处理", group: "fast", access: "免费额度", acceptsImages: true },
+        { id: "gemma-4-31b-it", name: "Gemma 4 31B", note: "多模态模型 · 图文问答与分析", access: "免费额度", acceptsImages: true },
+        { id: "gemma-4-26b-a4b-it", name: "Gemma 4 26B A4B", note: "轻量多模态模型 · 图文提取与指令处理", group: "fast", access: "免费额度", acceptsImages: true }
     ],
     groq: [
-        { id: "openai/gpt-oss-120b", name: "GPT OSS 120B", note: "推理模型 · 分析问题与拆解指令", group: "reasoning", access: "免费额度" },
-        { id: "openai/gpt-oss-20b", name: "GPT OSS 20B", note: "通用对话 · 问答与文字整理", group: "reasoning", access: "免费额度" },
-        { id: "qwen/qwen3.8-27b", name: "Qwen3.8 27B", note: "通用指令 · 信息提取与格式转换", access: "免费额度" },
+        { id: "openai/gpt-oss-120b", name: "GPT OSS 120B", note: "推理模型 · 数学、代码与复杂问题", group: "reasoning", access: "免费额度" },
+        { id: "openai/gpt-oss-20b", name: "GPT OSS 20B", note: "推理模型 · 轻量分析与简短代码任务", group: "reasoning", access: "免费额度" },
+        { id: "qwen/qwen3.8-27b", name: "Qwen3.8 27B", note: "多模态模型 · 图文推理与结构化输出", access: "免费额度", acceptsImages: true },
         { id: "meta-models/muse-spark-open", name: "Muse Spark Open", note: "通用模型 · 问答与文字整理" },
-        { id: "minimaxai/minimax-m2.7", name: "MiniMax M2.7", note: "多步执行 · 任务规划与指令处理", group: "reasoning" },
-        { id: "llama-3.3-70b-versatile", name: "Llama 3.3 70B", note: "通用指令 · 信息提取与格式转换" },
-        { id: "llama-3.1-8b-instant", name: "Llama 3.1 8B", note: "轻量模型 · 简短问答与文字整理", group: "fast" }
+        { id: "minimaxai/minimax-m2.7", name: "MiniMax M2.7", note: "推理模型 · 复杂指令与多步任务", group: "reasoning" }
     ],
     nvidia: [
-        { id: "nvidia/nemotron-3-ultra-550b-a55b", name: "Nemotron 3 Ultra 550B", note: "综合能力 · 复杂分析与任务规划", acceptsImages: false, group: "flagship" },
-        { id: "mistralai/mistral-large-4-1t-a52b", name: "Mistral Large 4", note: "综合能力 · 复杂分析与任务规划", group: "flagship" },
-        { id: "moonshotai/kimi-k3.1-pro", name: "Kimi K3.1 Pro", note: "多步执行 · 拆解任务与连续操作", group: "flagship" },
-        { id: "deepseek-ai/deepseek-v4-pro", name: "DeepSeek V4 Pro", note: "复杂推理 · 分析问题与拆解指令", acceptsImages: false, group: "flagship" },
-        { id: "nvidia/nemotron-3.5-super-vl-120b-a12b", name: "Nemotron 3.5 Super VL 120B", note: "多步执行 · 拆解任务与连续操作", acceptsImages: true, group: "flagship" },
-        { id: "moonshotai/kimi-k3", name: "Kimi K3", note: "多步执行 · 拆解任务与连续操作", group: "flagship" },
-        { id: "nvidia/nemotron-3-super-120b-a12b", name: "Nemotron 3 Super 120B", note: "综合能力 · 复杂分析与任务规划", acceptsImages: false, group: "flagship" },
-        { id: "stepfun-ai/step-5-preview", name: "Step 5 Preview", note: "多步执行 · 拆解任务与连续操作", acceptsImages: true, group: "flagship" },
-        { id: "openai/gpt-oss-120b", name: "GPT OSS 120B", note: "推理模型 · 分析问题与拆解指令", acceptsImages: false, group: "reasoning" },
-        { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", name: "Nemotron 3 Nano Omni 30B", note: "多步执行 · 拆解任务与连续操作", group: "reasoning" },
+        { id: "nvidia/nemotron-3-ultra-550b-a55b", name: "Nemotron 3 Ultra 550B", note: "通用模型 · 复杂问答与写作", acceptsImages: false, group: "flagship" },
+        { id: "mistralai/mistral-large-4-1t-a52b", name: "Mistral Large 4", note: "通用模型 · 复杂问答与写作", group: "flagship" },
+        { id: "moonshotai/kimi-k3.1-pro", name: "Kimi K3.1 Pro", note: "推理模型 · 长文分析与多步任务", group: "flagship" },
+        { id: "deepseek-ai/deepseek-v4-pro", name: "DeepSeek V4 Pro", note: "推理模型 · 复杂分析与任务规划", acceptsImages: false, group: "flagship" },
+        { id: "nvidia/nemotron-3.5-super-vl-120b-a12b", name: "Nemotron 3.5 Super VL 120B", note: "多模态模型 · 图文理解与视觉问答", acceptsImages: true, group: "flagship" },
+        { id: "moonshotai/kimi-k3", name: "Kimi K3", note: "推理模型 · 长文分析与多步任务", group: "flagship" },
+        { id: "nvidia/nemotron-3-super-120b-a12b", name: "Nemotron 3 Super 120B", note: "通用模型 · 复杂问答与写作", acceptsImages: false, group: "flagship" },
+        { id: "stepfun-ai/step-5-preview", name: "Step 5 Preview", note: "视觉理解 · 图文分析与版面判断", acceptsImages: true, group: "flagship" },
+        { id: "openai/gpt-oss-120b", name: "GPT OSS 120B", note: "推理模型 · 数学、代码与复杂问题", acceptsImages: false, group: "reasoning" },
+        { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", name: "Nemotron 3 Nano Omni 30B", note: "推理模型 · 复杂指令与多步任务", group: "reasoning" },
         { id: "qwen/qwen3-next-80b-a3b-thinking", name: "Qwen3 Next 80B Thinking", note: "推理模型 · 分析问题与拆解指令", acceptsImages: false, group: "reasoning" },
-        { id: "moonshotai/kimi-k2-thinking", name: "Kimi K2 Thinking", note: "推理模型 · 分析问题与拆解指令", acceptsImages: false, group: "reasoning" },
+        { id: "moonshotai/kimi-k2-thinking", name: "Kimi K2 Thinking", note: "推理模型 · 长文分析与多步任务", acceptsImages: false, group: "reasoning" },
         { id: "qwen/qwq-32b", name: "QwQ 32B", note: "推理模型 · 分析问题与拆解指令", acceptsImages: false, group: "reasoning" },
-        { id: "openai/gpt-oss-20b", name: "GPT OSS 20B", note: "轻量推理 · 简单分析与指令执行", acceptsImages: false, group: "reasoning" },
+        { id: "openai/gpt-oss-20b", name: "GPT OSS 20B", note: "推理模型 · 轻量分析与简短代码任务", acceptsImages: false, group: "reasoning" },
         { id: "microsoft/phi-4-mini-flash-reasoning", name: "Phi-4 Mini Flash Reasoning", note: "推理模型 · 分析问题与拆解指令", acceptsImages: false, group: "reasoning" },
-        { id: "nvidia/nemotron-3.5-lightning-30b-a3b", name: "Nemotron 3.5 Lightning 30B", note: "多步执行 · 拆解任务与连续操作", acceptsImages: false },
-        { id: "meta/llama-3.3-70b-instruct", name: "Llama 3.3 70B", note: "通用指令 · 信息提取与格式转换", acceptsImages: false },
-        { id: "meta/llama-3.1-70b-instruct", name: "Llama 3.1 70B", note: "通用指令 · 信息提取与格式转换", acceptsImages: false },
-        { id: "google/gemma-3-4b-it", name: "Gemma 3 4B", note: "轻量模型 · 简短问答与简单指令", acceptsImages: true },
-        { id: "google/gemma-3-12b-it", name: "Gemma 3 12B", note: "通用指令 · 信息提取与格式转换", acceptsImages: true },
-        { id: "minimaxai/minimax-m2.7", name: "MiniMax M2.7", note: "快速响应 · 简短对话与常用操作", acceptsImages: false },
-        { id: "mistralai/mistral-nemotron", name: "Mistral Nemotron", note: "快速响应 · 简短对话与常用操作", acceptsImages: false },
-        { id: "moonshotai/kimi-k2-instruct", name: "Kimi K2 Instruct", note: "通用指令 · 信息提取与格式转换", acceptsImages: false },
-        { id: "qwen/qwen3.5-122b-a10b", name: "Qwen3.5 122B", note: "多步执行 · 拆解任务与连续操作" },
-        { id: "nvidia/nemotron-3-nano-30b-a3b", name: "Nemotron 3 Nano 30B", note: "轻量推理 · 简单分析与指令执行", acceptsImages: false },
-        { id: "nvidia/nemotron-nano-12b-v2-vl", name: "Nemotron Nano 12B V2 VL", note: "通用指令 · 信息提取与格式转换", acceptsImages: true },
-        { id: "thinkingmachines/inkling-2-small", name: "Inkling 2 Small", note: "多步执行 · 拆解任务与连续操作" },
-        { id: "nvidia/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", note: "快速响应 · 简短对话与常用操作", acceptsImages: true, group: "fast" },
-        { id: "stepfun-ai/step-3.7-flash", name: "Step 3.7 Flash", note: "快速响应 · 简短对话与常用操作", acceptsImages: true, group: "fast" },
-        { id: "minimaxai/minimax-m3.1-flash", name: "MiniMax M3.1 Flash", note: "快速响应 · 简短对话与常用操作", acceptsImages: true, group: "fast" },
-        { id: "deepseek-ai/deepseek-v4-flash-0731", name: "DeepSeek V4 Flash 0731", note: "长文本处理 · 信息归纳与多步指令", acceptsImages: false, group: "fast" },
-        { id: "deepseek-ai/deepseek-v4-flash", name: "DeepSeek V4 Flash", note: "通用对话 · 问答与文字整理", acceptsImages: false, group: "fast" },
+        { id: "nvidia/nemotron-3.5-lightning-30b-a3b", name: "Nemotron 3.5 Lightning 30B", note: "推理模型 · 复杂指令与多步任务", acceptsImages: false },
+        { id: "meta/llama-3.3-70b-instruct", name: "Llama 3.3 70B", note: "指令模型 · 多语言问答与结构化提取", acceptsImages: false },
+        { id: "meta/llama-3.1-70b-instruct", name: "Llama 3.1 70B", note: "指令模型 · 多语言问答与结构化提取", acceptsImages: false },
+        { id: "google/gemma-3-4b-it", name: "Gemma 3 4B", note: "视觉理解 · 图片问答与文字识别", acceptsImages: true },
+        { id: "google/gemma-3-12b-it", name: "Gemma 3 12B", note: "视觉理解 · 图片问答与文字识别", acceptsImages: true },
+        { id: "minimaxai/minimax-m2.7", name: "MiniMax M2.7", note: "轻量模型 · 快速问答与短指令", acceptsImages: false },
+        { id: "mistralai/mistral-nemotron", name: "Mistral Nemotron", note: "轻量模型 · 快速问答与短指令", acceptsImages: false },
+        { id: "moonshotai/kimi-k2-instruct", name: "Kimi K2 Instruct", note: "指令模型 · 信息提取与格式转换", acceptsImages: false },
+        { id: "qwen/qwen3.5-122b-a10b", name: "Qwen3.5 122B", note: "推理模型 · 复杂指令与多步任务" },
+        { id: "nvidia/nemotron-3-nano-30b-a3b", name: "Nemotron 3 Nano 30B", note: "推理模型 · 轻量分析与工具调用", acceptsImages: false },
+        { id: "nvidia/nemotron-nano-12b-v2-vl", name: "Nemotron Nano 12B V2 VL", note: "视觉理解 · 图片问答与文字识别", acceptsImages: true },
+        { id: "thinkingmachines/inkling-2-small", name: "Inkling 2 Small", note: "推理模型 · 复杂指令与多步任务" },
+        { id: "nvidia/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", note: "视觉理解 · 图文分析与版面判断", acceptsImages: true, group: "fast" },
+        { id: "stepfun-ai/step-3.7-flash", name: "Step 3.7 Flash", note: "视觉理解 · 图文分析与版面判断", acceptsImages: true, group: "fast" },
+        { id: "minimaxai/minimax-m3.1-flash", name: "MiniMax M3.1 Flash", note: "视觉理解 · 图文分析与版面判断", acceptsImages: true, group: "fast" },
+        { id: "deepseek-ai/deepseek-v4-flash-0731", name: "DeepSeek V4 Flash 0731", note: "长文本模型 · 阅读长材料与提炼要点", acceptsImages: false, group: "fast" },
+        { id: "deepseek-ai/deepseek-v4-flash", name: "DeepSeek V4 Flash", note: "通用模型 · 日常对话与内容整理", acceptsImages: false, group: "fast" },
         { id: "stepfun-ai/step-3.5-flash", name: "Step 3.5 Flash", note: "推理模型 · 分析问题与拆解指令", acceptsImages: false, group: "fast" },
-        { id: "nvidia/nemotron-3.5-bolt-e4b", name: "Nemotron 3.5 Bolt E4B", note: "轻量模型 · 简短问答与简单指令", acceptsImages: false, group: "fast" },
-        { id: "meta/llama-3.1-8b-instruct", name: "Llama 3.1 8B", note: "轻量模型 · 简短问答与简单指令", acceptsImages: false, group: "fast" },
-        { id: "meta/llama-3.2-1b-instruct", name: "Llama 3.2 1B", note: "轻量模型 · 简短问答与简单指令", acceptsImages: false, group: "fast" },
-        { id: "meta/llama-3.2-3b-instruct", name: "Llama 3.2 3B", note: "轻量模型 · 简短问答与简单指令", acceptsImages: false, group: "fast" },
-        { id: "z-ai/glm-5.3-flash", name: "GLM-5.3 Flash", note: "通用对话 · 问答与文字整理", group: "fast" },
-        { id: "qwen/qwen3-next-80b-a3b-instruct", name: "Qwen3 Next 80B Instruct", note: "通用指令 · 信息提取与格式转换", acceptsImages: false, group: "fast" },
-        { id: "microsoft/phi-4-mini-instruct", name: "Phi-4 Mini Instruct", note: "轻量模型 · 简短问答与简单指令", acceptsImages: false, group: "fast" },
-        { id: "poolside/laguna-xs-2.1", name: "Laguna XS 2.1", note: "代码模型 · 编写与修改代码", group: "special" }
+        { id: "nvidia/nemotron-3.5-bolt-e4b", name: "Nemotron 3.5 Bolt E4B", note: "轻量模型 · 简短问答与基础指令", acceptsImages: false, group: "fast" },
+        { id: "meta/llama-3.1-8b-instruct", name: "Llama 3.1 8B", note: "轻量模型 · 文本分类与简短对话", acceptsImages: false, group: "fast" },
+        { id: "meta/llama-3.2-1b-instruct", name: "Llama 3.2 1B", note: "轻量模型 · 文本分类与简短对话", acceptsImages: false, group: "fast" },
+        { id: "meta/llama-3.2-3b-instruct", name: "Llama 3.2 3B", note: "轻量模型 · 文本分类与简短对话", acceptsImages: false, group: "fast" },
+        { id: "z-ai/glm-5.3-flash", name: "GLM-5.3 Flash", note: "通用模型 · 日常对话与内容整理", group: "fast" },
+        { id: "qwen/qwen3-next-80b-a3b-instruct", name: "Qwen3 Next 80B Instruct", note: "指令模型 · 信息提取与格式转换", acceptsImages: false, group: "fast" },
+        { id: "microsoft/phi-4-mini-instruct", name: "Phi-4 Mini Instruct", note: "轻量模型 · 简短问答与基础指令", acceptsImages: false, group: "fast" },
+        { id: "poolside/laguna-xs-2.1", name: "Laguna XS 2.1", note: "代码模型 · 编写、理解与修改代码", group: "special" }
     ],
     workers: [
-        { id: "@cf/zai-org/glm-5.3", name: "GLM-5.3", note: "综合能力 · 复杂分析与任务规划", group: "flagship" },
-        { id: "@cf/deepseek-ai/deepseek-v4-pro-0813", name: "DeepSeek V4 Pro 0813", note: "综合能力 · 复杂分析与任务规划", acceptsImages: false, group: "flagship" },
-        { id: "@cf/zai-org/glm-5.2", name: "GLM-5.2", note: "综合能力 · 复杂分析与任务规划", acceptsImages: false, group: "flagship" },
-        { id: "@cf/moonshotai/kimi-k2.6", name: "Kimi K2.6", note: "多步执行 · 拆解任务与连续操作", group: "reasoning" },
-        { id: "@cf/moonshotai/kimi-k2.5", name: "Kimi K2.5", note: "多步执行 · 拆解任务与连续操作", acceptsImages: true, group: "reasoning", access: "免费额度" },
-        { id: "@cf/openai/gpt-oss-120b", name: "GPT OSS 120B", note: "推理模型 · 分析问题与拆解指令", acceptsImages: false, group: "reasoning", access: "免费额度" },
-        { id: "@cf/openai/gpt-oss-20b", name: "GPT OSS 20B", note: "轻量推理 · 简单分析与指令执行", acceptsImages: false, group: "reasoning", access: "免费额度" },
-        { id: "@cf/zai-org/glm-4.7-flash", name: "GLM-4.7 Flash", note: "通用对话 · 问答与文字整理", acceptsImages: false, group: "reasoning", access: "免费额度" },
-        { id: "@cf/google/gemma-4-26b-a4b-it", name: "Gemma 4 26B", note: "通用指令 · 信息提取与格式转换", acceptsImages: true, access: "免费额度" },
-        { id: "@cf/meta/llama-4-scout-17b-16e-instruct", name: "Llama 4 Scout", note: "多步执行 · 拆解任务与连续操作", acceptsImages: true, access: "免费额度" },
-        { id: "@cf/qwen/qwen3.8-27b", name: "Qwen3.8 27B", note: "通用指令 · 信息提取与格式转换", access: "免费额度" },
-        { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", name: "Llama 3.3 70B FP8", note: "通用指令 · 信息提取与格式转换", acceptsImages: false, access: "免费额度" },
-        { id: "@cf/deepseek-ai/deepseek-v4.1-flash-1017", name: "DeepSeek V4.1 Flash 1017", note: "快速响应 · 简短对话与常用操作", group: "fast" },
-        { id: "@cf/deepseek-ai/deepseek-v4-flash-0731", name: "DeepSeek V4 Flash 0731", note: "长文本处理 · 信息归纳与多步指令", acceptsImages: false, group: "fast" },
-        { id: "@cf/zai-org/glm-5.3-flash", name: "GLM-5.3 Flash", note: "通用对话 · 问答与文字整理", group: "fast" },
-        { id: "@cf/meta/llama-3.1-8b-instruct", name: "Llama 3.1 8B", note: "轻量模型 · 简短问答与简单指令", acceptsImages: false, group: "fast", access: "免费额度" },
-        { id: "@cf/meta/llama-3.2-3b-instruct", name: "Llama 3.2 3B", note: "轻量模型 · 简短问答与简单指令", acceptsImages: false, group: "fast", access: "免费额度" },
-        { id: "@cf/meta/llama-3.2-1b-instruct", name: "Llama 3.2 1B", note: "轻量模型 · 简短问答与简单指令", acceptsImages: false, group: "fast", access: "免费额度" },
-        { id: "@cf/moonshotai/kimi-k2.7-code", name: "Kimi K2.7 Code", note: "代码模型 · 编写与修改代码", group: "special" }
+        { id: "@cf/zai-org/glm-5.3", name: "GLM-5.3", note: "通用模型 · 复杂问答与写作", group: "flagship" },
+        { id: "@cf/deepseek-ai/deepseek-v4-pro-0813", name: "DeepSeek V4 Pro 0813", note: "通用模型 · 复杂问答与写作", acceptsImages: false, group: "flagship" },
+        { id: "@cf/zai-org/glm-5.2", name: "GLM-5.2", note: "通用模型 · 复杂问答与写作", acceptsImages: false, group: "flagship" },
+        { id: "@cf/openai/gpt-oss-120b", name: "GPT OSS 120B", note: "推理模型 · 数学、代码与复杂问题", acceptsImages: false, group: "reasoning", access: "免费额度" },
+        { id: "@cf/openai/gpt-oss-20b", name: "GPT OSS 20B", note: "推理模型 · 轻量分析与简短代码任务", acceptsImages: false, group: "reasoning", access: "免费额度" },
+        { id: "@cf/zai-org/glm-4.7-flash", name: "GLM-4.7 Flash", note: "通用模型 · 日常对话与内容整理", acceptsImages: false, group: "reasoning", access: "免费额度" },
+        { id: "@cf/google/gemma-4-26b-a4b-it", name: "Gemma 4 26B", note: "多模态模型 · 图文理解与视觉问答", acceptsImages: true, access: "免费额度" },
+        { id: "@cf/meta/llama-4-scout-17b-16e-instruct", name: "Llama 4 Scout", note: "多模态模型 · 图文理解与视觉问答", acceptsImages: true, access: "免费额度" },
+        { id: "@cf/qwen/qwen3.8-27b", name: "Qwen3.8 27B", note: "指令模型 · 信息提取与格式转换", access: "免费额度" },
+        { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", name: "Llama 3.3 70B FP8", note: "指令模型 · 多语言问答与结构化提取", acceptsImages: false, access: "免费额度" },
+        { id: "@cf/deepseek-ai/deepseek-v4.1-flash-1017", name: "DeepSeek V4.1 Flash 1017", note: "多模态模型 · 快速图文分析与代码问答", group: "fast", acceptsImages: true },
+        { id: "@cf/meta/llama-3.1-8b-instruct-fast", name: "Llama 3.1 8B Fast", note: "轻量模型 · 快速问答与文本分类", acceptsImages: false, group: "fast", access: "免费额度" }
     ],
     cerebras: [
-        { id: "gpt-oss-120b", name: "GPT OSS 120B", note: "推理模型 · 分析问题与拆解指令", acceptsImages: false, group: "reasoning", access: "免费额度" },
-        { id: "qwen-3.8-27b", name: "Qwen 3.8 27B", note: "通用指令 · 信息提取与格式转换", access: "免费额度" }
+        { id: "gpt-oss-120b", name: "GPT OSS 120B", note: "推理模型 · 数学、代码与复杂问题", acceptsImages: false, group: "reasoning", access: "免费额度" },
+        { id: "qwen-3.8-27b", name: "Qwen 3.8 27B", note: "视觉理解 · 图文问答与结构化提取", access: "免费额度", acceptsImages: true }
     ],
     mistral: [
-        { id: "mistral-large-4-0", name: "Mistral Large 4", note: "综合能力 · 复杂分析与任务规划", acceptsImages: true, group: "flagship" },
-        { id: "mistral-large-latest", name: "Mistral Large", note: "综合能力 · 复杂分析与任务规划", group: "flagship" },
-        { id: "zai-glm-5-4", name: "GLM-5.4", note: "多步执行 · 拆解任务与连续操作", acceptsImages: true, group: "flagship" },
-        { id: "mistral-small-latest", name: "Mistral Small", note: "通用对话 · 问答与文字整理" },
-        { id: "deepseek-v4-1-flash-1017", name: "DeepSeek V4.1 Flash 1017", note: "快速响应 · 简短对话与常用操作", acceptsImages: true, group: "fast" },
-        { id: "ministral-14b-latest", name: "Ministral 14B", note: "通用指令 · 信息提取与格式转换", group: "fast" },
-        { id: "ministral-8b-latest", name: "Ministral 8B", note: "通用指令 · 信息提取与格式转换", group: "fast" },
-        { id: "ministral-3b-latest", name: "Ministral 3B", note: "轻量模型 · 简短问答与简单指令", group: "fast" },
-        { id: "mistral-medium-latest", name: "Mistral Medium 3.5", note: "旧版，已进入停用周期", group: "legacy" }
+        { id: "mistral-large-4-0", name: "Mistral Large 4", note: "视觉理解 · 图文分析与版面判断", acceptsImages: true, group: "flagship" },
+        { id: "zai-glm-5-4", name: "GLM-5.4", note: "视觉理解 · 图文分析与版面判断", acceptsImages: true, group: "flagship" },
+        { id: "zai-glm-5-3", name: "GLM-5.3", note: "推理模型 · 长程任务与工具调用", group: "reasoning", acceptsImages: false },
+        { id: "zai-glm-5-3-flash", name: "GLM-5.3 Flash", note: "多模态模型 · 图文理解与日常问答", group: "fast", acceptsImages: true },
+        { id: "mistral-small-latest", name: "Mistral Small 4", note: "多模态模型 · 日常问答与图文理解", acceptsImages: true },
+        { id: "deepseek-v4-1-flash-1017", name: "DeepSeek V4.1 Flash 1017", note: "视觉理解 · 图文分析与版面判断", acceptsImages: true, group: "fast" },
+        { id: "ministral-14b-latest", name: "Ministral 14B", note: "指令模型 · 信息提取与格式转换", group: "fast" },
+        { id: "ministral-8b-latest", name: "Ministral 8B", note: "指令模型 · 信息提取与格式转换", group: "fast" },
+        { id: "ministral-3b-latest", name: "Ministral 3B", note: "轻量模型 · 简短问答与基础指令", group: "fast" },
+        { id: "mistral-medium-latest", name: "Mistral Medium 3.5", note: "通用模型 · 复杂问答与文档分析", group: "legacy" }
     ],
     openrouter: [
-        { id: "anthropic/claude-opus-5.5", name: "Claude Opus 5.5", note: "综合能力 · 复杂分析与任务规划", group: "flagship" },
-        { id: "google/gemini-4-neon", name: "Gemini 4 Neon", note: "综合能力 · 复杂分析与任务规划", group: "flagship" },
-        { id: "moonshotai/kimi-k3.1-pro", name: "Kimi K3.1 Pro", note: "多步执行 · 拆解任务与连续操作", group: "flagship" },
-        { id: "anthropic/claude-sonnet-4.6", name: "Claude Sonnet 4.6", note: "多步执行 · 拆解任务与连续操作", group: "flagship" },
-        { id: "openai/gpt-6-luna", name: "GPT-6 Luna", note: "高效轻量 · 批量提取与短指令" },
-        { id: "deepseek/deepseek-v4.1-flash-1017", name: "DeepSeek V4.1 Flash 1017", note: "快速响应 · 简短对话与常用操作", group: "fast" },
-        { id: "z-ai/glm-5.3-flash", name: "GLM-5.3 Flash", note: "通用对话 · 问答与文字整理", group: "fast" },
-        { id: "minimax/minimax-m3.1-flash", name: "MiniMax M3.1 Flash", note: "通用对话 · 问答与文字整理", group: "fast" },
-        { id: "nvidia/nemotron-3-ultra-550b-a55b:free", name: "Nemotron 3 Ultra", note: "复杂推理 · 分析与多步任务", group: "flagship", access: "免费", acceptsImages: false },
-        { id: "baidu/ernie-5.5-flash-preview:free", name: "文心 5.5 Flash", note: "多步执行 · 指令处理与代码问答", group: "reasoning", access: "免费" },
-        { id: "nvidia/nemotron-3.5-super-vl:free", name: "Nemotron 3.5 Super VL", note: "视觉推理 · 看图分析与多步任务", group: "reasoning", access: "免费", acceptsImages: true },
-        { id: "openrouter/free", name: "OpenRouter 免费路由", note: "自动选用当前可用的免费模型", group: "special", access: "免费" }
+        { id: "anthropic/claude-fable-5.2", name: "Claude Fable 5.2", note: "多模态推理 · 长程分析与复杂任务", group: "flagship", acceptsImages: true },
+        { id: "anthropic/claude-opus-5.5", name: "Claude Opus 5.5", note: "多模态推理 · 长程分析与复杂任务", group: "flagship", acceptsImages: true },
+        { id: "anthropic/claude-sonnet-5.5", name: "Claude Sonnet 5.5", note: "多模态模型 · 写作、编程与图文问答", group: "flagship", acceptsImages: true },
+        { id: "openai/gpt-6.2-astra", name: "GPT-6.2 Astra", note: "多模态推理 · 图文分析与任务规划", group: "flagship", acceptsImages: true },
+        { id: "openai/gpt-6.2-sol", name: "GPT-6.2 Sol", note: "多模态模型 · 编程与多步指令", group: "flagship", acceptsImages: true },
+        { id: "google/gemini-4-carbon", name: "Gemini 4 Carbon", note: "多模态推理 · 复杂图文分析与工程任务", group: "flagship", acceptsImages: true },
+        { id: "z-ai/glm-5.4", name: "GLM-5.4", note: "多模态旗舰 · 图文推理与复杂任务", group: "flagship", acceptsImages: true },
+        { id: "google/gemini-4-neon", name: "Gemini 4 Neon", note: "通用模型 · 复杂问答与写作", group: "flagship" },
+        { id: "moonshotai/kimi-k3.1-pro", name: "Kimi K3.1 Pro", note: "推理模型 · 长文分析与多步任务", group: "flagship" },
+        { id: "anthropic/claude-sonnet-4.6", name: "Claude Sonnet 4.6", note: "通用模型 · 写作、编程与指令执行", group: "flagship" },
+        { id: "openai/gpt-6-luna", name: "GPT-6 Luna", note: "轻量模型 · 批量提取与短指令" },
+        { id: "deepseek/deepseek-v4.1-flash-1017", name: "DeepSeek V4.1 Flash 1017", note: "轻量模型 · 快速问答与短指令", group: "fast" },
+        { id: "z-ai/glm-5.3-flash", name: "GLM-5.3 Flash", note: "多模态模型 · 图文理解与日常问答", group: "fast", acceptsImages: true },
+        { id: "minimax/minimax-m3.1-flash", name: "MiniMax M3.1 Flash", note: "通用模型 · 日常对话与内容整理", group: "fast" },
+        { id: "anthropic/claude-haiku-5.5", name: "Claude Haiku 5.5", note: "轻量多模态模型 · 快速摘要与图文提取", group: "fast", acceptsImages: true },
+        { id: "z-ai/glm-5.3-flashx", name: "GLM-5.3 FlashX", note: "高速多模态模型 · 快速图文分析", group: "fast", acceptsImages: true },
+        { id: "z-ai/glm-5.3-flashx-legal", name: "GLM-5.3 FlashX Legal", note: "法律专用模型 · 合同与法律材料分析", group: "special", acceptsImages: true },
+        { id: "nvidia/nemotron-3-ultra-550b-a55b:free", name: "Nemotron 3 Ultra", note: "推理模型 · 复杂分析与任务规划", group: "flagship", access: "免费", acceptsImages: false },
+        { id: "baidu/ernie-5.5-flash-preview:free", name: "文心 5.5 Flash", note: "推理模型 · 复杂指令与多步任务", group: "reasoning", access: "免费" },
+        { id: "nvidia/nemotron-3.5-super-vl:free", name: "Nemotron 3.5 Super VL", note: "多模态模型 · 图文理解与视觉问答", group: "reasoning", access: "免费", acceptsImages: true },
+        { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", name: "Nemotron 3 Nano Omni", note: "多模态模型 · 分析图像、音频与视频", group: "reasoning", access: "免费", acceptsImages: true },
+        { id: "nvidia/nemotron-3.5-lightning:free", name: "Nemotron 3.5 Lightning", note: "推理模型 · 快速拆解任务与工具调用", group: "fast", access: "免费", acceptsImages: false },
+        { id: "google/gemma-4-31b-it:free", name: "Gemma 4 31B", note: "多模态模型 · 图文分析与复杂问答", access: "免费", acceptsImages: true },
+        { id: "google/gemma-4-26b-a4b-it:free", name: "Gemma 4 26B A4B", note: "轻量多模态模型 · 图文提取与指令处理", group: "fast", access: "免费", acceptsImages: true },
+        { id: "particle-ai/particle-1:free", name: "Particle-1", note: "代码模型 · 看图分析与软件工程任务", group: "special", access: "免费", acceptsImages: true },
+        { id: "recursive/flint-v1.1:free", name: "Flint 1.1", note: "代码模型 · 多轮编程与工具调用", group: "special", access: "免费", acceptsImages: false },
+        { id: "liquid/lfm-3-1.7b:free", name: "Liquid LFM3 1.7B", note: "轻量模型 · 结构化输出与简单工具调用", group: "fast", access: "免费", acceptsImages: false },
+        { id: "openrouter/free", name: "OpenRouter 免费路由", note: "免费路由 · 自动选择可用模型", group: "special", access: "免费" }
     ]
 };
 var apiConfigNeedsBinding = false;
@@ -11883,7 +12011,7 @@ async function requestChat(config, messages, maxTokens, timeout, connectionCheck
         } catch (e) {
             if (controller.signal.aborted) throw e;
             if (response.ok && !(e instanceof SyntaxError)) throw e;
-            const error = new Error(response.ok ? '平台回了我看不懂的内容。可以再试一次。' : _httpErrMsg(response.status, vendor));
+            const error = new Error(response.ok ? '平台返回的回复格式有误，请重试。' : _httpErrMsg(response.status, vendor));
             error.status = response.status;
             throw error;
         }
@@ -12253,6 +12381,7 @@ function describeChatError(e, config, timeout) {
     if (navigator.onLine === false) return '当前设备未联网，请恢复网络后重试。';
     if (e instanceof TypeError) {
         var vendor = VendorRegistry.byUrl(config.url);
+        if (vendor?.key === 'glm') return verificationGuidance(e, false, vendor)[0] + '。';
         return vendor
             ? '暂时无法连接' + vendor.name + '，请检查网络或换个平台重试。'
             : '站点聊天服务暂时不可用，请稍后重试。';
@@ -12267,7 +12396,7 @@ const workspaceToolNotes = `
 - {"op":"readHistory","count":2} 按需找近期对话；可选 query 搜关键词，offset 继续往前查，count 最多 8。要读取某条的完整内容，可用 {"op":"readHistory","turn":3,"role":"user","start":0} 分段读取；role 可用 user 或 assistant。
 - {"op":"readEdits"} 查询当前模板的历史改动，返回用于撤销的 turn 编号。可用 query、count、offset 缩小范围。
 - {"op":"readWorkspace"} 读取当前字号、样式、坐标、导出设置与可用字体等数值。
-- {"op":"findLines"} 查候选横线。可选 topPct、bottomPct、limit（最多 12）。用 number 调用 align。currentText 是本次操作对象的文字坐标，可用来判断附近的线；lastAligned 是上次自动选线的编号。要试上一条或下一条，按 lineY 比较相对高度。
+- {"op":"findLines"} 按姓名栏可能性排列候选横线。suggestedNameLine 是首选编号，为空表示候选接近或像装饰线。可选 topPct、bottomPct、limit（最多 12）。用 number 调用 align；想看其他线可按 lineY 比较相对高度。
 - {"op":"preview","target":2} 读取指定奖状的预览图。target 可指定页码或精确名称。省略 target 或传 current 时，使用本次请求的当前奖状；工具翻页后使用工具选中的奖状。结果包含预览和原图的尺寸。
 - {"op":"readNames","start":1,"count":60} 读取名单。start 从 1 开始，单次最多 100 条。
 - {"op":"text","scope":"shared","values":{"fontSize":27}} 改文字。scope 可用 shared（保留单张设置）、all（全部）、current、页码或精确姓名。values 支持 family、fontIndex（字体列表序号，从 1 开始）、fontSize、color、bold、italic、x、y、dx、dy、xPct、yPct。
@@ -12276,7 +12405,7 @@ const workspaceToolNotes = `
 - {"op":"select","target":2} 翻页，{"op":"single","enabled":true} 开关单独调整，{"op":"reset","target":2,"fields":["x","y"]} 清除单张覆盖，省略 fields 恢复该张所有统一设置。
 - {"op":"names","mode":"append","names":["姓名"]} 改名单。mode 支持 append、replace、remove。
 - {"op":"output","format":"jpeg","quality":0.95} 设置导出格式或画质，{"op":"theme","color":"base","mode":"dark"} 切换主题。颜色可用 base、pink、green、yellow、purple。
-- {"op":"generate"} 生成当前奖状，{"op":"download"} 下载与当前设置匹配的生成结果。
+- {"op":"generate"} 按当前模板、名单和设置批量生成奖状，{"op":"download"} 发起与当前设置匹配的批次下载。
 - {"op":"undo","turn":3,"target":2,"fields":["x"]} 从记录恢复实际旧值。turn 对应历史操作编号，省略时使用当前任务已有改动或最近一次可撤销的历史操作。省略 target 和 fields 表示整次调整。
 `.trim().split('\n');
 
@@ -12493,7 +12622,8 @@ async function performWorkspaceRequest(config, text, body, turn, onOperate) {
         const workspaceState = { template: Boolean(info?.template), count, current: count ? context.baseline.index + 1 : null,
             singleEditOn: info?.singleEditOn, busy: !info, previewImages: vision };
         const asksAboutVision = /能(?:不)?能看(?:图|图片)|能看(?:图|图片)吗|会看图吗|支持(?:看图|图片)/.test(text);
-        const lineHint = /横线|姓名栏|名字栏|贴线/.test(text) ? '找姓名线先用 findLines，再用 align。' : '';
+        const lineHint = /横线|姓名栏|名字栏|贴线/.test(text)
+            ? '找姓名线可用 findLines。用户未指定时优先参考 suggestedNameLine；没有推荐时可看预览或确认目标，再用 align。' : '';
         const textHint = /字号|字体/.test(text) ? '改文字设置无需先生成奖状。' : '';
         const prompt = [
             assistantNamePrompt,
@@ -12679,7 +12809,7 @@ async function performWorkspaceRequest(config, text, body, turn, onOperate) {
                         committedWrite ||= downloaded;
                         warning ||= !downloaded;
                         const status = !downloaded ? '下载未完成，请检查当前状态' : download.total
-                            ? '已发起下载 ' + download.total + ' 个' + (download.partial ? '已完成的' : '') + ' ZIP 分包'
+                            ? '已发起 ' + download.initiated + ' 个' + (download.partial ? '可用' : '') + ' ZIP 分包的下载'
                             : '已发起下载';
                         results.push(status);
                         outcomes.push(status);
@@ -12899,6 +13029,7 @@ function _httpErrMsg(status, vendor) {
         ? '所选模型不可用，请切换模型。'
         : '站点聊天接口不可用，请联系站点管理员。';
     if (status === 429) return '平台暂时限制请求，请稍后重试。';
+    if (status === 504) return '模型响应超时，请稍后重试。';
     if (status >= 500) return '服务暂时不可用，请稍后重试。';
     return '请求未能处理（' + status + '），请稍后重试。';
 }
@@ -12915,7 +13046,8 @@ function syncApiDraft() {
     Dropdown.setLabel('apiRouteWrap', pickedRoute);
     showDraftVendor(vendor ? vendor.key : '');
     syncApiRoute();
-    setSetupMessage(recoveryConfig ? '上次保存的模型不在当前列表中，请重新选择' : '');
+    setSetupMessage(recoveryConfig ? (isRetiredProviderModel(recoveryConfig.model, vendor)
+        ? '上次保存的模型已下架，请重新选择' : '上次保存的模型不可用，请重新选择') : '');
 }
 
 window.kkdw_pickVendor = function (vendor) {
@@ -12929,9 +13061,9 @@ window.kkdw_pickVendor = function (vendor) {
 
 window.selOptUI = function (el) { Dropdown.select(el); };
 
-function modelsFor(vendor) {
-    var models = modelCatalog[vendor] || [];
-    return models.filter(function (model) { return !retiredModels.has(model.id.toLowerCase()); });
+function modelsFor(vendorKey) {
+    const vendor = VendorRegistry.byKey(vendorKey);
+    return (modelCatalog[vendorKey] || []).filter(model => validProviderModelId(model.id, vendor));
 }
 
 const modelAccessOrder = ['', '免费额度', '免费'];
@@ -12991,19 +13123,35 @@ function validModelId(id) {
 }
 
 function validProviderModelId(id, vendor) {
-    return validModelId(id) && (vendor.key === 'azure' || !retiredModels.has(id.toLowerCase()));
+    return validModelId(id) && !isRetiredProviderModel(id, vendor);
+}
+
+function isRetiredProviderModel(id, vendor) {
+    return typeof id === 'string' && retiredModels.get(vendor?.key)?.has(id.toLowerCase()) === true;
 }
 
 const manualModelOption = { id: '#manual', name: '手动填写模型 ID' };
 
 function renderVendorOptions() {
     const drop = document.querySelector('#vendorSelWrap .custom-select-drop');
-    const preferred = ['deepseek', 'qwen', 'doubao', 'kimi', 'glm', 'minimax', 'openai', 'gemini', 'claude', 'openrouter'];
+    const preferredOrder = ['deepseek', 'kimi', 'minimax', 'stepfun', 'qwen', 'doubao', 'openrouter',
+        'glm', 'baidu', 'hunyuan', 'spark', 'openai', 'claude', 'gemini', 'xai', 'nvidia', 'groq', 'mistral',
+        'huggingface', 'together', 'cerebras', 'cohere', 'workers', 'azure', 'bedrock'];
+    const preferredRank = new Map(preferredOrder.map((key, index) => [key, index]));
+    const rank = vendor => preferredRank.get(vendor.key) ?? preferredRank.size;
+    function connectionOrder(vendor) {
+        if (vendor.endpointField) return 4;
+        if (vendor.group === 'backendOnly') return 3;
+        if (vendor.group === 'direct') return 0;
+        if (vendor.group === 'directAggregator') return 1;
+        return 2;
+    }
     const byName = new Intl.Collator('zh-CN', { sensitivity: 'base' });
+    const vendors = [...VendorRegistry.list].sort((a, b) =>
+        connectionOrder(a) - connectionOrder(b) || rank(a) - rank(b) || byName.compare(a.name, b.name));
     const sections = [
-        ['常用平台', preferred.map(key => VendorRegistry.byKey(key)).filter(Boolean)],
-        ['更多平台', VendorRegistry.list.filter(vendor => !preferred.includes(vendor.key))
-            .sort((a, b) => byName.compare(a.name, b.name))]
+        ['常用平台', vendors.filter(vendor => connectionOrder(vendor) === 0)],
+        ['更多平台', vendors.filter(vendor => connectionOrder(vendor) > 0)]
     ];
     drop.replaceChildren();
     for (const [label, vendors] of sections) {
@@ -13060,7 +13208,7 @@ function showDraftVendor(vendorKey) {
     drop.scrollTop = 0;
     const manualOnly = vendorKey === 'azure' || vendorKey === 'bedrock';
     document.getElementById('modelRow').hidden = manualOnly;
-    document.getElementById('modelLabel').textContent = vendor ? '请选择模型' : '请先选择平台';
+    document.getElementById('modelLabel').textContent = vendor ? '选择模型' : '选择平台后可用';
     if (!vendor) { syncSetupAction(); return; }
 
     var saved = recoveryConfig || apiConfig;
@@ -13073,13 +13221,12 @@ function showDraftVendor(vendorKey) {
         scheduleChatPanelFit();
         return;
     }
-    var remembered = draft?.selected || (sameVendor || saved?.key === '__default__' ? saved.model : '');
+    var remembered = draft?.selected || (sameVendor ? saved.model : '');
     var selected = findModel(vendorKey, remembered);
     if (draft?.selected === manualModelOption.id || (!selected && sameVendor && validProviderModelId(remembered, vendor))) {
         selected = manualModelOption;
     }
     manualInput.value = draft?.manual ?? (selected === manualModelOption ? remembered : '');
-    selected ||= findModel(vendorKey, vendor.defaultModel);
     function appendModelOption(model) {
         const manual = model === manualModelOption;
         var option = document.createElement('button');
@@ -13121,7 +13268,7 @@ function showDraftVendor(vendorKey) {
         if (label) {
             const heading = document.createElement('div');
             heading.className = 'chat-select-section';
-            heading.textContent = vendor.catalogAccess === label && vendor.catalogAccessDetail
+            heading.textContent = label === '免费额度' && vendor.catalogAccessDetail
                 ? label + ' · ' + vendor.catalogAccessDetail : label;
             drop.appendChild(heading);
         }
@@ -13147,6 +13294,7 @@ function readSetupDraft() {
     return {
         key: key,
         vendor: vendor,
+        modelId: modelId,
         url: url,
         model: model,
         manual: manual,
@@ -13229,12 +13377,14 @@ function verificationGuidance(error, useBackend, vendor) {
     }
     if (error?.code === 'model-refused-check') return ['模型拒绝了验证请求，请重试或切换模型',
         '接口已响应，模型拒绝了测试消息，因此暂时无法确认聊天可用'];
+    if (error?.code === 'verification-no-text') return ['接口已响应，但模型未返回文字，请重试或切换模型',
+        '接口返回了响应，但本次验证未得到文字回复，连接设置未更新'];
     if (!useBackend && error?.code === 'browser-restricted') return ['当前 Claude 组织不允许浏览器直连，请通过站点后端连接',
         '在站点后端配置 Claude 后，再选「站点默认」验证连接'];
     if (!useBackend && (error?.code === 'deployment-not-found' || (vendor?.key === 'azure' && error?.status === 404))) {
         return ['请核对 Azure 资源地址和部署名', '在 Azure 控制台确认部署属于所填资源，并复制部署名后重试'];
     }
-    if (error?.name === 'AbortError') return ['连接响应超时，请重试', useBackend
+    if (error?.name === 'AbortError' || error?.status === 504) return ['连接响应超时，请重试', useBackend
         ? '若持续超时，请检查站点后端的请求日志及其到模型平台的网络连通性'
         : '若持续超时，可先查看平台服务状态，再试同平台的其他模型'];
     if (error instanceof TypeError) return useBackend
@@ -13291,7 +13441,9 @@ window.kkdw_saveKey = async function () {
     }
     if (!draft.useBackend && (!vendor || !model)) {
         if (draft.manual) {
-            reportSetupInput(vendor.key === 'azure' ? '请输入有效的 Azure 部署名' : '请输入有效的模型 ID');
+            const hint = isRetiredProviderModel(draft.modelId, vendor) ? '该平台已下架此模型，请选择其他模型'
+                : vendor.key === 'azure' ? '请输入有效的 Azure 部署名' : '请输入有效的模型 ID';
+            reportSetupInput(hint);
             document.getElementById('apiModelInput').focus();
             return;
         }
@@ -13349,7 +13501,7 @@ window.kkdw_saveKey = async function () {
         if (!confirmed && current &&
             (candidate.url !== current.url || candidate.key !== current.key || candidate.model !== current.model ||
                 candidate.provider !== current.provider)) {
-            throw new Error('接口有响应，但模型没有返回文字');
+            throw Object.assign(new Error('接口已响应，但模型未返回文字'), { code: 'verification-no-text' });
         }
         var stored = saveApiConfig(candidate);
         returnToChat(matchMedia('(pointer: fine)').matches ? 'chatInput' : 'chatApiStatusBtn');
@@ -13375,10 +13527,10 @@ window.kkdw_saveKey = async function () {
         const [brief, steps] = verificationGuidance(e, draft.useBackend, vendor);
         const reminder = summary + '。' + brief + '。';
         const logProvider = draft.useBackend ? '站点默认' : vendor.name;
-        const modelLabel = draft.useBackend && !candidate.model ? '' : label + ' · ';
+        const logModel = draft.useBackend && !candidate.model ? '' : '模型 ' + label + '\n';
         window.certLog?.(logProvider + '连接验证失败', 'error', {
-            explanation: modelLabel + brief + '。',
-            steps
+            explanation: brief + '。',
+            steps: logModel + steps
         });
         if (document.getElementById('chatApiSetup').style.display === 'none') appendChatMsg('error', reminder);
         else setSetupMessage(reminder, 'error');
